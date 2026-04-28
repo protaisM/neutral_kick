@@ -25,6 +25,17 @@ inline double integrate(std::array<double, Number_Points> const &function,
   return integral;
 }
 
+template <std::size_t Number_Points>
+inline double interpolate(std::array<double, Number_Points> const &function,
+                        std::array<double, Number_Points> const &v_arr) {
+  double integral = 0;
+  for (unsigned int i = 1; i < Number_Points; i++) {
+    double h = v_arr[i] - v_arr[i - 1];
+    integral += h * (function[i] + function[i - 1]) / 2;
+  }
+  return integral;
+}
+
 // serialization
 template <std::size_t Size>
 void serialize(std::array<double, Size> const &stored_array,

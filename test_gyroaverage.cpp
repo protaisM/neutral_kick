@@ -20,7 +20,8 @@ int main() {
       linspace<N_pt_deltav>(-2 * v_max, 2 * v_max);
 
   const clock_t begin_time = clock();
-  auto G_CX = std::make_unique<Precomputed<N_pt_deltav, N_pt_v_perp>>();
+  std::unique_ptr<Precomputed<N_pt_deltav, N_pt_v_perp>> G_CX =
+      std::make_unique<Precomputed<N_pt_deltav, N_pt_v_perp>>();
   compute_G_CX(*G_CX, full_diff_vpll, v_perp);
   std::cout << "Term computed in "
             << float(clock() - begin_time) / CLOCKS_PER_SEC << " seconds"

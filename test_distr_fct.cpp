@@ -9,8 +9,8 @@
 
 int main() {
 
-  constexpr std::size_t N_pt_v_pll = 5;
-  constexpr std::size_t N_pt_v_perp = 3;
+  constexpr std::size_t N_pt_v_pll = 256;
+  constexpr std::size_t N_pt_v_perp = 256;
   constexpr double v_max = 4;
 
   std::array<double, N_pt_v_pll> v_pll = linspace<N_pt_v_pll>(-v_max, v_max);
