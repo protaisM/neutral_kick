@@ -5,6 +5,7 @@
 #include <omp.h>
 #include <string>
 
+#include "cross_sections.hpp"
 #include "numpy_like.hpp"
 
 template <std::size_t N_pt_vpll, // double the usual one !
@@ -42,7 +43,8 @@ void compute_G_CX(Precomputed<N_pt_vpll, N_pt_vperp> &out,
         std::array<double, precision> integrand;
         for (unsigned int i_theta = 0; i_theta < precision; i_theta++) {
           // missing sigma
-          double sigma = 1;
+          double sigma =
+              sigma_cx(E_min + 2 * v_perp * w_perp * sin_theta2[i_theta]);
           integrand[i_theta] =
               sigma *
               std::sqrt(2 * E_min + 4 * v_perp * w_perp * sin_theta2[i_theta]);

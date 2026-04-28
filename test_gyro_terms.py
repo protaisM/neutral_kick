@@ -29,8 +29,8 @@ ax2 = fig.add_subplot(gs[1, 0])
 ax3 = fig.add_subplot(gs[:, 1])
 
 # --- shared color scale ---
-vmin = min(np.min(f_i), np.min(f_N), np.min(S_CX))
-vmax = max(np.max(f_i), np.max(f_N), np.max(S_CX))
+vmin = min(np.min(f_i), np.min(f_N))
+vmax = max(np.max(f_i), np.max(f_N))
 
 # plots
 im1 = ax1.imshow(f_i, origin='lower',
@@ -50,8 +50,7 @@ ax2.set_title(r'$f_N(v_\parallel, v_\perp)$', fontsize=16)
 im3 = ax3.imshow(S_CX, origin='lower',
                  extent=[v_perp[0], v_perp[-1],
                          v_pll[0], v_pll[-1]],
-                 aspect=nvperp / nvpll,
-                 vmin=vmin, vmax=vmax)
+                 aspect=nvperp / nvpll)
 ax3.set_title(r'$(df_i/dt)_{cx}(v_\parallel, v_\perp)$', fontsize=16)
 
 # labels
@@ -59,9 +58,10 @@ for ax in [ax1, ax2, ax3]:
     ax.set_ylabel(r'$v_\parallel$', fontsize=13)
     ax.set_xlabel(r'$v_\perp$', fontsize=13)
 
-# --- single shared colorbar ---
-fig.colorbar(im3, ax=[ax1, ax2, ax3])
+fig.colorbar(im3, ax=ax3, shrink=0.7)
+fig.colorbar(im2, ax=[ax1, ax2], shrink=0.5)
 
+# second plot
 fig = plt.figure(layout='constrained')
 gs = fig.add_gridspec(2, 2, width_ratios=[1, 2])
 
