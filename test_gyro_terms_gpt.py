@@ -4,10 +4,10 @@ import numpy as np
 import matplotlib.pyplot as plt
 
 # ------------------ data ------------------
-nvpll, nvperp = 64, 32
+nvpll, nvperp = 128, 64
 
-g_cx = np.fromfile(
-    "build/G_CX.bin", dtype=np.float64).reshape((nvpll, nvperp, nvperp))
+# g_cx = np.fromfile(
+#     "build/G_CX.bin", dtype=np.float64).reshape((nvpll, nvperp, nvperp))
 f_i = np.fromfile("build/f_i.bin", dtype=np.float64).reshape((nvpll, nvperp))
 f_N = np.fromfile("build/f_N.bin", dtype=np.float64).reshape((nvpll, nvperp))
 S_CX = np.fromfile("build/S_CX.bin", dtype=np.float64).reshape((nvpll, nvperp))

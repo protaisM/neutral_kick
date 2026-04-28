@@ -1,5 +1,6 @@
 #pragma once
 
+#include <algorithm>
 #include <array>
 #include <cmath>
 #include <fstream>
@@ -38,18 +39,10 @@ operator+(GyroDistrFct<N_pt_vpll, N_pt_vperp> const &f,
   return result;
 }
 
-template <std::size_t N_pt_vpll, std::size_t N_pt_vperp>
-double interpolate_vpll(GyroDistrFct<N_pt_vpll, N_pt_vperp> const &f,
-                        unsigned int i_vperp,
-                        std::array<double, N_pt_vpll> const &vpll_arr,
-                        double v_pll_to_interpolate) {
-  // extrapolation rule : constant = 0
-  if (v_pll_to_interpolate < vpll_arr[0] ||
-      v_pll_to_interpolate > vpll_arr[N_pt_vpll - 1]) {
-    return 0;
-  }
-  // first we look at where is the point we want to interpolate in vpll_arr
-  // we know the array is sorted, so we use binary search
+template <std::size_t N_pt_vpll>
+inline std::size_t
+binary_search(double v_pll_to_interpolate,
+              std::array<double, N_pt_vpll> const &vpll_arr) {
   std::size_t low = 0;
   std::size_t high = N_pt_vpll - 1;
   while (high - low > 1) {
@@ -60,13 +53,32 @@ double interpolate_vpll(GyroDistrFct<N_pt_vpll, N_pt_vperp> const &f,
       low = mid;
     }
   }
+  return low;
+}
 
-  // then we do the real interpolation between these two points
-  double x0 = vpll_arr[low];
-  double x1 = vpll_arr[low + 1];
+template <std::size_t N_pt_vpll>
+inline double get_weight(std::array<double, N_pt_vpll> const &vpll_arr,
+                         double v_pll_to_interpolate, std::size_t index) {
+  double x0 = vpll_arr[index];
+  double x1 = vpll_arr[index + 1];
+  double t = (v_pll_to_interpolate - x0) / (x1 - x0);
+  return t;
+}
+
+template <std::size_t N_pt_vpll, std::size_t N_pt_vperp>
+inline double interpolate_vpll(GyroDistrFct<N_pt_vpll, N_pt_vperp> const &f,
+                               unsigned int i_vperp,
+                               std::array<double, N_pt_vpll> const &vpll_arr,
+                               double v_pll_to_interpolate) {
+  // extrapolation rule : constant = 0
+  // first we look at where is the point we want to interpolate in vpll_arr
+  // we know the array is sorted, so we use binary search
+  std::size_t low = binary_search(v_pll_to_interpolate, vpll_arr);
+  double t = get_weight(vpll_arr, v_pll_to_interpolate, low);
+
   double f0 = f[low][i_vperp];
   double f1 = f[low + 1][i_vperp];
-  double t = (v_pll_to_interpolate - x0) / (x1 - x0);
+  // then we do the real interpolation between these two points
   return (1.0 - t) * f0 + t * f1;
 }
 
