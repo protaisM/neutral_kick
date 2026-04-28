@@ -17,7 +17,6 @@ void compute_CX_term(GyroDistrFct<N_pt_vpll, N_pt_vperp> &out,
   for (unsigned int i_vpll = 0; i_vpll < N_pt_vpll; i_vpll++) {
     for (unsigned int i_vperp = 0; i_vperp < N_pt_vperp; i_vperp++) {
       double v_pll = v_pll_arr[i_vpll];
-      double v_perp = v_perp_arr[i_vperp];
 
       // double integration in delta_v_pll and w_perp
       std::array<double, N_pt_vperp> outer_integrand;
@@ -30,9 +29,9 @@ void compute_CX_term(GyroDistrFct<N_pt_vpll, N_pt_vperp> &out,
 
           double shifted_v_pll = v_pll + delta_vpll;
           double f_i_shifted =
-              interpolate(f_i, v_pll_arr, v_perp_arr, shifted_v_pll, w_perp);
+              interpolate_vpll(f_i, i_wperp, v_pll_arr, shifted_v_pll);
           double f_N_shifted =
-              interpolate(f_N, v_pll_arr, v_perp_arr, shifted_v_pll, w_perp);
+              interpolate_vpll(f_N, i_wperp, v_pll_arr, shifted_v_pll);
 
           // difference of distribution functions
           double f_term = f_N[i_vpll][i_vperp] * f_i_shifted -

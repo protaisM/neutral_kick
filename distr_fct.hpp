@@ -38,6 +38,38 @@ operator+(GyroDistrFct<N_pt_vpll, N_pt_vperp> const &f,
   return result;
 }
 
+template <std::size_t N_pt_vpll, std::size_t N_pt_vperp>
+double interpolate_vpll(GyroDistrFct<N_pt_vpll, N_pt_vperp> const &f,
+                        unsigned int i_vperp,
+                        std::array<double, N_pt_vpll> const &vpll_arr,
+                        double v_pll_to_interpolate) {
+  // extrapolation rule : constant = 0
+  if (v_pll_to_interpolate < vpll_arr[0] ||
+      v_pll_to_interpolate > vpll_arr[N_pt_vpll - 1]) {
+    return 0;
+  }
+  // first we look at where is the point we want to interpolate in vpll_arr
+  // we know the array is sorted, so we use binary search
+  std::size_t low = 0;
+  std::size_t high = N_pt_vpll - 1;
+  while (high - low > 1) {
+    std::size_t mid = low + (high - low) / 2;
+    if (v_pll_to_interpolate < vpll_arr[mid]) {
+      high = mid;
+    } else {
+      low = mid;
+    }
+  }
+
+  // then we do the real interpolation between these two points
+  double x0 = vpll_arr[low];
+  double x1 = vpll_arr[low + 1];
+  double f0 = f[low][i_vperp];
+  double f1 = f[low + 1][i_vperp];
+  double t = (v_pll_to_interpolate - x0) / (x1 - x0);
+  return (1.0 - t) * f0 + t * f1;
+}
+
 // Everything related to maxwellians
 double normalised_drifting_maxwellian_gyro(double v_pll, double v_perp) {
   double norm_sq = (v_pll - 1) * (v_pll - 1) + v_perp * v_perp;

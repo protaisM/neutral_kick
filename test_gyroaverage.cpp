@@ -11,7 +11,7 @@ int main() {
   constexpr std::size_t N_pt_v_perp = 256;
   constexpr double v_max = 4;
 
-  constexpr std::size_t N_pt_deltav = 2 * N_pt_v_pll - 1;
+  constexpr std::size_t N_pt_deltav = N_pt_v_pll;
 
   std::array<double, N_pt_v_pll> v_pll = linspace<N_pt_v_pll>(-v_max, v_max);
   std::array<double, N_pt_v_perp> v_perp = linspace<N_pt_v_perp>(0, v_max);
