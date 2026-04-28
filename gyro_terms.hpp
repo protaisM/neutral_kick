@@ -15,11 +15,16 @@ void compute_CX_term(GyroDistrFct<N_pt_vpll, N_pt_vperp> &out,
                      std::array<double, N_pt_vperp> const &v_perp_arr,
                      Precomputed<N_pt_vpll, N_pt_vperp> const &G_cx) {
 
-  std::array<double, N_pt_vpll> outer_integrand;
-  std::array<double, N_pt_vperp> inner_integrand;
+  std::array<double, N_pt_vpll> outer_integrand{};
+  std::array<double, N_pt_vperp> inner_integrand{};
 
-  std::array<double, N_pt_vpll> precomputed_indexes;
-  std::array<double, N_pt_vpll> precomputed_weights;
+  std::array<double, N_pt_vpll> precomputed_indexes{};
+  std::array<double, N_pt_vpll> precomputed_weights{};
+
+  std::array<double, N_pt_vperp> f_i_slice{};
+  std::array<double, N_pt_vperp> f_N_slice{};
+  std::array<double, N_pt_vperp> f_i_next_slice{};
+  std::array<double, N_pt_vperp> f_N_next_slice{};
 
   double f_i_shifted;
   double f_N_shifted;
@@ -46,18 +51,15 @@ void compute_CX_term(GyroDistrFct<N_pt_vpll, N_pt_vperp> &out,
         double delta_vpll = v_pll_arr[i_deltavpll];
         double shifted_v_pll = v_pll + delta_vpll;
         double idx = precomputed_indexes[i_deltavpll];
-        // extrapolation rules
-        std::array<double, N_pt_vperp> f_i_slice{};
-        std::array<double, N_pt_vperp> f_N_slice{};
-        std::array<double, N_pt_vperp> f_i_next_slice{};
-        std::array<double, N_pt_vperp> f_N_next_slice{};
-        if (shifted_v_pll >= v_pll_arr[0] &&
-            shifted_v_pll <= v_pll_arr[N_pt_vpll - 1]) {
-          f_i_slice = f_i[idx];
-          f_N_slice = f_N[idx];
-          f_i_next_slice = f_i[idx + 1];
-          f_N_next_slice = f_N[idx + 1];
+        if (shifted_v_pll < v_pll_arr[0] ||
+            shifted_v_pll > v_pll_arr[N_pt_vpll - 1]) {
+          continue;
         }
+        // extrapolation rules
+        f_i_slice = f_i[idx];
+        f_N_slice = f_N[idx];
+        f_i_next_slice = f_i[idx + 1];
+        f_N_next_slice = f_N[idx + 1];
         for (unsigned int i_wperp = 0; i_wperp < N_pt_vperp; i_wperp++) {
           double w_perp = v_perp_arr[i_wperp];
 
