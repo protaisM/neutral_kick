@@ -23,11 +23,11 @@ int main() {
 
   clock_t begin_time = clock();
   GyroDistrFct<N_pt_v_pll, N_pt_v_perp> f_N =
-      fill_maxwellian<N_pt_v_pll, N_pt_v_perp>(v_pll, v_perp);
+      fill_drifting_maxwellian<N_pt_v_pll, N_pt_v_perp>(v_pll, v_perp, 0., 0.);
   GyroDistrFct<N_pt_v_pll, N_pt_v_perp> f_i =
-      fill_drifting_maxwellian<N_pt_v_pll, N_pt_v_perp>(v_pll, v_perp);
+      fill_drifting_maxwellian<N_pt_v_pll, N_pt_v_perp>(v_pll, v_perp, 0.5, 0.);
   GyroDistrFct<N_pt_v_pll, N_pt_v_perp> f_e =
-      fill_drifting_maxwellian<N_pt_v_pll, N_pt_v_perp>(v_pll, v_perp);
+      fill_drifting_maxwellian<N_pt_v_pll, N_pt_v_perp>(v_pll, v_perp, 0.5, 0.);
   serialize(f_i, "f_i");
   serialize(f_e, "f_e");
   serialize(f_N, "f_N");
@@ -70,8 +70,16 @@ int main() {
     std::cout << "Computation of (df_i/dt)_I: "
               << float(clock() - begin_time) / CLOCKS_PER_SEC << " seconds"
               << std::endl;
-    serialize(*G_I, "G_I");
     serialize(S_I_i, "S_I_i");
+
+    begin_time = clock();
+    GyroDistrFct<N_pt_v_pll, N_pt_v_perp> S_sink_e;
+    compute_sink_elec(S_sink_e, f_e, f_N, v_pll, v_perp, *G_I);
+    std::cout << "Computation of (df_e/dt)_sink: "
+              << float(clock() - begin_time) / CLOCKS_PER_SEC << " seconds"
+              << std::endl;
+    serialize(*G_I, "G_I");
+    serialize(S_sink_e, "S_sink_e");
   }
 
   return 0;
