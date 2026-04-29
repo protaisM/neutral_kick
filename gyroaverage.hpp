@@ -2,7 +2,6 @@
 
 #include <array>
 #include <cmath>
-#include <omp.h>
 #include <string>
 
 #include "cross_sections.hpp"
@@ -28,8 +27,6 @@ void compute_G_CX(Precomputed<N_pt_vpll, N_pt_vperp> &out,
     sin_theta2[t] = s * s;
   }
 
-  // parallelizing outer loop
-  // #pragma omp parallel for
   for (unsigned int i_deltavpll = 0; i_deltavpll < N_pt_vpll; i_deltavpll++) {
     for (unsigned int i_vperp = 0; i_vperp < N_pt_vperp; i_vperp++) {
       for (unsigned int i_wperp = 0; i_wperp < N_pt_vperp; i_wperp++) {

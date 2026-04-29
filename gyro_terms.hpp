@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <array>
+#include <omp.h>
 
 #include "distr_fct.hpp"
 #include "gyroaverage.hpp"
@@ -21,13 +22,10 @@ void compute_CX_term(GyroDistrFct<N_pt_vpll, N_pt_vperp> &out,
   std::array<double, N_pt_vpll> precomputed_indexes{};
   std::array<double, N_pt_vpll> precomputed_weights{};
 
-  std::array<double, N_pt_vperp> f_i_slice{};
-  std::array<double, N_pt_vperp> f_N_slice{};
-  std::array<double, N_pt_vperp> f_i_next_slice{};
-  std::array<double, N_pt_vperp> f_N_next_slice{};
-
   double f_i_shifted;
   double f_N_shifted;
+
+// #pragma omp parallel for
   for (unsigned int i_vpll = 0; i_vpll < N_pt_vpll; i_vpll++) {
 
     for (unsigned int i_deltavpll = 0; i_deltavpll < N_pt_vpll; i_deltavpll++) {
@@ -44,6 +42,11 @@ void compute_CX_term(GyroDistrFct<N_pt_vpll, N_pt_vperp> &out,
       double v_pll = v_pll_arr[i_vpll];
       double f_i_v = f_i[i_vpll][i_vperp];
       double f_N_v = f_N[i_vpll][i_vperp];
+
+      std::array<double, N_pt_vperp> f_i_slice{};
+      std::array<double, N_pt_vperp> f_N_slice{};
+      std::array<double, N_pt_vperp> f_i_next_slice{};
+      std::array<double, N_pt_vperp> f_N_next_slice{};
 
       // double integration in delta_v_pll and w_perp
       for (unsigned int i_deltavpll = 0; i_deltavpll < N_pt_vpll;
