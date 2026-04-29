@@ -15,57 +15,82 @@ using Precomputed =
 
 template <std::size_t N_pt_vpll, std::size_t N_pt_vperp,
           std::size_t precision = 8>
-void compute_G_CX(Precomputed<N_pt_vpll, N_pt_vperp> &out,
-                  std::array<double, N_pt_vpll> const &full_diff_vpll,
+void compute_G_CX(Precomputed<N_pt_vpll, N_pt_vperp> &G_cx,
+                  std::array<double, N_pt_vpll> const &v_pll_arr,
                   std::array<double, N_pt_vperp> const &v_perp_arr) {
-  std::array<double, precision> theta_arr = linspace<precision>(0, M_PI / 2);
 
-  // precomputing sin theta
-  std::array<double, precision> sin_theta2;
+  // precomputing sin^2(theta)
+  std::array<double, precision> theta_arr = linspace<precision>(0, M_PI / 2);
+  std::array<double, precision> sin2_theta;
   for (std::size_t t = 0; t < precision; t++) {
     double s = std::sin(theta_arr[t]);
-    sin_theta2[t] = s * s;
+    sin2_theta[t] = s * s;
   }
 
+  // compute G_cx(delta_v_pll, v_verp, w_perp)
   for (unsigned int i_deltavpll = 0; i_deltavpll < N_pt_vpll; i_deltavpll++) {
     for (unsigned int i_vperp = 0; i_vperp < N_pt_vperp; i_vperp++) {
       for (unsigned int i_wperp = 0; i_wperp < N_pt_vperp; i_wperp++) {
-        double delta_vpll = full_diff_vpll[i_deltavpll];
+        double delta_vpll = v_pll_arr[i_deltavpll];
         double v_perp = v_perp_arr[i_vperp];
         double w_perp = v_perp_arr[i_wperp];
-        double E_min = 0.5 * (delta_vpll * delta_vpll +
-                              (v_perp - w_perp) * (v_perp - w_perp));
+        double E_min_cx = 0.5 * (delta_vpll * delta_vpll +
+                                 (v_perp - w_perp) * (v_perp - w_perp));
 
         // compute the integral in theta
         std::array<double, precision> integrand;
         for (unsigned int i_theta = 0; i_theta < precision; i_theta++) {
-          // missing sigma
+          // charge exchange cross section
           double sigma =
-              sigma_cx(E_min + 2 * v_perp * w_perp * sin_theta2[i_theta]);
+              sigma_cx(E_min_cx + 2 * v_perp * w_perp * sin2_theta[i_theta]);
           integrand[i_theta] =
-              sigma *
-              std::sqrt(2 * E_min + 4 * v_perp * w_perp * sin_theta2[i_theta]);
+              sigma * std::sqrt(2 * E_min_cx +
+                                4 * v_perp * w_perp * sin2_theta[i_theta]);
         }
-        out[i_deltavpll][i_vperp][i_wperp] = integrate(integrand, theta_arr);
+        G_cx[i_deltavpll][i_vperp][i_wperp] = integrate(integrand, theta_arr);
       }
     }
   }
 }
 
-template <std::size_t N_pt_vpll, std::size_t N_pt_vperp>
-std::array<double, N_pt_vpll * N_pt_vperp * N_pt_vperp>
-flatten(Precomputed<N_pt_vpll, N_pt_vperp> const &to_flatten) {
-  std::array<double, N_pt_vpll * N_pt_vperp * N_pt_vperp> flattened;
-  // flatten
-  for (unsigned int i = 0; i < N_pt_vpll; i++) {
-    for (unsigned int j = 0; j < N_pt_vperp; j++) {
-      for (unsigned int k = 0; k < N_pt_vperp; k++) {
-        flattened[i * N_pt_vperp * N_pt_vperp + j * N_pt_vperp + k] =
-            to_flatten[i][j][k];
+template <std::size_t N_pt_vpll, std::size_t N_pt_vperp,
+          std::size_t precision = 8>
+void compute_G_I(Precomputed<N_pt_vpll, N_pt_vperp> &G_I,
+                 std::array<double, N_pt_vpll> const &v_pll_arr,
+                 std::array<double, N_pt_vperp> const &v_perp_arr) {
+
+  // precomputing sin^2(theta)
+  std::array<double, precision> theta_arr = linspace<precision>(0, M_PI / 2);
+  std::array<double, precision> sin2_theta;
+  for (std::size_t t = 0; t < precision; t++) {
+    double s = std::sin(theta_arr[t]);
+    sin2_theta[t] = s * s;
+  }
+
+  // compute G_I(delta_v_pll, v_verp, w_perp)
+  for (unsigned int i_deltavpll = 0; i_deltavpll < N_pt_vpll; i_deltavpll++) {
+    for (unsigned int i_vperp = 0; i_vperp < N_pt_vperp; i_vperp++) {
+      for (unsigned int i_wperp = 0; i_wperp < N_pt_vperp; i_wperp++) {
+        double delta_vpll = v_pll_arr[i_deltavpll];
+        double v_perp = v_perp_arr[i_vperp];
+        double w_perp = v_perp_arr[i_wperp];
+        double E_min_I = 0.5 * (delta_vpll * delta_vpll +
+                                (v_perp - w_perp) * (v_perp - w_perp));
+
+        // compute the integral in theta
+        std::array<double, precision> integrand;
+        for (unsigned int i_theta = 0; i_theta < precision; i_theta++) {
+          // inization cross section
+          double sigma =
+              sigma_I_beb(E_min_I + 2 * v_perp * w_perp * sin2_theta[i_theta]);
+          integrand[i_theta] =
+              sigma * std::sqrt(2 * E_min_I +
+                                4 * v_perp * w_perp * sin2_theta[i_theta]);
+        }
+        G_I[i_deltavpll][i_vperp][i_wperp] = integrate(integrand, theta_arr);
       }
     }
   }
-  return flattened;
 }
 
 template <std::size_t N_pt_vpll, std::size_t N_pt_vperp>
