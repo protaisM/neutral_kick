@@ -9,13 +9,13 @@
 
 template <std::size_t N_pt_vpll, // double the usual one !
           std::size_t N_pt_vperp>
-using Precomputed =
+using Precomputed_GyroAvg =
     std::array<std::array<std::array<double, N_pt_vperp>, N_pt_vperp>,
                N_pt_vpll>;
 
 template <std::size_t N_pt_vpll, std::size_t N_pt_vperp,
           std::size_t precision = 8>
-void compute_G_CX(Precomputed<N_pt_vpll, N_pt_vperp> &G_cx,
+void compute_G_CX(Precomputed_GyroAvg<N_pt_vpll, N_pt_vperp> &G_cx,
                   std::array<double, N_pt_vpll> const &v_pll_arr,
                   std::array<double, N_pt_vperp> const &v_perp_arr) {
 
@@ -55,7 +55,7 @@ void compute_G_CX(Precomputed<N_pt_vpll, N_pt_vperp> &G_cx,
 
 template <std::size_t N_pt_vpll, std::size_t N_pt_vperp,
           std::size_t precision = 8>
-void compute_G_I(Precomputed<N_pt_vpll, N_pt_vperp> &G_I,
+void compute_G_I(Precomputed_GyroAvg<N_pt_vpll, N_pt_vperp> &G_I,
                  std::array<double, N_pt_vpll> const &v_pll_arr,
                  std::array<double, N_pt_vperp> const &v_perp_arr) {
 
@@ -94,7 +94,7 @@ void compute_G_I(Precomputed<N_pt_vpll, N_pt_vperp> &G_I,
 }
 
 template <std::size_t N_pt_vpll, std::size_t N_pt_vperp>
-void serialize(Precomputed<N_pt_vpll, N_pt_vperp> const &stored_array,
+void serialize(Precomputed_GyroAvg<N_pt_vpll, N_pt_vperp> const &stored_array,
                std::string filename) {
   std::ofstream out(filename + ".bin", std::ios::binary);
   // we are already contiguous in memory
