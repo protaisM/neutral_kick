@@ -187,48 +187,11 @@ void compute_sink_elec(GyroDistrFct<N_pt_vpll, N_pt_vperp> &out,
                        double const sqrt_mi_me) {
 
   for (unsigned int i_vpll = 0; i_vpll < N_pt_vpll; i_vpll++) {
-
-    // precomputation of everything needed for interpolation
-    // of f_N afterwards
-    std::array<double, N_pt_vpll> precomputed_indexes{};
-    std::array<double, N_pt_vpll> precomputed_weights{};
-    for (unsigned int i_deltavpll = 0; i_deltavpll < N_pt_vpll; i_deltavpll++) {
-      double v_pll = v_pll_arr[i_vpll];
-      double delta_vpll = v_pll_arr[i_deltavpll];
-      double shifted_v_pll = v_pll + delta_vpll;
-      double idx = binary_search(shifted_v_pll, v_pll_arr);
-      precomputed_indexes[i_deltavpll] = idx;
-      precomputed_weights[i_deltavpll] =
-          get_weight(v_pll_arr, shifted_v_pll, idx);
-    }
-
     for (unsigned int i_vperp = 0; i_vperp < N_pt_vperp; i_vperp++) {
-      double v_pll = v_pll_arr[i_vpll];
       double f_e_v = f_e[i_vpll][i_vperp];
-
-      // double integration in delta_v_pll and w_perp
-      std::array<double, N_pt_vpll> outer_integrand{};
-
-      for (unsigned int i_deltavpll = 0; i_deltavpll < N_pt_vpll;
-           i_deltavpll++) {
-        std::array<double, N_pt_vperp> inner_integrand{};
-        double delta_vpll = v_pll_arr[i_deltavpll];
-        double shifted_v_pll = v_pll + delta_vpll;
-
-        for (unsigned int i_wperp = 0; i_wperp < N_pt_vperp; i_wperp++) {
-          double w_perp = v_perp_arr[i_wperp];
-          double f_N_vshifted = normalised_drifting_maxwellian_gyro(
-              sqrt_mi_me * shifted_v_pll, sqrt_mi_me * w_perp,
-              neutrals.temperature, neutrals.v_fluid_pll);
-          inner_integrand[i_wperp] =
-              w_perp * f_N_vshifted * G_I[i_deltavpll][i_vperp][i_wperp];
-        }
-        // integrate once
-        outer_integrand[i_deltavpll] = integrate(inner_integrand, v_perp_arr);
-      }
-      // integrate a second time, and store the result
-      out[i_vpll][i_vperp] =
-          neutrals.norm_density * f_e_v * integrate(outer_integrand, v_pll_arr);
+      double average = average_G_over_fN(G_I, i_vpll, i_vperp, v_pll_arr,
+                                         v_perp_arr, neutrals, sqrt_mi_me);
+      out[i_vpll][i_vperp] = neutrals.norm_density * f_e_v * average;
     }
   }
 }

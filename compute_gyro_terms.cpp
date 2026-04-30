@@ -74,6 +74,11 @@ int main() {
     serialize(S_CX, "S_CX");
   }
 
+  // ions, for the moment it's wrong
+  // GyroDistrFct<N_pt_v_pll, N_pt_v_perp> S_I_i;
+  // compute_I_ion(S_I_i, f_e, neutrals, v_pll, v_perp, *G_I);
+  // serialize(S_I_i, "S_I_i");
+
   {
     double begin_time = clock();
     std::unique_ptr<Precomputed_GyroAvg<N_pt_v_pll, N_pt_v_perp>> G_I =
@@ -83,14 +88,6 @@ int main() {
               << float(clock() - begin_time) / CLOCKS_PER_SEC << " seconds"
               << std::endl;
 
-    // begin_time = clock();
-    // GyroDistrFct<N_pt_v_pll, N_pt_v_perp> S_I_i;
-    // compute_I_ion(S_I_i, f_e, neutrals, v_pll, v_perp, *G_I);
-    // std::cout << "Computation of (df_i/dt)_I: "
-    //           << float(clock() - begin_time) / CLOCKS_PER_SEC << " seconds"
-    //           << std::endl;
-    // serialize(S_I_i, "S_I_i");
-
     begin_time = clock();
     GyroDistrFct<N_pt_v_pll, N_pt_v_perp> S_sink_e;
     compute_sink_elec(S_sink_e, f_e, neutrals, v_pll, v_perp, *G_I, sqrt_mi_me);
@@ -99,6 +96,17 @@ int main() {
               << std::endl;
     serialize(*G_I, "G_I");
     serialize(S_sink_e, "S_sink_e");
+
+  //   begin_time = clock();
+  //   constexpr size_t N_pl_lambda = 100;
+  //   std::array<double, N_pl_lambda> lambda_sd_arr =
+  //       linspace<N_pl_lambda>(1., 10);
+  //   std::unique_ptr<Precomputed_GyroAvg<N_pt_v_pll, N_pt_v_perp>> G_I =
+  //       std::make_unique<Precomputed_GyroAvg<N_pt_v_pll, N_pt_v_perp>>();
+  //   compute_G_I(*G_I, v_pll, v_perp, T0);
+  //   std::cout << "Precomputation of G_I: "
+  //             << float(clock() - begin_time) / CLOCKS_PER_SEC << " seconds"
+  //             << std::endl;
   }
 
   return 0;
