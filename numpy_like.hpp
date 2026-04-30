@@ -25,6 +25,46 @@ inline double integrate(std::array<double, Number_Points> const &function,
   return integral;
 }
 
+template <std::size_t Number_Points>
+double interpolate(std::array<double, Number_Points> const &f,
+                   std::array<double, Number_Points> const &x, double y) {
+
+  auto it = std::lower_bound(x.begin(), x.end(), y);
+
+  // Handle boundaries
+  if (it == x.begin())
+    return f.front();
+  if (it == x.end())
+    return f.back();
+
+  std::size_t i = std::distance(x.begin(), it) - 1;
+
+  double x0 = x[i];
+  double x1 = x[i + 1];
+  double f0 = f[i];
+  double f1 = f[i + 1];
+
+  // Linear interpolation
+  return f0 + (f1 - f0) * (y - x0) / (x1 - x0);
+}
+
+// only for uniform spaced grids x
+template <std::size_t Number_Points>
+double interpolate_uniform(std::array<double, Number_Points> const &f,
+                           std::array<double, Number_Points> const &x,
+                           double y) {
+  double dx = x[1] - x[0];
+  int i = (y - x[0]) / dx;
+
+  if (i < 0)
+    return f.front();
+  if (i >= (int)x.size() - 1)
+    return f.back();
+
+  double t = (y - x[i]) / dx;
+  return f[i] + t * (f[i + 1] - f[i]);
+}
+
 // serialization
 template <std::size_t Size>
 void serialize(std::array<double, Size> const &stored_array,

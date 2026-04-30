@@ -12,8 +12,8 @@
 
 int main() {
 
-  constexpr std::size_t N_pt_v_pll = 128;
-  constexpr std::size_t N_pt_v_perp = 64;
+  constexpr std::size_t N_pt_v_pll = 32;
+  constexpr std::size_t N_pt_v_perp = 16;
   constexpr double v_max = 4;
 
   double T0, TN, v_0;
@@ -97,16 +97,24 @@ int main() {
     serialize(*G_I, "G_I");
     serialize(S_sink_e, "S_sink_e");
 
-  //   begin_time = clock();
-  //   constexpr size_t N_pl_lambda = 100;
-  //   std::array<double, N_pl_lambda> lambda_sd_arr =
-  //       linspace<N_pl_lambda>(1., 10);
-  //   std::unique_ptr<Precomputed_GyroAvg<N_pt_v_pll, N_pt_v_perp>> G_I =
-  //       std::make_unique<Precomputed_GyroAvg<N_pt_v_pll, N_pt_v_perp>>();
-  //   compute_G_I(*G_I, v_pll, v_perp, T0);
-  //   std::cout << "Precomputation of G_I: "
-  //             << float(clock() - begin_time) / CLOCKS_PER_SEC << " seconds"
-  //             << std::endl;
+    begin_time = clock();
+    GyroDistrFct<N_pt_v_pll, N_pt_v_perp> S_source_e;
+    compute_source_elec(S_sink_e, f_e, neutrals, v_pll, v_perp, sqrt_mi_me, T0);
+    std::cout << "Computation of (df_e/dt)_source: "
+              << float(clock() - begin_time) / CLOCKS_PER_SEC << " seconds"
+              << std::endl;
+    serialize(S_source_e, "S_source_e");
+
+    //   begin_time = clock();
+    //   constexpr size_t N_pl_lambda = 100;
+    //   std::array<double, N_pl_lambda> lambda_sd_arr =
+    //       linspace<N_pl_lambda>(1., 10);
+    //   std::unique_ptr<Precomputed_GyroAvg<N_pt_v_pll, N_pt_v_perp>> G_I =
+    //       std::make_unique<Precomputed_GyroAvg<N_pt_v_pll, N_pt_v_perp>>();
+    //   compute_G_I(*G_I, v_pll, v_perp, T0);
+    //   std::cout << "Precomputation of G_I: "
+    //             << float(clock() - begin_time) / CLOCKS_PER_SEC << " seconds"
+    //             << std::endl;
   }
 
   return 0;

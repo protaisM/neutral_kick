@@ -82,6 +82,48 @@ inline double interpolate_vpll(GyroDistrFct<N_pt_vpll, N_pt_vperp> const &f,
   return (1.0 - t) * f0 + t * f1;
 }
 
+template <std::size_t N_pt_vpll, std::size_t N_pt_vperp>
+double interp2D_uniform(GyroDistrFct<N_pt_vpll, N_pt_vperp> const &f,
+                        std::array<double, N_pt_vpll> const &vpll_arr,
+                        std::array<double, N_pt_vperp> const &vperp_arr,
+                        double vpll, double vperp) {
+
+  const double v0_pll = vpll_arr[0];
+  const double v0_perp = vperp_arr[0];
+
+  // Extrapolation
+  if (vpll < v0_pll || vperp < v0_perp || vpll > vpll_arr[N_pt_vpll - 1] ||
+      vperp > vperp_arr[N_pt_vperp - 1]) {
+    return 0;
+  }
+
+  // Assume uniform spacing
+  const double d_pll = vpll_arr[1] - vpll_arr[0];
+  const double d_perp = vperp_arr[1] - vperp_arr[0];
+
+  // Compute floating indices
+  double g_pll = (vpll - v0_pll) / d_pll;
+  double g_perp = (vperp - v0_perp) / d_perp;
+
+  // Integer cell indices
+  int i = static_cast<int>(g_pll);
+  int j = static_cast<int>(g_perp);
+
+  // Local coordinates in cell
+  double tx = g_pll - i;
+  double ty = g_perp - j;
+
+  // Corner values
+  double f00 = f[i][j];
+  double f10 = f[i + 1][j];
+  double f01 = f[i][j + 1];
+  double f11 = f[i + 1][j + 1];
+
+  // Bilinear interpolation
+  return (1.0 - tx) * (1.0 - ty) * f00 + tx * (1.0 - ty) * f10 +
+         (1.0 - tx) * ty * f01 + tx * ty * f11;
+}
+
 // Everything related to maxwellians
 inline double normalised_drifting_maxwellian_gyro(double v_pll, double v_perp,
                                                   double normalised_temperature,

@@ -2,6 +2,8 @@
 
 #include <algorithm>
 #include <array>
+#include <cstddef>
+#include <memory>
 #include <omp.h>
 
 #include "distr_fct.hpp"
@@ -192,6 +194,45 @@ void compute_sink_elec(GyroDistrFct<N_pt_vpll, N_pt_vperp> &out,
       double average = average_G_over_fN(G_I, i_vpll, i_vperp, v_pll_arr,
                                          v_perp_arr, neutrals, sqrt_mi_me);
       out[i_vpll][i_vperp] = neutrals.norm_density * f_e_v * average;
+    }
+  }
+}
+
+template <std::size_t N_pt_vpll, std::size_t N_pt_vperp>
+void compute_source_elec(GyroDistrFct<N_pt_vpll, N_pt_vperp> &out,
+                         GyroDistrFct<N_pt_vpll, N_pt_vperp> const &f_e,
+                         NeutralsInfos neutrals,
+                         std::array<double, N_pt_vpll> const &v_pll_arr,
+                         std::array<double, N_pt_vperp> const &v_perp_arr,
+                         double const sqrt_mi_me, double const T0) {
+  for (unsigned int i_vpll = 0; i_vpll < N_pt_vpll; i_vpll++) {
+    for (unsigned int i_vperp = 0; i_vperp < N_pt_vperp; i_vperp++) {
+      double v_pll = v_pll_arr[i_vpll];
+      double v_perp = v_perp_arr[i_vperp];
+
+      // best lambda values, according to v_pll and v_perp
+      // TODO: actually take the best ones
+      constexpr std::size_t N_pt_lambda = 10;
+      std::array<double, N_pt_lambda> lambda_arr = linspace<N_pt_lambda>(1, 10);
+      std::array<double, N_pt_lambda> integrand_lambda{};
+
+      for (unsigned int i_lambda = 0; i_lambda < N_pt_lambda; i_lambda++) {
+        double lambda_sd = lambda_arr[i_lambda];
+        double shifted_vpll = v_pll * lambda_sd;
+        double shifted_vperp = v_perp * lambda_sd;
+        double f_e_shiftedv = interp2D_uniform(f_e, v_pll_arr, v_perp_arr,
+                                               shifted_vpll, shifted_vperp);
+        std::unique_ptr<Precomputed_GyroAvg<N_pt_vpll, N_pt_vperp>> G_source =
+            std::make_unique<Precomputed_GyroAvg<N_pt_vpll, N_pt_vperp>>();
+        compute_G_source_fixed_lambda(*G_source, lambda_sd, v_pll_arr,
+                                      v_perp_arr, T0);
+        double G_N = average_G_over_fN(*G_source, i_vpll, i_vperp, v_pll_arr,
+                                       v_perp_arr, neutrals, sqrt_mi_me);
+        integrand_lambda[i_lambda] =
+            lambda_sd * lambda_sd * lambda_sd * f_e_shiftedv * G_N;
+      }
+      out[i_vpll][i_vperp] =
+          neutrals.norm_density * integrate(integrand_lambda, lambda_arr);
     }
   }
 }

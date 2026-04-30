@@ -134,10 +134,6 @@ void compute_G_source_fixed_lambda(
     }
   }
 }
-template <std::size_t N_pt_vpll, std::size_t N_pt_vperp>
-void average_G_source_over_fN_at_fixed_lambda(
-
-) {}
 
 template <std::size_t N_pt_vpll, std::size_t N_pt_vperp,
           std::size_t N_pt_lambda, std::size_t precision = 8>
