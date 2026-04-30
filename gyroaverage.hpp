@@ -7,8 +7,7 @@
 #include "cross_sections.hpp"
 #include "numpy_like.hpp"
 
-template <std::size_t N_pt_vpll, // double the usual one !
-          std::size_t N_pt_vperp>
+template <std::size_t N_pt_vpll, std::size_t N_pt_vperp>
 using Precomputed_GyroAvg =
     std::array<std::array<std::array<double, N_pt_vperp>, N_pt_vperp>,
                N_pt_vpll>;
@@ -17,7 +16,8 @@ template <std::size_t N_pt_vpll, std::size_t N_pt_vperp,
           std::size_t precision = 8>
 void compute_G_CX(Precomputed_GyroAvg<N_pt_vpll, N_pt_vperp> &G_cx,
                   std::array<double, N_pt_vpll> const &v_pll_arr,
-                  std::array<double, N_pt_vperp> const &v_perp_arr) {
+                  std::array<double, N_pt_vperp> const &v_perp_arr,
+                  double const T0) {
 
   // precomputing sin^2(theta)
   std::array<double, precision> theta_arr = linspace<precision>(0, M_PI / 2);
@@ -41,8 +41,8 @@ void compute_G_CX(Precomputed_GyroAvg<N_pt_vpll, N_pt_vperp> &G_cx,
         std::array<double, precision> integrand;
         for (unsigned int i_theta = 0; i_theta < precision; i_theta++) {
           // charge exchange cross section
-          double sigma =
-              sigma_cx(E_min_cx + 2 * v_perp * w_perp * sin2_theta[i_theta]);
+          double sigma = sigma_cx(
+              T0 * (E_min_cx + 2 * v_perp * w_perp * sin2_theta[i_theta]));
           integrand[i_theta] =
               sigma * std::sqrt(2 * E_min_cx +
                                 4 * v_perp * w_perp * sin2_theta[i_theta]);
@@ -57,7 +57,8 @@ template <std::size_t N_pt_vpll, std::size_t N_pt_vperp,
           std::size_t precision = 8>
 void compute_G_I(Precomputed_GyroAvg<N_pt_vpll, N_pt_vperp> &G_I,
                  std::array<double, N_pt_vpll> const &v_pll_arr,
-                 std::array<double, N_pt_vperp> const &v_perp_arr) {
+                 std::array<double, N_pt_vperp> const &v_perp_arr,
+                 double const T0) {
 
   // precomputing sin^2(theta)
   std::array<double, precision> theta_arr = linspace<precision>(0, M_PI / 2);
@@ -81,8 +82,8 @@ void compute_G_I(Precomputed_GyroAvg<N_pt_vpll, N_pt_vperp> &G_I,
         std::array<double, precision> integrand;
         for (unsigned int i_theta = 0; i_theta < precision; i_theta++) {
           // inization cross section
-          double sigma =
-              sigma_I_beb(E_min_I + 2 * v_perp * w_perp * sin2_theta[i_theta]);
+          double sigma = sigma_I_beb(
+              T0 * (E_min_I + 2 * v_perp * w_perp * sin2_theta[i_theta]));
           integrand[i_theta] =
               sigma * std::sqrt(2 * E_min_I +
                                 4 * v_perp * w_perp * sin2_theta[i_theta]);

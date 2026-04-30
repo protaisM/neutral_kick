@@ -17,6 +17,9 @@ double sigma_I_beb(double E) {
   // not normalised
   constexpr double sigma_B = 0.88e-20;
   constexpr double E_I = 13.6;
+  if (E < E_I) {
+    return 0;
+  }
   const double t = E / E_I;
   constexpr double u = 0.5;
   const double logt = std::log(t);

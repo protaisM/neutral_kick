@@ -16,6 +16,16 @@ int main() {
   constexpr std::size_t N_pt_v_perp = 64;
   constexpr double v_max = 4;
 
+  double T0, TN, v_0;
+  const double sqrt_mi_me = std::sqrt(1836);
+
+  std::cout << "Temperature of the plasma: ";
+  std::cin >> T0;
+  std::cout << "Any fluid velocity in the parallel direction? ";
+  std::cin >> v_0;
+  std::cout << "Temperature of the neutrals: ";
+  std::cin >> TN;
+
   std::array<double, N_pt_v_pll> v_pll = linspace<N_pt_v_pll>(-v_max, v_max);
   std::array<double, N_pt_v_perp> v_perp = linspace<N_pt_v_perp>(0, v_max);
   serialize(v_pll, "v_pll");
@@ -23,14 +33,18 @@ int main() {
 
   // plasma
   GyroDistrFct<N_pt_v_pll, N_pt_v_perp> f_i =
-      fill_drifting_maxwellian<N_pt_v_pll, N_pt_v_perp>(v_pll, v_perp, 1., 0.5);
+      fill_drifting_maxwellian<N_pt_v_pll, N_pt_v_perp>(v_pll, v_perp, 1., v_0);
   GyroDistrFct<N_pt_v_pll, N_pt_v_perp> f_e =
-      fill_drifting_maxwellian<N_pt_v_pll, N_pt_v_perp>(v_pll, v_perp, 1., 0.5);
+      fill_drifting_maxwellian<N_pt_v_pll, N_pt_v_perp>(v_pll, v_perp, 1., v_0);
+  serialize(f_i, "f_i");
+  serialize(f_e, "f_e");
 
   // neutrals
   NeutralsInfos neutrals;
-  neutrals.temperature = 1;
+  neutrals.temperature = TN / T0;
   neutrals.v_fluid_pll = 0.0;
+  neutrals.norm_density = .1;
+  // to be stored
   GyroDistrFct<N_pt_v_pll, N_pt_v_perp> f_N{};
   for (unsigned int i = 0; i < N_pt_v_pll; i++) {
     for (unsigned int j = 0; j < N_pt_v_perp; j++) {
@@ -38,17 +52,13 @@ int main() {
           v_pll[i], v_perp[j], neutrals.temperature, neutrals.v_fluid_pll);
     }
   }
-
-  // serialize
-  serialize(f_i, "f_i");
-  serialize(f_e, "f_e");
   serialize(f_N, "f_N");
 
   {
     double begin_time = clock();
     std::unique_ptr<Precomputed_GyroAvg<N_pt_v_pll, N_pt_v_perp>> G_CX =
         std::make_unique<Precomputed_GyroAvg<N_pt_v_pll, N_pt_v_perp>>();
-    compute_G_CX(*G_CX, v_pll, v_perp);
+    compute_G_CX(*G_CX, v_pll, v_perp, T0);
     std::cout << "Precomputation of G_CX: "
               << float(clock() - begin_time) / CLOCKS_PER_SEC << " seconds"
               << std::endl;
@@ -68,22 +78,22 @@ int main() {
     double begin_time = clock();
     std::unique_ptr<Precomputed_GyroAvg<N_pt_v_pll, N_pt_v_perp>> G_I =
         std::make_unique<Precomputed_GyroAvg<N_pt_v_pll, N_pt_v_perp>>();
-    compute_G_I(*G_I, v_pll, v_perp);
+    compute_G_I(*G_I, v_pll, v_perp, T0);
     std::cout << "Precomputation of G_I: "
               << float(clock() - begin_time) / CLOCKS_PER_SEC << " seconds"
               << std::endl;
 
-    begin_time = clock();
-    GyroDistrFct<N_pt_v_pll, N_pt_v_perp> S_I_i;
-    compute_I_ion(S_I_i, f_e, neutrals, v_pll, v_perp, *G_I);
-    std::cout << "Computation of (df_i/dt)_I: "
-              << float(clock() - begin_time) / CLOCKS_PER_SEC << " seconds"
-              << std::endl;
-    serialize(S_I_i, "S_I_i");
+    // begin_time = clock();
+    // GyroDistrFct<N_pt_v_pll, N_pt_v_perp> S_I_i;
+    // compute_I_ion(S_I_i, f_e, neutrals, v_pll, v_perp, *G_I);
+    // std::cout << "Computation of (df_i/dt)_I: "
+    //           << float(clock() - begin_time) / CLOCKS_PER_SEC << " seconds"
+    //           << std::endl;
+    // serialize(S_I_i, "S_I_i");
 
     begin_time = clock();
     GyroDistrFct<N_pt_v_pll, N_pt_v_perp> S_sink_e;
-    compute_sink_elec(S_sink_e, f_e, neutrals, v_pll, v_perp, *G_I);
+    compute_sink_elec(S_sink_e, f_e, neutrals, v_pll, v_perp, *G_I, sqrt_mi_me);
     std::cout << "Computation of (df_e/dt)_sink: "
               << float(clock() - begin_time) / CLOCKS_PER_SEC << " seconds"
               << std::endl;

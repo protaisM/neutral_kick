@@ -6,12 +6,8 @@
 
 #include "distr_fct.hpp"
 #include "gyroaverage.hpp"
+#include "neutral_gyroaverage.hpp"
 #include "numpy_like.hpp"
-
-struct NeutralsInfos {
-  double v_fluid_pll;
-  double temperature;
-};
 
 template <std::size_t N_pt_vpll, std::size_t N_pt_vperp>
 void compute_CX_ion(GyroDistrFct<N_pt_vpll, N_pt_vperp> &out,
@@ -94,7 +90,8 @@ void compute_CX_ion(GyroDistrFct<N_pt_vpll, N_pt_vperp> &out,
       }
       // integrate a second time,
       // and store the result
-      out[i_vpll][i_vperp] = integrate(outer_integrand, v_pll_arr);
+      out[i_vpll][i_vperp] =
+          neutrals.norm_density * integrate(outer_integrand, v_pll_arr);
     }
   }
 }
@@ -125,7 +122,6 @@ void compute_I_ion(GyroDistrFct<N_pt_vpll, N_pt_vperp> &out,
 
     for (unsigned int i_vperp = 0; i_vperp < N_pt_vperp; i_vperp++) {
 
-      // no need to interpolate f_N
       double v_perp = v_perp_arr[i_vperp];
       double v_pll = v_pll_arr[i_vpll];
       double f_N_v = normalised_drifting_maxwellian_gyro(
@@ -175,7 +171,8 @@ void compute_I_ion(GyroDistrFct<N_pt_vpll, N_pt_vperp> &out,
       }
       // integrate a second time,
       // and store the result
-      out[i_vpll][i_vperp] = f_N_v * integrate(outer_integrand, v_pll_arr);
+      out[i_vpll][i_vperp] =
+          neutrals.norm_density * f_N_v * integrate(outer_integrand, v_pll_arr);
     }
   }
 }
@@ -183,11 +180,11 @@ void compute_I_ion(GyroDistrFct<N_pt_vpll, N_pt_vperp> &out,
 template <std::size_t N_pt_vpll, std::size_t N_pt_vperp>
 void compute_sink_elec(GyroDistrFct<N_pt_vpll, N_pt_vperp> &out,
                        GyroDistrFct<N_pt_vpll, N_pt_vperp> const &f_e,
-                       // GyroDistrFct<N_pt_vpll, N_pt_vperp> const &f_N,
                        NeutralsInfos neutrals,
                        std::array<double, N_pt_vpll> const &v_pll_arr,
                        std::array<double, N_pt_vperp> const &v_perp_arr,
-                       Precomputed_GyroAvg<N_pt_vpll, N_pt_vperp> const &G_I) {
+                       Precomputed_GyroAvg<N_pt_vpll, N_pt_vperp> const &G_I,
+                       double const sqrt_mi_me) {
 
   for (unsigned int i_vpll = 0; i_vpll < N_pt_vpll; i_vpll++) {
 
@@ -221,8 +218,8 @@ void compute_sink_elec(GyroDistrFct<N_pt_vpll, N_pt_vperp> &out,
         for (unsigned int i_wperp = 0; i_wperp < N_pt_vperp; i_wperp++) {
           double w_perp = v_perp_arr[i_wperp];
           double f_N_vshifted = normalised_drifting_maxwellian_gyro(
-              shifted_v_pll, w_perp, neutrals.temperature,
-              neutrals.v_fluid_pll);
+              sqrt_mi_me * shifted_v_pll, sqrt_mi_me * w_perp,
+              neutrals.temperature, neutrals.v_fluid_pll);
           inner_integrand[i_wperp] =
               w_perp * f_N_vshifted * G_I[i_deltavpll][i_vperp][i_wperp];
         }
@@ -230,7 +227,8 @@ void compute_sink_elec(GyroDistrFct<N_pt_vpll, N_pt_vperp> &out,
         outer_integrand[i_deltavpll] = integrate(inner_integrand, v_perp_arr);
       }
       // integrate a second time, and store the result
-      out[i_vpll][i_vperp] = f_e_v * integrate(outer_integrand, v_pll_arr);
+      out[i_vpll][i_vperp] =
+          neutrals.norm_density * f_e_v * integrate(outer_integrand, v_pll_arr);
     }
   }
 }
