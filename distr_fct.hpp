@@ -83,10 +83,10 @@ inline double interpolate_vpll(GyroDistrFct<N_pt_vpll, N_pt_vperp> const &f,
 }
 
 template <std::size_t N_pt_vpll, std::size_t N_pt_vperp>
-double interp2D_uniform(GyroDistrFct<N_pt_vpll, N_pt_vperp> const &f,
-                        std::array<double, N_pt_vpll> const &vpll_arr,
-                        std::array<double, N_pt_vperp> const &vperp_arr,
-                        double vpll, double vperp) {
+inline double interp2D_uniform(GyroDistrFct<N_pt_vpll, N_pt_vperp> const &f,
+                               std::array<double, N_pt_vpll> const &vpll_arr,
+                               std::array<double, N_pt_vperp> const &vperp_arr,
+                               double vpll, double vperp) {
 
   const double v0_pll = vpll_arr[0];
   const double v0_perp = vperp_arr[0];

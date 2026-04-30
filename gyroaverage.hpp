@@ -108,6 +108,7 @@ void compute_G_source_fixed_lambda(
   // precomputing sin^2(theta)
   std::array<double, precision> theta_arr = linspace<precision>(0, M_PI / 2);
   std::array<double, precision> sin2_theta = precompute_sin2_theta(theta_arr);
+  std::array<double, precision> integrand{};
 
   // compute G_source(delta_v_pll, v_verp, w_perp, lambda_sd)
   for (unsigned int i_deltavpll = 0; i_deltavpll < N_pt_vpll; i_deltavpll++) {
@@ -120,13 +121,14 @@ void compute_G_source_fixed_lambda(
                                 (v_perp - w_perp) * (v_perp - w_perp));
 
         // compute the integral in theta
-        std::array<double, precision> integrand;
         for (unsigned int i_theta = 0; i_theta < precision; i_theta++) {
           double E0 = (E_min_I + 2 * v_perp * w_perp * sin2_theta[i_theta]);
           // inization differential cross section
           double dsigma =
               T0 * dsde_beb(T0 * lambda_sd * lambda_sd * E0, T0 * E0);
-          integrand[i_theta] = dsigma * std::pow(E0, 3. / 2.);
+          double E0_sqrt = std::sqrt(E0);
+          double E0_3_2 = E0 * E0_sqrt;
+          integrand[i_theta] = dsigma * E0_3_2;
         }
         G_source_fixed_lambda[i_deltavpll][i_vperp][i_wperp] =
             4 * integrate(integrand, theta_arr);
