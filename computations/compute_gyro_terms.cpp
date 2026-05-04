@@ -9,6 +9,7 @@
 #include "gyro_terms.hpp"
 #include "gyroaverage.hpp"
 #include "numpy_like.hpp"
+#include "sd_source.hpp"
 
 int main() {
 
@@ -105,6 +106,9 @@ int main() {
               << float(clock() - begin_time) / CLOCKS_PER_SEC << " seconds"
               << std::endl;
     serialize(S_source_e, "S_source_e");
+
+    std::cout << density(S_sink_e, v_pll, v_perp) << std::endl;
+    std::cout << density(S_source_e, v_pll, v_perp) << std::endl;
 
     //   begin_time = clock();
     //   constexpr size_t N_pl_lambda = 100;

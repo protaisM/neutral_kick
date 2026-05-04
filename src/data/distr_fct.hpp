@@ -145,9 +145,10 @@ GyroDistrFct<N_pt_vpll, N_pt_vperp>
 fill_maxwellian(std::array<double, N_pt_vpll> const &v_pll,
                 std::array<double, N_pt_vperp> const &v_perp) {
   GyroDistrFct<N_pt_vpll, N_pt_vperp> result;
-  for (unsigned int i = 0; i < N_pt_vpll; i++) {
-    for (unsigned int j = 0; j < N_pt_vperp; j++) {
-      result[i][j] = normalised_centered_maxwellian_gyro(v_pll[i], v_perp[j]);
+  for (unsigned int i_pll = 0; i_pll < N_pt_vpll; i_pll++) {
+    for (unsigned int i_perp = 0; i_perp < N_pt_vperp; i_perp++) {
+      result[i_pll][i_perp] =
+          normalised_centered_maxwellian_gyro(v_pll[i_pll], v_perp[i_perp]);
     }
   }
   return result;
@@ -160,10 +161,11 @@ fill_drifting_maxwellian(std::array<double, N_pt_vpll> const &v_pll,
                          double norm_temperature, double v_fluid_pll,
                          double v_fluid_perp = 0.) {
   GyroDistrFct<N_pt_vpll, N_pt_vperp> result;
-  for (unsigned int i = 0; i < N_pt_vpll; i++) {
-    for (unsigned int j = 0; j < N_pt_vperp; j++) {
-      result[i][j] = normalised_drifting_maxwellian_gyro(
-          v_pll[i], v_perp[j], norm_temperature, v_fluid_pll, v_fluid_perp);
+  for (unsigned int i_pll = 0; i_pll < N_pt_vpll; i_pll++) {
+    for (unsigned int i_perp = 0; i_perp < N_pt_vperp; i_perp++) {
+      result[i_pll][i_perp] = normalised_drifting_maxwellian_gyro(
+          v_pll[i_pll], v_perp[i_perp], norm_temperature, v_fluid_pll,
+          v_fluid_perp);
     }
   }
   return result;
@@ -189,4 +191,19 @@ void serialize(GyroDistrFct<N_pt_vpll, N_pt_vperp> const &stored_array,
   // we are already contiguous in memory
   out.write(reinterpret_cast<const char *>(stored_array.data()),
             sizeof(stored_array));
+}
+
+template <std::size_t N_pt_vpll, std::size_t N_pt_vperp>
+double density(GyroDistrFct<N_pt_vpll, N_pt_vperp> f,
+               std::array<double, N_pt_vpll> const &v_pll,
+               std::array<double, N_pt_vperp> const &v_perp) {
+  std::array<double, N_pt_vpll> integrand_pll;
+  std::array<double, N_pt_vperp> integrand_perp;
+  for (unsigned int i_pll = 0; i_pll < N_pt_vpll; i_pll++) {
+    for (unsigned int i_perp = 0; i_perp < N_pt_vperp; i_perp++) {
+      integrand_perp[i_perp] = v_perp[i_perp] * f[i_pll][i_perp];
+    }
+    integrand_pll[i_pll] = integrate(integrand_perp, v_perp);
+  }
+  return integrate(integrand_pll, v_pll);
 }
