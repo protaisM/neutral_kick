@@ -69,23 +69,54 @@ create_lambda_sd_grid(std::array<double, N_pt_vpll> const &v_pll_arr,
   return lambda_sd_grid;
 }
 
-template <std::size_t N_pt_vpll, std::size_t N_pt_vperp>
-void compute_source_elec(GyroDistrFct<N_pt_vpll, N_pt_vperp> &out,
-                         GyroDistrFct<N_pt_vpll, N_pt_vperp> const &f_e,
-                         NeutralsInfos neutrals,
-                         std::array<double, N_pt_vpll> const &v_pll_arr,
-                         std::array<double, N_pt_vperp> const &v_perp_arr,
-                         double const sqrt_mi_me, double const T0) {
+template <std::size_t N_pt_vpll, std::size_t N_pt_vperp,
+          std::size_t lambda_precision>
+struct Precomputable_source {
+  std::array<std::array<std::array<double, lambda_precision>, N_pt_vperp>,
+             N_pt_vpll>
+      G_N;
+  LambdaGrid<N_pt_vpll, N_pt_vperp, lambda_precision> lambda_sd_grid;
 
-  // allocate memory
-  std::unique_ptr<Precomputed_GyroAvg<N_pt_vpll, N_pt_vperp>> G_source =
-      std::make_unique<Precomputed_GyroAvg<N_pt_vpll, N_pt_vperp>>();
+  void operator()(NeutralsInfos neutrals,
+                  std::array<double, N_pt_vpll> const &v_pll_arr,
+                  std::array<double, N_pt_vperp> const &v_perp_arr,
+                  double const sqrt_mi_me, double const T0) {
 
-  // create grid for lambda_sd
-  constexpr std::size_t lambda_precision = 10;
-  LambdaGrid<N_pt_vpll, N_pt_vperp, lambda_precision> lambda_sd_grid =
-      create_lambda_sd_grid<N_pt_vpll, N_pt_vperp, lambda_precision>(
-          v_pll_arr, v_perp_arr, T0);
+    // first, the grid in lambda_sd
+    lambda_sd_grid =
+        create_lambda_sd_grid<N_pt_vpll, N_pt_vperp, lambda_precision>(
+            v_pll_arr, v_perp_arr, T0);
+
+    // allocate memory
+    std::unique_ptr<Precomputed_GyroAvg<N_pt_vpll, N_pt_vperp>> G_source =
+        std::make_unique<Precomputed_GyroAvg<N_pt_vpll, N_pt_vperp>>();
+
+    // compute G_N(v_pll, v_perp, lambda_sd)
+    for (unsigned int i_vpll = 0; i_vpll < N_pt_vpll; i_vpll++) {
+      for (unsigned int i_vperp = 0; i_vperp < N_pt_vperp; i_vperp++) {
+        for (unsigned int i_lambda = 0; i_lambda < lambda_precision;
+             i_lambda++) {
+          double lambda_sd = lambda_sd_grid[i_vpll][i_vperp][i_lambda];
+          compute_G_source_fixed_lambda(*G_source, lambda_sd, v_pll_arr,
+                                        v_perp_arr, T0);
+          G_N[i_vpll][i_vperp][i_lambda] =
+              average_G_over_fN(*G_source, i_vpll, i_vperp, v_pll_arr,
+                                v_perp_arr, neutrals, sqrt_mi_me);
+        }
+      }
+    }
+  }
+};
+
+template <std::size_t N_pt_vpll, std::size_t N_pt_vperp,
+          std::size_t lambda_precision>
+void compute_source_elec(
+    GyroDistrFct<N_pt_vpll, N_pt_vperp> &out,
+    Precomputable_source<N_pt_vpll, N_pt_vperp, lambda_precision> const
+        &precomputed_values,
+    GyroDistrFct<N_pt_vpll, N_pt_vperp> const &f_e,
+    std::array<double, N_pt_vpll> const &v_pll_arr,
+    std::array<double, N_pt_vperp> const &v_perp_arr, double neutral_density) {
 
   // at every point in (vpll, vperp)
   for (unsigned int i_vpll = 0; i_vpll < N_pt_vpll; i_vpll++) {
@@ -95,7 +126,7 @@ void compute_source_elec(GyroDistrFct<N_pt_vpll, N_pt_vperp> &out,
 
       // get the grid in lambda
       std::array<double, lambda_precision> lambda_arr =
-          lambda_sd_grid[i_vpll][i_vperp];
+          precomputed_values.lambda_sd_grid[i_vpll][i_vperp];
 
       // compute the integral in lambda_sd
       std::array<double, lambda_precision> integrand_lambda{};
@@ -105,15 +136,12 @@ void compute_source_elec(GyroDistrFct<N_pt_vpll, N_pt_vperp> &out,
         double shifted_vperp = v_perp * lambda_sd;
         double f_e_shiftedv = interp2D_uniform(f_e, v_pll_arr, v_perp_arr,
                                                shifted_vpll, shifted_vperp);
-        compute_G_source_fixed_lambda(*G_source, lambda_sd, v_pll_arr,
-                                      v_perp_arr, T0);
-        double G_N = average_G_over_fN(*G_source, i_vpll, i_vperp, v_pll_arr,
-                                       v_perp_arr, neutrals, sqrt_mi_me);
+        double G_N = precomputed_values.G_N[i_vpll][i_vperp][i_lambda];
         integrand_lambda[i_lambda] =
             lambda_sd * lambda_sd * lambda_sd * f_e_shiftedv * G_N;
       }
       out[i_vpll][i_vperp] =
-          neutrals.norm_density * integrate(integrand_lambda, lambda_arr);
+          neutral_density * integrate(integrand_lambda, lambda_arr);
     }
   }
 }
