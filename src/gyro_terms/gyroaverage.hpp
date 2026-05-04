@@ -5,6 +5,7 @@
 #include <string>
 
 #include "cross_sections.hpp"
+#include "distr_fct.hpp"
 #include "numpy_like.hpp"
 
 template <std::size_t precision>
@@ -23,81 +24,6 @@ using Precomputed_GyroAvg =
     std::array<std::array<std::array<double, N_pt_vperp>, N_pt_vperp>,
                N_pt_vpll>;
 
-template <std::size_t N_pt_vpll, std::size_t N_pt_vperp,
-          std::size_t precision = 8>
-void compute_G_CX(Precomputed_GyroAvg<N_pt_vpll, N_pt_vperp> &G_cx,
-                  std::array<double, N_pt_vpll> const &v_pll_arr,
-                  std::array<double, N_pt_vperp> const &v_perp_arr,
-                  double const T0) {
-
-  std::array<double, precision> theta_arr = linspace<precision>(0, M_PI / 2);
-  std::array<double, precision> sin2_theta = precompute_sin2_theta(theta_arr);
-
-  // compute G_cx(delta_v_pll, v_verp, w_perp)
-  for (unsigned int i_deltavpll = 0; i_deltavpll < N_pt_vpll; i_deltavpll++) {
-    for (unsigned int i_vperp = 0; i_vperp < N_pt_vperp; i_vperp++) {
-      for (unsigned int i_wperp = 0; i_wperp < N_pt_vperp; i_wperp++) {
-        double delta_vpll = v_pll_arr[i_deltavpll];
-        double v_perp = v_perp_arr[i_vperp];
-        double w_perp = v_perp_arr[i_wperp];
-        double E_min_cx = 0.5 * (delta_vpll * delta_vpll +
-                                 (v_perp - w_perp) * (v_perp - w_perp));
-
-        // compute the integral in theta
-        std::array<double, precision> integrand;
-        for (unsigned int i_theta = 0; i_theta < precision; i_theta++) {
-          // charge exchange cross section
-          double sigma = sigma_cx(
-              T0 * (E_min_cx + 2 * v_perp * w_perp * sin2_theta[i_theta]));
-          integrand[i_theta] =
-              sigma * std::sqrt(2 * E_min_cx +
-                                4 * v_perp * w_perp * sin2_theta[i_theta]);
-        }
-        G_cx[i_deltavpll][i_vperp][i_wperp] =
-            4 * integrate(integrand, theta_arr);
-      }
-    }
-  }
-}
-
-template <std::size_t N_pt_vpll, std::size_t N_pt_vperp,
-          std::size_t precision = 8>
-void compute_G_I(Precomputed_GyroAvg<N_pt_vpll, N_pt_vperp> &G_I,
-                 std::array<double, N_pt_vpll> const &v_pll_arr,
-                 std::array<double, N_pt_vperp> const &v_perp_arr,
-                 double const T0) {
-
-  // precomputing sin^2(theta)
-  std::array<double, precision> theta_arr = linspace<precision>(0, M_PI / 2);
-  std::array<double, precision> sin2_theta = precompute_sin2_theta(theta_arr);
-
-  // compute G_I(delta_v_pll, v_verp, w_perp)
-  for (unsigned int i_deltavpll = 0; i_deltavpll < N_pt_vpll; i_deltavpll++) {
-    for (unsigned int i_vperp = 0; i_vperp < N_pt_vperp; i_vperp++) {
-      for (unsigned int i_wperp = 0; i_wperp < N_pt_vperp; i_wperp++) {
-        double delta_vpll = v_pll_arr[i_deltavpll];
-        double v_perp = v_perp_arr[i_vperp];
-        double w_perp = v_perp_arr[i_wperp];
-        double E_min_I = 0.5 * (delta_vpll * delta_vpll +
-                                (v_perp - w_perp) * (v_perp - w_perp));
-
-        // compute the integral in theta
-        std::array<double, precision> integrand;
-        for (unsigned int i_theta = 0; i_theta < precision; i_theta++) {
-          // inization cross section
-          double sigma = sigma_I_beb(
-              T0 * (E_min_I + 2 * v_perp * w_perp * sin2_theta[i_theta]));
-          integrand[i_theta] =
-              sigma * std::sqrt(2 * E_min_I +
-                                4 * v_perp * w_perp * sin2_theta[i_theta]);
-        }
-        G_I[i_deltavpll][i_vperp][i_wperp] =
-            4 * integrate(integrand, theta_arr);
-      }
-    }
-  }
-}
-
 template <std::size_t N_pt_vpll, std::size_t N_pt_vperp>
 void serialize(Precomputed_GyroAvg<N_pt_vpll, N_pt_vperp> const &stored_array,
                std::string filename) {
@@ -105,4 +31,42 @@ void serialize(Precomputed_GyroAvg<N_pt_vpll, N_pt_vperp> const &stored_array,
   // we are already contiguous in memory
   out.write(reinterpret_cast<const char *>(stored_array.data()),
             sizeof(stored_array));
+}
+
+// Using neutral infos
+
+struct NeutralsInfos {
+  double v_fluid_pll;
+  double temperature;
+  double norm_density;
+};
+
+template <std::size_t N_pt_vpll, std::size_t N_pt_vperp>
+double average_G_over_fN(Precomputed_GyroAvg<N_pt_vpll, N_pt_vperp> const &G,
+                         std::size_t i_v_pll, std::size_t i_v_perp,
+                         std::array<double, N_pt_vpll> const &v_pll_arr,
+                         std::array<double, N_pt_vperp> const &v_perp_arr,
+                         NeutralsInfos neutrals, double const sqrt_mi_me) {
+  double v_pll = v_pll_arr[i_v_pll];
+
+  // double integration in delta_v_pll and w_perp
+  std::array<double, N_pt_vpll> outer_integrand{};
+  for (unsigned int i_deltavpll = 0; i_deltavpll < N_pt_vpll; i_deltavpll++) {
+    std::array<double, N_pt_vperp> inner_integrand{};
+    double delta_vpll = v_pll_arr[i_deltavpll];
+    double shifted_v_pll = v_pll + delta_vpll;
+
+    for (unsigned int i_wperp = 0; i_wperp < N_pt_vperp; i_wperp++) {
+      double w_perp = v_perp_arr[i_wperp];
+      double f_N_vshifted = normalised_drifting_maxwellian_gyro(
+          sqrt_mi_me * shifted_v_pll, sqrt_mi_me * w_perp, neutrals.temperature,
+          neutrals.v_fluid_pll);
+      inner_integrand[i_wperp] =
+          w_perp * f_N_vshifted * G[i_deltavpll][i_v_perp][i_wperp];
+    }
+    // integrate once
+    outer_integrand[i_deltavpll] = integrate(inner_integrand, v_perp_arr);
+  }
+  double result = integrate(outer_integrand, v_pll_arr);
+  return result;
 }

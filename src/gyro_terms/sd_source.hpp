@@ -5,7 +5,6 @@
 
 #include "distr_fct.hpp"
 #include "gyroaverage.hpp"
-#include "neutral_gyroaverage.hpp"
 #include "numpy_like.hpp"
 
 template <std::size_t N_pt_vpll, std::size_t N_pt_vperp,

@@ -6,15 +6,16 @@
 #include <string>
 
 #include "distr_fct.hpp"
-#include "gyro_terms.hpp"
 #include "gyroaverage.hpp"
+#include "ion_terms.hpp"
 #include "numpy_like.hpp"
+#include "sd_sink.hpp"
 #include "sd_source.hpp"
 
 int main() {
 
-  constexpr std::size_t N_pt_v_pll = 32;
-  constexpr std::size_t N_pt_v_perp = 16;
+  constexpr std::size_t N_pt_v_pll = 128;
+  constexpr std::size_t N_pt_v_perp = 64;
   constexpr double v_max = 4;
 
   double T0, TN, v_0;
@@ -84,8 +85,8 @@ int main() {
     double begin_time = clock();
     std::unique_ptr<Precomputed_GyroAvg<N_pt_v_pll, N_pt_v_perp>> G_I =
         std::make_unique<Precomputed_GyroAvg<N_pt_v_pll, N_pt_v_perp>>();
-    compute_G_I(*G_I, v_pll, v_perp, T0);
-    std::cout << "Precomputation of G_I: "
+    compute_G_sink(*G_I, v_pll, v_perp, T0);
+    std::cout << "Precomputation of G_sink: "
               << float(clock() - begin_time) / CLOCKS_PER_SEC << " seconds"
               << std::endl;
 
