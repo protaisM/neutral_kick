@@ -130,8 +130,18 @@ int main() {
   { // ejec for electrons
 
     double begin_time = clock();
+    std::unique_ptr<Precomputable_ejec<N_pt_v_pll, N_pt_v_perp, 10>>
+        precomputed_ejec =
+            std::make_unique<Precomputable_ejec<N_pt_v_pll, N_pt_v_perp, 10>>();
+    precomputed_ejec->operator()(neutrals, v_pll, v_perp, sqrt_mi_me, T0);
+    std::cout << "Precomputation of G_N_ejec: "
+              << float(clock() - begin_time) / CLOCKS_PER_SEC << " seconds"
+              << std::endl;
+
+    begin_time = clock();
     GyroDistrFct<N_pt_v_pll, N_pt_v_perp> S_ejec_e;
-    compute_ejec_elec(S_ejec_e, f_e, neutrals, v_pll, v_perp, sqrt_mi_me, T0);
+    compute_ejec_elec(S_ejec_e, *precomputed_ejec, f_e, v_pll, v_perp,
+                      neutrals.norm_density);
     std::cout << "Computation of (df_e/dt)_ejec: "
               << float(clock() - begin_time) / CLOCKS_PER_SEC << " seconds"
               << std::endl;

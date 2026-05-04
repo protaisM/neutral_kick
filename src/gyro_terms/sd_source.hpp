@@ -46,12 +46,13 @@ void compute_G_source_fixed_lambda(
   }
 }
 
-template <std::size_t N_pt_vpll, std::size_t N_pt_vperp, std::size_t precision>
-LambdaGrid<N_pt_vpll, N_pt_vperp, precision>
+template <std::size_t N_pt_vpll, std::size_t N_pt_vperp,
+          std::size_t lambda_sd_precision>
+LambdaGrid<N_pt_vpll, N_pt_vperp, lambda_sd_precision>
 create_lambda_sd_grid(std::array<double, N_pt_vpll> const &v_pll_arr,
                       std::array<double, N_pt_vperp> const &v_perp_arr,
                       double T0) {
-  LambdaGrid<N_pt_vpll, N_pt_vperp, precision> lambda_sd_grid{};
+  LambdaGrid<N_pt_vpll, N_pt_vperp, lambda_sd_precision> lambda_sd_grid{};
   for (unsigned int i_vpll = 0; i_vpll < N_pt_vpll; i_vpll++) {
     for (unsigned int i_vperp = 0; i_vperp < N_pt_vperp; i_vperp++) {
       double v_pll = v_pll_arr[i_vpll];
@@ -61,8 +62,8 @@ create_lambda_sd_grid(std::array<double, N_pt_vpll> const &v_pll_arr,
       double min_Esc = 0.5 * (v_pll * v_pll + v_perp * v_perp) * T0;
       double lambda_min = std::sqrt((min_Esc + E_I) / min_Esc);
       double lambda_max = std::sqrt((2 * min_Esc + E_I) / min_Esc);
-      std::array<double, precision> lambda_arr =
-          linspace<precision>(lambda_min, lambda_max);
+      std::array<double, lambda_sd_precision> lambda_arr =
+          linspace<lambda_sd_precision>(lambda_min, lambda_max);
       lambda_sd_grid[i_vpll][i_vperp] = lambda_arr;
     }
   }
