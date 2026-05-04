@@ -223,10 +223,12 @@ void compute_source_elec(GyroDistrFct<N_pt_vpll, N_pt_vperp> &out,
       double v_pll = v_pll_arr[i_vpll];
       double v_perp = v_perp_arr[i_vperp];
 
+      // get the grid in lambda
       std::array<double, lambda_precision> lambda_arr =
           lambda_sd_grid[i_vpll][i_vperp];
-      std::array<double, lambda_precision> integrand_lambda{};
 
+      // compute the integral in lambda_sd
+      std::array<double, lambda_precision> integrand_lambda{};
       for (unsigned int i_lambda = 0; i_lambda < lambda_precision; i_lambda++) {
         double lambda_sd = lambda_arr[i_lambda];
         double shifted_vpll = v_pll * lambda_sd;

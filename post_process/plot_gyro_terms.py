@@ -8,19 +8,25 @@ import plotting_tools as plt_tools
 # ------------------ data ------------------
 nvpll, nvperp = 32, 16
 
-f_i = np.fromfile("build/f_i.bin", dtype=np.float64).reshape((nvpll, nvperp))
-f_e = np.fromfile("build/f_e.bin", dtype=np.float64).reshape((nvpll, nvperp))
-f_N = np.fromfile("build/f_N.bin", dtype=np.float64).reshape((nvpll, nvperp))
-S_CX = np.fromfile("build/S_CX.bin", dtype=np.float64).reshape((nvpll, nvperp))
+location = "/home/mp281228/Documents/scripts/gyro_terms/bin"
+
+f_i = np.fromfile(f"{location}/f_i.bin",
+                  dtype=np.float64).reshape((nvpll, nvperp))
+f_e = np.fromfile(f"{location}/f_e.bin",
+                  dtype=np.float64).reshape((nvpll, nvperp))
+f_N = np.fromfile(f"{location}/f_N.bin",
+                  dtype=np.float64).reshape((nvpll, nvperp))
+S_CX = np.fromfile(f"{location}/S_CX.bin",
+                   dtype=np.float64).reshape((nvpll, nvperp))
 # S_I_i = np.fromfile("build/S_I_i.bin",
 #                     dtype=np.float64).reshape((nvpll, nvperp))
-S_sink_e = np.fromfile("build/S_sink_e.bin",
+S_sink_e = np.fromfile(f"{location}/S_sink_e.bin",
                        dtype=np.float64).reshape((nvpll, nvperp))
-S_source_e = np.fromfile("build/S_source_e.bin",
+S_source_e = np.fromfile(f"{location}/S_source_e.bin",
                          dtype=np.float64).reshape((nvpll, nvperp))
 
-v_pll = np.fromfile("build/v_pll.bin", dtype=np.float64)
-v_perp = np.fromfile("build/v_perp.bin", dtype=np.float64)
+v_pll = np.fromfile(f"{location}/v_pll.bin", dtype=np.float64)
+v_perp = np.fromfile(f"{location}/v_perp.bin", dtype=np.float64)
 
 plt_tools.plot_heatmaps(f_i, f_N, S_CX, v_pll, v_perp,
                         'i', r'$(\partial f_i/\partial t)_{\mathrm{cx}}$')

@@ -1,8 +1,6 @@
 #pragma once
 
 #include <cmath>
-#include <cstdio>
-#include <iostream>
 
 constexpr double SIGMA_B = 0.88e-20;
 constexpr double E_I = 13.6;
