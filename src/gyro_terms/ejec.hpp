@@ -1,0 +1,127 @@
+#pragma once
+
+#include <array>
+#include <memory>
+
+#include "distr_fct.hpp"
+#include "gyroaverage.hpp"
+#include "numpy_like.hpp"
+
+template <std::size_t N_pt_vpll, std::size_t N_pt_vperp,
+          std::size_t theta_precision = 8>
+void compute_G_ejec_fixed_lambda(
+    Precomputed_GyroAvg<N_pt_vpll, N_pt_vperp> &G_source_fixed_lambda,
+    double lambda_ej, std::array<double, N_pt_vpll> const &v_pll_arr,
+    std::array<double, N_pt_vperp> const &v_perp_arr, double const T0) {
+
+  // precomputing sin^2(theta)
+  std::array<double, theta_precision> theta_arr =
+      linspace<theta_precision>(0, M_PI / 2);
+  std::array<double, theta_precision> sin2_theta =
+      precompute_sin2_theta(theta_arr);
+  std::array<double, theta_precision> integrand{};
+
+  // compute G_source(delta_v_pll, v_verp, w_perp, lambda_sd)
+  for (unsigned int i_deltavpll = 0; i_deltavpll < N_pt_vpll; i_deltavpll++) {
+    for (unsigned int i_vperp = 0; i_vperp < N_pt_vperp; i_vperp++) {
+      for (unsigned int i_wperp = 0; i_wperp < N_pt_vperp; i_wperp++) {
+        double delta_vpll = v_pll_arr[i_deltavpll];
+        double v_perp = v_perp_arr[i_vperp];
+        double w_perp = v_perp_arr[i_wperp];
+        double E_min_I = 0.5 * (delta_vpll * delta_vpll +
+                                (v_perp - w_perp) * (v_perp - w_perp));
+
+        // compute the integral in theta
+        for (unsigned int i_theta = 0; i_theta < theta_precision; i_theta++) {
+          double E0 = (E_min_I + 2 * v_perp * w_perp * sin2_theta[i_theta]);
+          // inization differential cross section
+          double lej_2 = lambda_ej * lambda_ej;
+          double dsigma =
+              T0 * dsde_beb(lej_2 * T0 * E0, T0 * E0 * (lej_2 - 1) - E_I);
+          double E0_sqrt = std::sqrt(E0);
+          integrand[i_theta] = dsigma * E0_sqrt;
+        }
+        G_source_fixed_lambda[i_deltavpll][i_vperp][i_wperp] =
+            2 * integrate(integrand, theta_arr);
+      }
+    }
+  }
+}
+
+template <std::size_t N_pt_vpll, std::size_t N_pt_vperp,
+          std::size_t lambda_ej_precision>
+LambdaGrid<N_pt_vpll, N_pt_vperp, lambda_ej_precision>
+create_lambda_ej_grid(std::array<double, N_pt_vpll> const &v_pll_arr,
+                      std::array<double, N_pt_vperp> const &v_perp_arr,
+                      double T0) {
+  LambdaGrid<N_pt_vpll, N_pt_vperp, lambda_ej_precision> lambda_ej_grid{};
+  for (unsigned int i_vpll = 0; i_vpll < N_pt_vpll; i_vpll++) {
+    for (unsigned int i_vperp = 0; i_vperp < N_pt_vperp; i_vperp++) {
+      double v_pll = v_pll_arr[i_vpll];
+      double v_perp = v_perp_arr[i_vperp];
+
+      // best lambda values, according to v_pll and v_perp
+      double min_Esc = 0.5 * (v_pll * v_pll + v_perp * v_perp) * T0;
+      double lambda_min = std::sqrt((min_Esc + E_I) / min_Esc);
+      double lambda_max = std::sqrt((2 * min_Esc + E_I) / min_Esc);
+      std::array<double, lambda_ej_precision> lambda_arr =
+          linspace<lambda_ej_precision>(lambda_min, lambda_max);
+      lambda_ej_grid[i_vpll][i_vperp] = lambda_arr;
+    }
+  }
+  return lambda_ej_grid;
+}
+
+template <std::size_t N_pt_vpll, std::size_t N_pt_vperp>
+void compute_ejec_elec(GyroDistrFct<N_pt_vpll, N_pt_vperp> &out,
+                       GyroDistrFct<N_pt_vpll, N_pt_vperp> const &f_e,
+                       NeutralsInfos neutrals,
+                       std::array<double, N_pt_vpll> const &v_pll_arr,
+                       std::array<double, N_pt_vperp> const &v_perp_arr,
+                       double const sqrt_mi_me, double const T0) {
+
+  // allocate memory
+  std::unique_ptr<Precomputed_GyroAvg<N_pt_vpll, N_pt_vperp>> G_ejec =
+      std::make_unique<Precomputed_GyroAvg<N_pt_vpll, N_pt_vperp>>();
+
+  // create grid for lambda_ej
+  constexpr std::size_t lambda_precision = 10;
+  LambdaGrid<N_pt_vpll, N_pt_vperp, lambda_precision> lambda_ej_grid =
+      create_lambda_ej_grid<N_pt_vpll, N_pt_vperp, lambda_precision>(
+          v_pll_arr, v_perp_arr, T0);
+
+  // at every point in (vpll, vperp)
+  for (unsigned int i_vpll = 0; i_vpll < N_pt_vpll; i_vpll++) {
+    for (unsigned int i_vperp = 0; i_vperp < N_pt_vperp; i_vperp++) {
+      double v_pll = v_pll_arr[i_vpll];
+      double v_perp = v_perp_arr[i_vperp];
+
+      // get the grid in lambda
+      std::array<double, lambda_precision> lambda_arr =
+          lambda_ej_grid[i_vpll][i_vperp];
+
+      // compute the integral in lambda_ej
+      std::array<double, lambda_precision> integrand_lambda{};
+      for (unsigned int i_lambda = 0; i_lambda < lambda_precision; i_lambda++) {
+        double lambda_ej = lambda_arr[i_lambda];
+
+        // [[[[[
+        // this should now be an integral...
+        double shifted_vpll = v_pll * lambda_ej;
+        double shifted_vperp = v_perp * lambda_ej;
+        double f_e_shiftedv = interp2D_uniform(f_e, v_pll_arr, v_perp_arr,
+                                               shifted_vpll, shifted_vperp);
+        // end integral
+        // ]]]]]
+
+        compute_G_ejec_fixed_lambda(*G_ejec, lambda_ej, v_pll_arr, v_perp_arr,
+                                    T0);
+        double G_N = average_G_over_fN(*G_ejec, i_vpll, i_vperp, v_pll_arr,
+                                       v_perp_arr, neutrals, sqrt_mi_me);
+        integrand_lambda[i_lambda] = lambda_ej * lambda_ej * f_e_shiftedv * G_N;
+      }
+      out[i_vpll][i_vperp] =
+          neutrals.norm_density * integrate(integrand_lambda, lambda_arr);
+    }
+  }
+}

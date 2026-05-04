@@ -24,6 +24,8 @@ S_sink_e = np.fromfile(f"{location}/S_sink_e.bin",
                        dtype=np.float64).reshape((nvpll, nvperp))
 S_source_e = np.fromfile(f"{location}/S_source_e.bin",
                          dtype=np.float64).reshape((nvpll, nvperp))
+S_ejec_e = np.fromfile(f"{location}/S_ejec_e.bin",
+                       dtype=np.float64).reshape((nvpll, nvperp))
 
 v_pll = np.fromfile(f"{location}/v_pll.bin", dtype=np.float64)
 v_perp = np.fromfile(f"{location}/v_perp.bin", dtype=np.float64)
@@ -37,6 +39,8 @@ plt_tools.plot_heatmaps(f_e, f_N, S_sink_e, v_pll, v_perp,
                         'e', r'$(\partial f_e/\partial t)_{\mathrm{sink}}$')
 plt_tools.plot_heatmaps(f_e, f_N, S_source_e, v_pll, v_perp,
                         'e', r'$(\partial f_e/\partial t)_{\mathrm{source}}$')
+plt_tools.plot_heatmaps(f_e, f_N, S_ejec_e, v_pll, v_perp,
+                        'e', r'$(\partial f_e/\partial t)_{\mathrm{ejec}}$')
 # plt.savefig("df_de_sink.png")
 
 plt_tools.plot_graphs(f_i, f_N, S_CX, v_pll, 'i',
@@ -48,6 +52,8 @@ plt_tools.plot_graphs(f_e, f_N, S_sink_e, v_pll, 'e',
                       r'$(\partial f_e/\partial t)_{\mathrm{sink}}(v_\parallel, v_\perp=0)$')
 plt_tools.plot_graphs(f_e, f_N, S_source_e, v_pll, 'e',
                       r'$(\partial f_e/\partial t)_{\mathrm{source}}(v_\parallel, v_\perp=0)$')
+plt_tools.plot_graphs(f_e, f_N, S_ejec_e, v_pll, 'e',
+                      r'$(\partial f_e/\partial t)_{\mathrm{ejec}}(v_\parallel, v_\perp=0)$')
 # plt.savefig("df_de_sink_slice.png")
 
 

@@ -70,3 +70,10 @@ double average_G_over_fN(Precomputed_GyroAvg<N_pt_vpll, N_pt_vperp> const &G,
   double result = integrate(outer_integrand, v_pll_arr);
   return result;
 }
+
+// for the lambda dependant G
+
+template <std::size_t N_pt_vpll, std::size_t N_pt_vperp, std::size_t precision>
+using LambdaGrid =
+    std::array<std::array<std::array<double, precision>, N_pt_vperp>,
+               N_pt_vpll>;

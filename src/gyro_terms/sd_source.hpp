@@ -47,11 +47,6 @@ void compute_G_source_fixed_lambda(
 }
 
 template <std::size_t N_pt_vpll, std::size_t N_pt_vperp, std::size_t precision>
-using LambdaGrid =
-    std::array<std::array<std::array<double, precision>, N_pt_vperp>,
-               N_pt_vpll>;
-
-template <std::size_t N_pt_vpll, std::size_t N_pt_vperp, std::size_t precision>
 LambdaGrid<N_pt_vpll, N_pt_vperp, precision>
 create_lambda_sd_grid(std::array<double, N_pt_vpll> const &v_pll_arr,
                       std::array<double, N_pt_vperp> const &v_perp_arr,

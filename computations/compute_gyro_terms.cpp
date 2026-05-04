@@ -11,11 +11,12 @@
 #include "numpy_like.hpp"
 #include "sd_sink.hpp"
 #include "sd_source.hpp"
+#include "ejec.hpp"
 
 int main() {
 
-  constexpr std::size_t N_pt_v_pll = 128;
-  constexpr std::size_t N_pt_v_perp = 64;
+  constexpr std::size_t N_pt_v_pll = 64/2;
+  constexpr std::size_t N_pt_v_perp = 32/2;
   constexpr double v_max = 4;
 
   double T0, TN, v_0;
@@ -110,6 +111,15 @@ int main() {
 
     std::cout << density(S_sink_e, v_pll, v_perp) << std::endl;
     std::cout << density(S_source_e, v_pll, v_perp) << std::endl;
+
+    begin_time = clock();
+    GyroDistrFct<N_pt_v_pll, N_pt_v_perp> S_ejec_e;
+    compute_ejec_elec(S_ejec_e, f_e, neutrals, v_pll, v_perp, sqrt_mi_me,
+                        T0);
+    std::cout << "Computation of (df_e/dt)_ejec: "
+              << float(clock() - begin_time) / CLOCKS_PER_SEC << " seconds"
+              << std::endl;
+    serialize(S_ejec_e, "S_ejec_e");
 
     //   begin_time = clock();
     //   constexpr size_t N_pl_lambda = 100;
