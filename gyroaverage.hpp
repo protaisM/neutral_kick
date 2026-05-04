@@ -137,22 +137,6 @@ void compute_G_source_fixed_lambda(
   }
 }
 
-template <std::size_t N_pt_vpll, std::size_t N_pt_vperp,
-          std::size_t N_pt_lambda, std::size_t precision = 8>
-void compute_G_source_forall_lambda(
-    std::array<Precomputed_GyroAvg<N_pt_vpll, N_pt_vperp>, N_pt_lambda>
-        &G_source,
-    std::array<double, N_pt_lambda> lambda_sd_arr,
-    std::array<double, N_pt_vpll> const &v_pll_arr,
-    std::array<double, N_pt_vperp> const &v_perp_arr, double const T0) {
-
-  for (unsigned int i_lambda = 0; i_lambda < N_pt_lambda; i_lambda++) {
-    double lambda_sd = lambda_sd_arr[i_lambda];
-    compute_G_source_fixed_lambda(G_source[i_lambda], lambda_sd, v_pll_arr,
-                                  v_perp_arr, T0);
-  }
-}
-
 template <std::size_t N_pt_vpll, std::size_t N_pt_vperp>
 void serialize(Precomputed_GyroAvg<N_pt_vpll, N_pt_vperp> const &stored_array,
                std::string filename) {

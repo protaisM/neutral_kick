@@ -171,6 +171,34 @@ void compute_sink_elec(GyroDistrFct<N_pt_vpll, N_pt_vperp> &out,
   }
 }
 
+template <std::size_t N_pt_vpll, std::size_t N_pt_vperp, std::size_t precision>
+using LambdaGrid =
+    std::array<std::array<std::array<double, precision>, N_pt_vperp>,
+               N_pt_vpll>;
+
+template <std::size_t N_pt_vpll, std::size_t N_pt_vperp, std::size_t precision>
+LambdaGrid<N_pt_vpll, N_pt_vperp, precision>
+create_lambda_sd_grid(std::array<double, N_pt_vpll> const &v_pll_arr,
+                      std::array<double, N_pt_vperp> const &v_perp_arr,
+                      double T0) {
+  LambdaGrid<N_pt_vpll, N_pt_vperp, precision> lambda_sd_grid{};
+  for (unsigned int i_vpll = 0; i_vpll < N_pt_vpll; i_vpll++) {
+    for (unsigned int i_vperp = 0; i_vperp < N_pt_vperp; i_vperp++) {
+      double v_pll = v_pll_arr[i_vpll];
+      double v_perp = v_perp_arr[i_vperp];
+
+      // best lambda values, according to v_pll and v_perp
+      double min_Esc = 0.5 * (v_pll * v_pll + v_perp * v_perp) * T0;
+      double lambda_min = std::sqrt((min_Esc + E_I) / min_Esc);
+      double lambda_max = std::sqrt((2 * min_Esc + E_I) / min_Esc);
+      std::array<double, precision> lambda_arr =
+          linspace<precision>(lambda_min, lambda_max);
+      lambda_sd_grid[i_vpll][i_vperp] = lambda_arr;
+    }
+  }
+  return lambda_sd_grid;
+}
+
 template <std::size_t N_pt_vpll, std::size_t N_pt_vperp>
 void compute_source_elec(GyroDistrFct<N_pt_vpll, N_pt_vperp> &out,
                          GyroDistrFct<N_pt_vpll, N_pt_vperp> const &f_e,
@@ -183,23 +211,23 @@ void compute_source_elec(GyroDistrFct<N_pt_vpll, N_pt_vperp> &out,
   std::unique_ptr<Precomputed_GyroAvg<N_pt_vpll, N_pt_vperp>> G_source =
       std::make_unique<Precomputed_GyroAvg<N_pt_vpll, N_pt_vperp>>();
 
+  // create grid for lambda_sd
+  constexpr std::size_t lambda_precision = 10;
+  LambdaGrid<N_pt_vpll, N_pt_vperp, lambda_precision> lambda_sd_grid =
+      create_lambda_sd_grid<N_pt_vpll, N_pt_vperp, lambda_precision>(
+          v_pll_arr, v_perp_arr, T0);
+
   // at every point in (vpll, vperp)
   for (unsigned int i_vpll = 0; i_vpll < N_pt_vpll; i_vpll++) {
     for (unsigned int i_vperp = 0; i_vperp < N_pt_vperp; i_vperp++) {
       double v_pll = v_pll_arr[i_vpll];
       double v_perp = v_perp_arr[i_vperp];
 
-      // best lambda values, according to v_pll and v_perp
-      // TODO: actually take the best ones
-      constexpr std::size_t N_pt_lambda = 10;
-      double min_Esc = 0.5 * (v_pll * v_pll + v_perp * v_perp) * T0;
-      double lambda_min = std::sqrt((min_Esc + E_I) / min_Esc);
-      double lambda_max = std::sqrt((2 * min_Esc + E_I) / min_Esc);
-      std::array<double, N_pt_lambda> lambda_arr =
-          linspace<N_pt_lambda>(lambda_min, lambda_max);
-      std::array<double, N_pt_lambda> integrand_lambda{};
+      std::array<double, lambda_precision> lambda_arr =
+          lambda_sd_grid[i_vpll][i_vperp];
+      std::array<double, lambda_precision> integrand_lambda{};
 
-      for (unsigned int i_lambda = 0; i_lambda < N_pt_lambda; i_lambda++) {
+      for (unsigned int i_lambda = 0; i_lambda < lambda_precision; i_lambda++) {
         double lambda_sd = lambda_arr[i_lambda];
         double shifted_vpll = v_pll * lambda_sd;
         double shifted_vperp = v_perp * lambda_sd;
