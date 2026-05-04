@@ -65,6 +65,13 @@ double interpolate_uniform(std::array<double, Number_Points> const &f,
   return f[i] + t * (f[i + 1] - f[i]);
 }
 
+template <std::size_t Number_Points>
+void invert(std::array<double, Number_Points> &array) {
+  for (unsigned int i = 1; i < Number_Points; i++) {
+    array[i] = 1 / array[i];
+  }
+}
+
 // serialization
 template <std::size_t Size>
 void serialize(std::array<double, Size> const &stored_array,

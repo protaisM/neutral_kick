@@ -61,9 +61,11 @@ create_lambda_ej_grid(std::array<double, N_pt_vpll> const &v_pll_arr,
       double v_perp = v_perp_arr[i_vperp];
 
       // best lambda values, according to v_pll and v_perp
-      double min_Esc = 0.5 * (v_pll * v_pll + v_perp * v_perp) * T0;
-      double lambda_min = std::sqrt((min_Esc + E_I) / min_Esc);
-      double lambda_max = std::sqrt((2 * min_Esc + E_I) / min_Esc);
+      double avg_Eej = 0.5 * (v_pll * v_pll + v_perp * v_perp) * T0;
+      double max_E_pll =
+          0.5 * (v_pll_arr[N_pt_vpll - 1] * v_pll_arr[N_pt_vpll - 1]) * T0;
+      double lambda_min = std::sqrt((2 * avg_Eej + E_I) / avg_Eej);
+      double lambda_max = std::sqrt(max_E_pll / avg_Eej);
       std::array<double, lambda_ej_precision> lambda_arr =
           linspace<lambda_ej_precision>(lambda_min, lambda_max);
       lambda_ej_grid[i_vpll][i_vperp] = lambda_arr;
