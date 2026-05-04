@@ -192,8 +192,11 @@ void compute_source_elec(GyroDistrFct<N_pt_vpll, N_pt_vperp> &out,
       // best lambda values, according to v_pll and v_perp
       // TODO: actually take the best ones
       constexpr std::size_t N_pt_lambda = 10;
+      double min_Esc = 0.5 * (v_pll * v_pll + v_perp * v_perp) * T0;
+      double lambda_min = std::sqrt((min_Esc + E_I) / min_Esc);
+      double lambda_max = std::sqrt((2 * min_Esc + E_I) / min_Esc);
       std::array<double, N_pt_lambda> lambda_arr =
-          linspace<N_pt_lambda>(1., 10.);
+          linspace<N_pt_lambda>(lambda_min, lambda_max);
       std::array<double, N_pt_lambda> integrand_lambda{};
 
       for (unsigned int i_lambda = 0; i_lambda < N_pt_lambda; i_lambda++) {
