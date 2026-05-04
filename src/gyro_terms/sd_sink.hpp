@@ -3,6 +3,7 @@
 #include "distr_fct.hpp"
 #include "gyroaverage.hpp"
 #include "numpy_like.hpp"
+#include <memory>
 
 template <std::size_t N_pt_vpll, std::size_t N_pt_vperp,
           std::size_t precision = 8>
@@ -43,20 +44,39 @@ void compute_G_sink(Precomputed_GyroAvg<N_pt_vpll, N_pt_vperp> &G_I,
 }
 
 template <std::size_t N_pt_vpll, std::size_t N_pt_vperp>
-void compute_sink_elec(GyroDistrFct<N_pt_vpll, N_pt_vperp> &out,
-                       GyroDistrFct<N_pt_vpll, N_pt_vperp> const &f_e,
-                       NeutralsInfos neutrals,
-                       std::array<double, N_pt_vpll> const &v_pll_arr,
-                       std::array<double, N_pt_vperp> const &v_perp_arr,
-                       Precomputed_GyroAvg<N_pt_vpll, N_pt_vperp> const &G_I,
-                       double const sqrt_mi_me) {
+struct Precomputable_sink {
+  GyroDistrFct<N_pt_vpll, N_pt_vperp> G_N;
+
+  void operator()(NeutralsInfos const neutrals,
+                  std::array<double, N_pt_vpll> const &v_pll_arr,
+                  std::array<double, N_pt_vperp> const &v_perp_arr,
+                  double const sqrt_mi_me, double const T0) {
+
+    std::unique_ptr<Precomputed_GyroAvg<N_pt_vpll, N_pt_vperp>> G_I =
+        std::make_unique<Precomputed_GyroAvg<N_pt_vpll, N_pt_vperp>>();
+    compute_G_sink(*G_I, v_pll_arr, v_perp_arr, T0);
+
+    for (unsigned int i_vpll = 0; i_vpll < N_pt_vpll; i_vpll++) {
+      for (unsigned int i_vperp = 0; i_vperp < N_pt_vperp; i_vperp++) {
+        G_N[i_vpll][i_vperp] = average_G_over_fN(
+            *G_I, i_vpll, i_vperp, v_pll_arr, v_perp_arr, neutrals, sqrt_mi_me);
+      }
+    }
+  }
+};
+
+template <std::size_t N_pt_vpll, std::size_t N_pt_vperp>
+void compute_sink_elec(
+    GyroDistrFct<N_pt_vpll, N_pt_vperp> &out,
+    Precomputable_sink<N_pt_vpll, N_pt_vperp> const &precomputed_sink,
+    GyroDistrFct<N_pt_vpll, N_pt_vperp> const &f_e,
+    double const neutral_density) {
 
   for (unsigned int i_vpll = 0; i_vpll < N_pt_vpll; i_vpll++) {
     for (unsigned int i_vperp = 0; i_vperp < N_pt_vperp; i_vperp++) {
       double f_e_v = f_e[i_vpll][i_vperp];
-      double average = average_G_over_fN(G_I, i_vpll, i_vperp, v_pll_arr,
-                                         v_perp_arr, neutrals, sqrt_mi_me);
-      out[i_vpll][i_vperp] = neutrals.norm_density * f_e_v * average;
+      double G_N = precomputed_sink.G_N[i_vpll][i_vperp];
+      out[i_vpll][i_vperp] = neutral_density * f_e_v * G_N;
     }
   }
 }

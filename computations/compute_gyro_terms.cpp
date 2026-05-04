@@ -86,20 +86,20 @@ int main() {
   { // sd_sink for electrons
 
     double begin_time = clock();
-    std::unique_ptr<Precomputed_GyroAvg<N_pt_v_pll, N_pt_v_perp>> G_I =
-        std::make_unique<Precomputed_GyroAvg<N_pt_v_pll, N_pt_v_perp>>();
-    compute_G_sink(*G_I, v_pll, v_perp, T0);
-    std::cout << "Precomputation of G_sink: "
+    std::unique_ptr<Precomputable_sink<N_pt_v_pll, N_pt_v_perp>>
+        precomputed_sink =
+            std::make_unique<Precomputable_sink<N_pt_v_pll, N_pt_v_perp>>();
+    precomputed_sink->operator()(neutrals, v_pll, v_perp, sqrt_mi_me, T0);
+    std::cout << "Precomputation of G_N_sink: "
               << float(clock() - begin_time) / CLOCKS_PER_SEC << " seconds"
               << std::endl;
 
     begin_time = clock();
     GyroDistrFct<N_pt_v_pll, N_pt_v_perp> S_sink_e;
-    compute_sink_elec(S_sink_e, f_e, neutrals, v_pll, v_perp, *G_I, sqrt_mi_me);
+    compute_sink_elec(S_sink_e, *precomputed_sink, f_e, neutrals.norm_density);
     std::cout << "Computation of (df_e/dt)_sink: "
               << float(clock() - begin_time) / CLOCKS_PER_SEC << " seconds"
               << std::endl;
-    serialize(*G_I, "G_I");
     serialize(S_sink_e, "S_sink_e");
     std::cout << density(S_sink_e, v_pll, v_perp) << std::endl;
   }
@@ -111,7 +111,7 @@ int main() {
         precomputed_source = std::make_unique<
             Precomputable_source<N_pt_v_pll, N_pt_v_perp, 10>>();
     precomputed_source->operator()(neutrals, v_pll, v_perp, sqrt_mi_me, T0);
-    std::cout << "Precomputations of G_N_source"
+    std::cout << "Precomputation of G_N_source: "
               << float(clock() - begin_time) / CLOCKS_PER_SEC << " seconds"
               << std::endl;
 
