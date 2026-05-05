@@ -61,6 +61,8 @@ int main() {
   // ****************** Precomputations ********************
   // *******************************************************
 
+  std::cout << std::endl << "### Precomputations ###" << std::endl;
+
   // CX for ions
   double begin_time = clock();
   std::unique_ptr<Precomputed_GyroAvg<N_pt_v_pll, N_pt_v_perp>> G_CX =
@@ -105,6 +107,8 @@ int main() {
   // *******************************************************
   // ***************** Terms computations ******************
   // *******************************************************
+
+  std::cout << std::endl << "### Computation of the terms ###" << std::endl;
 
   // CX for ions
   begin_time = clock();
@@ -152,6 +156,8 @@ int main() {
   // *******************************************************
   // ******************* Verifications *********************
   // *******************************************************
+
+  std::cout << std::endl << "### Verification ###" << std::endl;
 
   std::cout << "Density for CX: " << density(S_CX, v_pll, v_perp) << std::endl;
   std::cout << "Sink density: " << density(S_sink_e, v_pll, v_perp)
