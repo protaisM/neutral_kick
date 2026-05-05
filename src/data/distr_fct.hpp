@@ -39,6 +39,64 @@ operator+(GyroDistrFct<N_pt_vpll, N_pt_vperp> const &f,
   return result;
 }
 
+// Everything related to maxwellians
+inline double normalised_drifting_maxwellian_gyro(double v_pll, double v_perp,
+                                                  double normalised_temperature,
+                                                  double v_fluid_pll,
+                                                  double v_fluid_perp = 0) {
+  double norm_sq = (v_pll - v_fluid_pll) * (v_pll - v_fluid_pll) +
+                   (v_perp - v_fluid_perp) * (v_perp - v_fluid_perp);
+  double factor =
+      1 / std::pow(std::sqrt(2 * M_PI * normalised_temperature), 3.);
+  return factor * std::exp(-0.5 * norm_sq / normalised_temperature);
+}
+
+template <std::size_t N_pt_vpll, std::size_t N_pt_vperp>
+GyroDistrFct<N_pt_vpll, N_pt_vperp>
+fill_centred_maxwellian(std::array<double, N_pt_vpll> const &v_pll,
+                        std::array<double, N_pt_vperp> const &v_perp) {
+  GyroDistrFct<N_pt_vpll, N_pt_vperp> result;
+  for (unsigned int i_pll = 0; i_pll < N_pt_vpll; i_pll++) {
+    for (unsigned int i_perp = 0; i_perp < N_pt_vperp; i_perp++) {
+      result[i_pll][i_perp] = normalised_drifting_maxwellian_gyro(
+          v_pll[i_pll], v_perp[i_perp], 1., 0., 0.);
+    }
+  }
+  return result;
+}
+
+template <std::size_t N_pt_vpll, std::size_t N_pt_vperp>
+GyroDistrFct<N_pt_vpll, N_pt_vperp>
+fill_drifting_maxwellian(std::array<double, N_pt_vpll> const &v_pll,
+                         std::array<double, N_pt_vperp> const &v_perp,
+                         double norm_temperature, double v_fluid_pll,
+                         double v_fluid_perp = 0.) {
+  GyroDistrFct<N_pt_vpll, N_pt_vperp> result;
+  for (unsigned int i_pll = 0; i_pll < N_pt_vpll; i_pll++) {
+    for (unsigned int i_perp = 0; i_perp < N_pt_vperp; i_perp++) {
+      result[i_pll][i_perp] = normalised_drifting_maxwellian_gyro(
+          v_pll[i_pll], v_perp[i_perp], norm_temperature, v_fluid_pll,
+          v_fluid_perp);
+    }
+  }
+  return result;
+}
+
+template <std::size_t N_pt_vpll, std::size_t N_pt_vperp>
+std::array<double, N_pt_vpll * N_pt_vperp>
+flatten(GyroDistrFct<N_pt_vpll, N_pt_vperp> const &to_flatten) {
+  std::array<double, N_pt_vpll * N_pt_vperp> flattened;
+  // flatten
+  for (unsigned int i = 0; i < N_pt_vpll; i++) {
+    for (unsigned int j = 0; j < N_pt_vperp; j++) {
+      flattened[i * N_pt_vperp + j] = to_flatten[i][j];
+    }
+  }
+  return flattened;
+}
+
+// interpolation
+
 template <std::size_t N_pt_vpll>
 inline std::size_t
 binary_search(double v_pll_to_interpolate,
@@ -124,66 +182,6 @@ inline double interp2D_uniform(GyroDistrFct<N_pt_vpll, N_pt_vperp> const &f,
          (1.0 - tx) * ty * f01 + tx * ty * f11;
 }
 
-// Everything related to maxwellians
-inline double normalised_drifting_maxwellian_gyro(double v_pll, double v_perp,
-                                                  double normalised_temperature,
-                                                  double v_fluid_pll,
-                                                  double v_fluid_perp = 0) {
-  double norm_sq = (v_pll - v_fluid_pll) * (v_pll - v_fluid_pll) +
-                   (v_perp - v_fluid_perp) * (v_perp - v_fluid_perp);
-  return std::exp(-0.5 * norm_sq / normalised_temperature) /
-         std::pow(2 * M_PI * normalised_temperature, 3 / 2);
-}
-
-inline double normalised_centered_maxwellian_gyro(double v_pll, double v_perp) {
-  double norm_sq = v_pll * v_pll + v_perp * v_perp;
-  return std::exp(-0.5 * norm_sq) / std::pow(sqrt(2 * M_PI), 3);
-}
-
-template <std::size_t N_pt_vpll, std::size_t N_pt_vperp>
-GyroDistrFct<N_pt_vpll, N_pt_vperp>
-fill_maxwellian(std::array<double, N_pt_vpll> const &v_pll,
-                std::array<double, N_pt_vperp> const &v_perp) {
-  GyroDistrFct<N_pt_vpll, N_pt_vperp> result;
-  for (unsigned int i_pll = 0; i_pll < N_pt_vpll; i_pll++) {
-    for (unsigned int i_perp = 0; i_perp < N_pt_vperp; i_perp++) {
-      result[i_pll][i_perp] =
-          normalised_centered_maxwellian_gyro(v_pll[i_pll], v_perp[i_perp]);
-    }
-  }
-  return result;
-}
-
-template <std::size_t N_pt_vpll, std::size_t N_pt_vperp>
-GyroDistrFct<N_pt_vpll, N_pt_vperp>
-fill_drifting_maxwellian(std::array<double, N_pt_vpll> const &v_pll,
-                         std::array<double, N_pt_vperp> const &v_perp,
-                         double norm_temperature, double v_fluid_pll,
-                         double v_fluid_perp = 0.) {
-  GyroDistrFct<N_pt_vpll, N_pt_vperp> result;
-  for (unsigned int i_pll = 0; i_pll < N_pt_vpll; i_pll++) {
-    for (unsigned int i_perp = 0; i_perp < N_pt_vperp; i_perp++) {
-      result[i_pll][i_perp] = normalised_drifting_maxwellian_gyro(
-          v_pll[i_pll], v_perp[i_perp], norm_temperature, v_fluid_pll,
-          v_fluid_perp);
-    }
-  }
-  return result;
-}
-
-template <std::size_t N_pt_vpll, std::size_t N_pt_vperp>
-std::array<double, N_pt_vpll * N_pt_vperp>
-flatten(GyroDistrFct<N_pt_vpll, N_pt_vperp> const &to_flatten) {
-  std::array<double, N_pt_vpll * N_pt_vperp> flattened;
-  // flatten
-  for (unsigned int i = 0; i < N_pt_vpll; i++) {
-    for (unsigned int j = 0; j < N_pt_vperp; j++) {
-      flattened[i * N_pt_vperp + j] = to_flatten[i][j];
-    }
-  }
-  return flattened;
-}
-
 template <std::size_t N_pt_vpll, std::size_t N_pt_vperp>
 void serialize(GyroDistrFct<N_pt_vpll, N_pt_vperp> const &stored_array,
                std::string filename) {
@@ -205,5 +203,20 @@ double density(GyroDistrFct<N_pt_vpll, N_pt_vperp> f,
     }
     integrand_pll[i_pll] = integrate(integrand_perp, v_perp);
   }
-  return integrate(integrand_pll, v_pll);
+  return 2 * M_PI * integrate(integrand_pll, v_pll);
+}
+
+template <std::size_t N_pt_vpll, std::size_t N_pt_vperp>
+double fluid_velocity_pll(GyroDistrFct<N_pt_vpll, N_pt_vperp> f,
+                          std::array<double, N_pt_vpll> const &v_pll,
+                          std::array<double, N_pt_vperp> const &v_perp) {
+  std::array<double, N_pt_vpll> integrand_pll;
+  std::array<double, N_pt_vperp> integrand_perp;
+  for (unsigned int i_pll = 0; i_pll < N_pt_vpll; i_pll++) {
+    for (unsigned int i_perp = 0; i_perp < N_pt_vperp; i_perp++) {
+      integrand_perp[i_perp] = v_pll[i_pll] * v_perp[i_perp] * f[i_pll][i_perp];
+    }
+    integrand_pll[i_pll] = integrate(integrand_perp, v_perp);
+  }
+  return 2 * M_PI * integrate(integrand_pll, v_pll) / density(f, v_pll, v_perp);
 }

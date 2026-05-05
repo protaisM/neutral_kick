@@ -1,6 +1,7 @@
 #include "cross_sections.hpp"
 #include "numpy_like.hpp"
 #include <array>
+#include <iostream>
 
 int main() {
 
@@ -11,6 +12,8 @@ int main() {
   std::array<double, N_E> sigma_beb{};
   std::array<double, N_E> sigma_beb_via_dsde{};
 
+  double avg_error = 0;
+  double avg_rel_error = 0;
   for (unsigned int i = 0; i < N_E; i++) {
     sigma_beb[i] = sigma_I_beb(E0_arr[i]);
     std::array<double, N_E> dsigma{};
@@ -19,7 +22,16 @@ int main() {
       dsigma[j] = dsde_beb(E0_arr[i], E0_arr[j]);
     }
     sigma_beb_via_dsde[i] = integrate(dsigma, E0_arr);
+    avg_error += std::abs(sigma_beb_via_dsde[i] - sigma_beb[i]);
+    if (std::abs(sigma_beb_via_dsde[i] + sigma_beb[i]) > 0) {
+      avg_rel_error += std::abs(sigma_beb_via_dsde[i] - sigma_beb[i]) /
+                       std::abs(sigma_beb_via_dsde[i] + sigma_beb[i]);
+    }
   }
+  avg_error /= N_E;
+  avg_rel_error /= N_E;
+  std::cout << "Average of absolute error: " << avg_error << std::endl;
+  std::cout << "Average of relative error: " << avg_rel_error << std::endl;
 
   serialize(E0_arr, "E_arr");
   serialize(sigma_beb, "sigma_beb");

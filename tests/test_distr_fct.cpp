@@ -11,17 +11,68 @@ int main() {
 
   constexpr std::size_t N_pt_v_pll = 256;
   constexpr std::size_t N_pt_v_perp = 256;
-  constexpr double v_max = 4;
+  constexpr double v_max = 6;
 
-  std::array<double, N_pt_v_pll> v_pll = linspace<N_pt_v_pll>(-v_max, v_max);
-  std::array<double, N_pt_v_perp> v_perp = linspace<N_pt_v_perp>(0, v_max);
+  std::array<double, N_pt_v_pll> v_pll_arr =
+      linspace<N_pt_v_pll>(-v_max, v_max);
+  std::array<double, N_pt_v_perp> v_perp_arr = linspace<N_pt_v_perp>(0, v_max);
 
-  GyroDistrFct<N_pt_v_pll, N_pt_v_perp> f_i =
-      fill_maxwellian<N_pt_v_pll, N_pt_v_perp>(v_pll, v_perp);
+  double temp_f = 2.;
+  double u_pll_f = 0.5;
+  GyroDistrFct<N_pt_v_pll, N_pt_v_perp> f =
+      fill_drifting_maxwellian<N_pt_v_pll, N_pt_v_perp>(v_pll_arr, v_perp_arr,
+                                                        temp_f, u_pll_f);
+  GyroDistrFct<N_pt_v_pll, N_pt_v_perp> g =
+      fill_centred_maxwellian<N_pt_v_pll, N_pt_v_perp>(v_pll_arr, v_perp_arr);
 
-  serialize(f_i, "f_i");
-  serialize(v_pll, "v_pll");
-  serialize(v_perp, "v_perp");
+  std::cout << "### Density ###" << std::endl;
+  std::cout << "Density of f: " << density(f, v_pll_arr, v_perp_arr)
+            << std::endl;
+  std::cout << "Density of g: " << density(g, v_pll_arr, v_perp_arr)
+            << std::endl;
+  std::cout << "Sum of the two: "
+            << density(f, v_pll_arr, v_perp_arr) +
+                   density(g, v_pll_arr, v_perp_arr)
+            << std::endl;
+  std::cout << "Density of the sum: " << density(f + g, v_pll_arr, v_perp_arr)
+            << std::endl;
+  std::cout << "Density of the difference: "
+            << density(f - g, v_pll_arr, v_perp_arr) << std::endl;
+
+  std::cout << "### Fluid velocity ###" << std::endl;
+  std::cout << "Fluid velocity of f: "
+            << fluid_velocity_pll(f, v_pll_arr, v_perp_arr) << std::endl;
+  std::cout << "Fluid velocity of g: "
+            << fluid_velocity_pll(g, v_pll_arr, v_perp_arr) << std::endl;
+  std::cout << "Sum of the two: "
+            << fluid_velocity_pll(f, v_pll_arr, v_perp_arr) +
+                   fluid_velocity_pll(g, v_pll_arr, v_perp_arr)
+            << std::endl;
+  std::cout << "Fluid velocity of the sum: "
+            << fluid_velocity_pll(f + g, v_pll_arr, v_perp_arr) << std::endl;
+  double avg_error = 0;
+  double avg_rel_error = 0;
+  unsigned int nb_pts = 0;
+  // test of interpolation
+  for (double w_perp = 0; w_perp < v_max; w_perp += 0.01) {
+    for (double w_pll = -v_max; w_pll < v_max; w_pll += 0.01) {
+      nb_pts++;
+      double interpolated =
+          interp2D_uniform(f, v_pll_arr, v_perp_arr, w_pll, w_perp);
+      double real =
+          normalised_drifting_maxwellian_gyro(w_pll, w_perp, temp_f, u_pll_f);
+      avg_error += std::abs(interpolated - real);
+      if (std::abs(interpolated + real) > 0) {
+        avg_rel_error +=
+            std::abs(interpolated - real) / std::abs(interpolated + real);
+      }
+    }
+  }
+  avg_error /= nb_pts;
+  avg_rel_error /= nb_pts;
+  std::cout << "### Interpolation ###" << std::endl;
+  std::cout << "Average of absolute error: " << avg_error << std::endl;
+  std::cout << "Average of relative error: " << avg_rel_error << std::endl;
 
   // test of integration
   std::array<double, 500> x_arr = linspace<500>(0, 3);
@@ -30,6 +81,7 @@ int main() {
     // x^2-1 has integral x^3/3 - x
     function_x[i] = x_arr[i] * x_arr[i] - 1;
   }
+  std::cout << "### Integration ###" << std::endl;
   std::cout << "Analytic value: 6\n"
             << "Approximate value: " << integrate(function_x, x_arr)
             << std::endl;
