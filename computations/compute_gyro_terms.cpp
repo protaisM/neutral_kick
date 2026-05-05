@@ -57,96 +57,109 @@ int main() {
   }
   serialize(f_N, "f_N");
 
-  { // CX for ions
+  // *******************************************************
+  // ****************** Precomputations ********************
+  // *******************************************************
 
-    double begin_time = clock();
-    std::unique_ptr<Precomputed_GyroAvg<N_pt_v_pll, N_pt_v_perp>> G_CX =
-        std::make_unique<Precomputed_GyroAvg<N_pt_v_pll, N_pt_v_perp>>();
-    compute_G_CX(*G_CX, v_pll, v_perp, T0);
-    std::cout << "Precomputation of G_CX: "
-              << float(clock() - begin_time) / CLOCKS_PER_SEC << " seconds"
-              << std::endl;
+  // CX for ions
+  double begin_time = clock();
+  std::unique_ptr<Precomputed_GyroAvg<N_pt_v_pll, N_pt_v_perp>> G_CX =
+      std::make_unique<Precomputed_GyroAvg<N_pt_v_pll, N_pt_v_perp>>();
+  compute_G_CX(*G_CX, v_pll, v_perp, T0);
+  std::cout << "Precomputation of G_CX: "
+            << float(clock() - begin_time) / CLOCKS_PER_SEC << " seconds"
+            << std::endl;
 
-    begin_time = clock();
-    GyroDistrFct<N_pt_v_pll, N_pt_v_perp> S_CX;
-    compute_CX_ion(S_CX, f_i, neutrals, v_pll, v_perp, *G_CX);
-    std::cout << "Computation of (df_i/dt)_cx: "
-              << float(clock() - begin_time) / CLOCKS_PER_SEC << " seconds"
-              << std::endl;
+  serialize(*G_CX, "G_CX");
 
-    serialize(*G_CX, "G_CX");
-    serialize(S_CX, "S_CX");
-  }
+  // sd_sink for electrons
+  begin_time = clock();
+  std::unique_ptr<Precomputable_sink<N_pt_v_pll, N_pt_v_perp>>
+      precomputed_sink =
+          std::make_unique<Precomputable_sink<N_pt_v_pll, N_pt_v_perp>>();
+  precomputed_sink->operator()(neutrals, v_pll, v_perp, sqrt_mi_me, T0);
+  std::cout << "Precomputation of G_N_sink: "
+            << float(clock() - begin_time) / CLOCKS_PER_SEC << " seconds"
+            << std::endl;
+
+  // sd_source for electrons
+  begin_time = clock();
+  std::unique_ptr<Precomputable_source<N_pt_v_pll, N_pt_v_perp, 10>>
+      precomputed_source =
+          std::make_unique<Precomputable_source<N_pt_v_pll, N_pt_v_perp, 10>>();
+  precomputed_source->operator()(neutrals, v_pll, v_perp, sqrt_mi_me, T0);
+  std::cout << "Precomputation of G_N_source: "
+            << float(clock() - begin_time) / CLOCKS_PER_SEC << " seconds"
+            << std::endl;
+
+  // ejec for electrons
+  begin_time = clock();
+  std::unique_ptr<Precomputable_ejec<N_pt_v_pll, N_pt_v_perp, 10>>
+      precomputed_ejec =
+          std::make_unique<Precomputable_ejec<N_pt_v_pll, N_pt_v_perp, 10>>();
+  precomputed_ejec->operator()(neutrals, v_pll, v_perp, sqrt_mi_me, T0);
+  std::cout << "Precomputation of G_N_ejec: "
+            << float(clock() - begin_time) / CLOCKS_PER_SEC << " seconds"
+            << std::endl;
+
+  // *******************************************************
+  // ***************** Terms computations ******************
+  // *******************************************************
+
+  // CX for ions
+  begin_time = clock();
+  GyroDistrFct<N_pt_v_pll, N_pt_v_perp> S_CX;
+  compute_CX_ion(S_CX, f_i, neutrals, v_pll, v_perp, *G_CX);
+  std::cout << "Computation of (df_i/dt)_cx: "
+            << float(clock() - begin_time) / CLOCKS_PER_SEC << " seconds"
+            << std::endl;
+  serialize(S_CX, "S_CX");
+
+  // sd_sink for electrons
+  begin_time = clock();
+  GyroDistrFct<N_pt_v_pll, N_pt_v_perp> S_sink_e;
+  compute_sink_elec(S_sink_e, *precomputed_sink, f_e, neutrals.norm_density);
+  std::cout << "Computation of (df_e/dt)_sink: "
+            << float(clock() - begin_time) / CLOCKS_PER_SEC << " seconds"
+            << std::endl;
+  serialize(S_sink_e, "S_sink_e");
+
+  // sd_source for electrons
+  begin_time = clock();
+  GyroDistrFct<N_pt_v_pll, N_pt_v_perp> S_source_e;
+  compute_source_elec(S_source_e, *precomputed_source, f_e, v_pll, v_perp,
+                      neutrals.norm_density);
+  std::cout << "Computation of (df_e/dt)_source: "
+            << float(clock() - begin_time) / CLOCKS_PER_SEC << " seconds"
+            << std::endl;
+  serialize(S_source_e, "S_source_e");
+
+  // ejec for electrons
+  begin_time = clock();
+  GyroDistrFct<N_pt_v_pll, N_pt_v_perp> S_ejec_e;
+  compute_ejec_elec(S_ejec_e, *precomputed_ejec, f_e, v_pll, v_perp,
+                    neutrals.norm_density);
+  std::cout << "Computation of (df_e/dt)_ejec: "
+            << float(clock() - begin_time) / CLOCKS_PER_SEC << " seconds"
+            << std::endl;
+  serialize(S_ejec_e, "S_ejec_e");
 
   // ions, for the moment it's wrong
   // GyroDistrFct<N_pt_v_pll, N_pt_v_perp> S_I_i;
   // compute_I_ion(S_I_i, f_e, neutrals, v_pll, v_perp, *G_I);
   // serialize(S_I_i, "S_I_i");
 
-  { // sd_sink for electrons
+  // *******************************************************
+  // ******************* Verifications *********************
+  // *******************************************************
 
-    double begin_time = clock();
-    std::unique_ptr<Precomputable_sink<N_pt_v_pll, N_pt_v_perp>>
-        precomputed_sink =
-            std::make_unique<Precomputable_sink<N_pt_v_pll, N_pt_v_perp>>();
-    precomputed_sink->operator()(neutrals, v_pll, v_perp, sqrt_mi_me, T0);
-    std::cout << "Precomputation of G_N_sink: "
-              << float(clock() - begin_time) / CLOCKS_PER_SEC << " seconds"
-              << std::endl;
-
-    begin_time = clock();
-    GyroDistrFct<N_pt_v_pll, N_pt_v_perp> S_sink_e;
-    compute_sink_elec(S_sink_e, *precomputed_sink, f_e, neutrals.norm_density);
-    std::cout << "Computation of (df_e/dt)_sink: "
-              << float(clock() - begin_time) / CLOCKS_PER_SEC << " seconds"
-              << std::endl;
-    serialize(S_sink_e, "S_sink_e");
-    std::cout << density(S_sink_e, v_pll, v_perp) << std::endl;
-  }
-
-  { // sd_source for electrons
-
-    double begin_time = clock();
-    std::unique_ptr<Precomputable_source<N_pt_v_pll, N_pt_v_perp, 10>>
-        precomputed_source = std::make_unique<
-            Precomputable_source<N_pt_v_pll, N_pt_v_perp, 10>>();
-    precomputed_source->operator()(neutrals, v_pll, v_perp, sqrt_mi_me, T0);
-    std::cout << "Precomputation of G_N_source: "
-              << float(clock() - begin_time) / CLOCKS_PER_SEC << " seconds"
-              << std::endl;
-
-    begin_time = clock();
-    GyroDistrFct<N_pt_v_pll, N_pt_v_perp> S_source_e;
-    compute_source_elec(S_source_e, *precomputed_source, f_e, v_pll, v_perp,
-                        neutrals.norm_density);
-    std::cout << "Computation of (df_e/dt)_source: "
-              << float(clock() - begin_time) / CLOCKS_PER_SEC << " seconds"
-              << std::endl;
-    serialize(S_source_e, "S_source_e");
-
-    std::cout << density(S_source_e, v_pll, v_perp) << std::endl;
-  }
-
-  { // ejec for electrons
-
-    double begin_time = clock();
-    std::unique_ptr<Precomputable_ejec<N_pt_v_pll, N_pt_v_perp, 10>>
-        precomputed_ejec =
-            std::make_unique<Precomputable_ejec<N_pt_v_pll, N_pt_v_perp, 10>>();
-    precomputed_ejec->operator()(neutrals, v_pll, v_perp, sqrt_mi_me, T0);
-    std::cout << "Precomputation of G_N_ejec: "
-              << float(clock() - begin_time) / CLOCKS_PER_SEC << " seconds"
-              << std::endl;
-
-    begin_time = clock();
-    GyroDistrFct<N_pt_v_pll, N_pt_v_perp> S_ejec_e;
-    compute_ejec_elec(S_ejec_e, *precomputed_ejec, f_e, v_pll, v_perp,
-                      neutrals.norm_density);
-    std::cout << "Computation of (df_e/dt)_ejec: "
-              << float(clock() - begin_time) / CLOCKS_PER_SEC << " seconds"
-              << std::endl;
-    serialize(S_ejec_e, "S_ejec_e");
-  }
+  std::cout << "Density for CX: " << density(S_CX, v_pll, v_perp) << std::endl;
+  std::cout << "Sink density: " << density(S_sink_e, v_pll, v_perp)
+            << std::endl;
+  std::cout << "Source density: " << density(S_source_e, v_pll, v_perp)
+            << std::endl;
+  std::cout << "Ejec density: " << density(S_ejec_e, v_pll, v_perp)
+            << std::endl;
 
   return 0;
 }

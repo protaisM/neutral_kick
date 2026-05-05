@@ -1,6 +1,7 @@
 #pragma once
 
 #include <array>
+#include <iostream>
 #include <memory>
 
 #include "distr_fct.hpp"
@@ -137,18 +138,19 @@ void compute_ejec_elec(
       std::array<double, lambda_precision> integrand_lambda{};
       for (unsigned int i_lambda = 0; i_lambda < lambda_precision; i_lambda++) {
         double lambda_ej = lambda_arr[i_lambda];
+        double lej_sq = lambda_ej * lambda_ej;
 
-        // [[[[[
-        // this should now be an integral...
-        double shifted_vpll = v_pll * lambda_ej;
-        double shifted_vperp = v_perp * lambda_ej;
-        double f_e_shiftedv = interp2D_uniform(f_e, v_pll_arr, v_perp_arr,
-                                               shifted_vpll, shifted_vperp);
-        // end integral
-        // ]]]]]
-
+        std::array<double, N_pt_vpll> integrand_upll;
+        for (unsigned int i_upll = 0; i_upll < N_pt_vpll; i_upll++) {
+          double u_pll = v_pll_arr[i_upll];
+          double u_perp = std::max(
+              0.0, lej_sq * (v_pll * v_pll + v_perp * v_perp) - u_pll * u_pll);
+          integrand_upll[i_upll] =
+              interp2D_uniform(f_e, v_pll_arr, v_perp_arr, u_pll, u_perp);
+        }
+        double f_e_value = integrate(integrand_upll, v_pll_arr);
         double G_N = precomputed_values.G_N[i_vpll][i_vperp][i_lambda];
-        integrand_lambda[i_lambda] = lambda_ej * lambda_ej * f_e_shiftedv * G_N;
+        integrand_lambda[i_lambda] = lej_sq * f_e_value * G_N;
       }
       out[i_vpll][i_vperp] =
           neutral_density * integrate(integrand_lambda, lambda_arr);
