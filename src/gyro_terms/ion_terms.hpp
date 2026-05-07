@@ -6,6 +6,7 @@
 
 #include "distr_fct.hpp"
 #include "gyroaverage.hpp"
+#include "normalisation.hpp"
 #include "numpy_like.hpp"
 
 template <std::size_t N_pt_vpll, std::size_t N_pt_vperp,
@@ -13,10 +14,13 @@ template <std::size_t N_pt_vpll, std::size_t N_pt_vperp,
 void compute_G_CX(Precomputed_GyroAvg<N_pt_vpll, N_pt_vperp> &G_cx,
                   std::array<double, N_pt_vpll> const &v_pll_arr,
                   std::array<double, N_pt_vperp> const &v_perp_arr,
-                  double const T0) {
+                  Normalisation_infos norm) {
 
   std::array<double, precision> theta_arr = linspace<precision>(0, M_PI / 2);
   std::array<double, precision> sin2_theta = precompute_sin2_theta(theta_arr);
+
+  double norm_factor =
+      norm.n_0 * norm.ion_thermal_velocity_T0() / norm.ion_cyclotron_freq();
 
   // compute G_cx(delta_v_pll, v_verp, w_perp)
   for (unsigned int i_deltavpll = 0; i_deltavpll < N_pt_vpll; i_deltavpll++) {
@@ -32,14 +36,15 @@ void compute_G_CX(Precomputed_GyroAvg<N_pt_vpll, N_pt_vperp> &G_cx,
         std::array<double, precision> integrand;
         for (unsigned int i_theta = 0; i_theta < precision; i_theta++) {
           // charge exchange cross section
-          double sigma = sigma_cx(
-              T0 * (E_min_cx + 2 * v_perp * w_perp * sin2_theta[i_theta]));
+          double sigma =
+              sigma_cx(norm.T_0 *
+                       (E_min_cx + 2 * v_perp * w_perp * sin2_theta[i_theta]));
           integrand[i_theta] =
               sigma * std::sqrt(2 * E_min_cx +
                                 4 * v_perp * w_perp * sin2_theta[i_theta]);
         }
         G_cx[i_deltavpll][i_vperp][i_wperp] =
-            4 * integrate(integrand, theta_arr);
+            norm_factor * 4 * integrate(integrand, theta_arr);
       }
     }
   }
@@ -48,7 +53,7 @@ void compute_G_CX(Precomputed_GyroAvg<N_pt_vpll, N_pt_vperp> &G_cx,
 template <std::size_t N_pt_vpll, std::size_t N_pt_vperp>
 void compute_CX_ion(GyroDistrFct<N_pt_vpll, N_pt_vperp> &out,
                     GyroDistrFct<N_pt_vpll, N_pt_vperp> const &f_i,
-                    NeutralsInfos neutrals,
+                    Neutrals_Infos neutrals,
                     std::array<double, N_pt_vpll> const &v_pll_arr,
                     std::array<double, N_pt_vperp> const &v_perp_arr,
                     Precomputed_GyroAvg<N_pt_vpll, N_pt_vperp> const &G_cx) {
@@ -108,7 +113,7 @@ void compute_CX_ion(GyroDistrFct<N_pt_vpll, N_pt_vperp> &out,
 template <std::size_t N_pt_vpll, std::size_t N_pt_vperp>
 void compute_I_ion(GyroDistrFct<N_pt_vpll, N_pt_vperp> &out,
                    GyroDistrFct<N_pt_vpll, N_pt_vperp> const &f_e,
-                   NeutralsInfos neutrals,
+                   Neutrals_Infos neutrals,
                    std::array<double, N_pt_vpll> const &v_pll_arr,
                    std::array<double, N_pt_vperp> const &v_perp_arr,
                    Precomputed_GyroAvg<N_pt_vpll, N_pt_vperp> const &G_I) {

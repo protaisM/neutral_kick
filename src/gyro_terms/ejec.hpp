@@ -6,6 +6,7 @@
 
 #include "distr_fct.hpp"
 #include "gyroaverage.hpp"
+#include "normalisation.hpp"
 #include "numpy_like.hpp"
 
 template <std::size_t N_pt_vpll, std::size_t N_pt_vperp,
@@ -13,7 +14,8 @@ template <std::size_t N_pt_vpll, std::size_t N_pt_vperp,
 void compute_G_ejec_fixed_lambda(
     Precomputed_GyroAvg<N_pt_vpll, N_pt_vperp> &G_source_fixed_lambda,
     double lambda_ej, std::array<double, N_pt_vpll> const &v_pll_arr,
-    std::array<double, N_pt_vperp> const &v_perp_arr, double const T0) {
+    std::array<double, N_pt_vperp> const &v_perp_arr,
+    Normalisation_infos const norm) {
 
   // precomputing sin^2(theta)
   std::array<double, theta_precision> theta_arr =
@@ -21,6 +23,9 @@ void compute_G_ejec_fixed_lambda(
   std::array<double, theta_precision> sin2_theta =
       precompute_sin2_theta(theta_arr);
   std::array<double, theta_precision> integrand{};
+
+  double norm_factor =
+      norm.n_0 * norm.elec_thermal_velocity_T0() / norm.ion_cyclotron_freq();
 
   // compute G_source(delta_v_pll, v_verp, w_perp, lambda_sd)
   for (unsigned int i_deltavpll = 0; i_deltavpll < N_pt_vpll; i_deltavpll++) {
@@ -38,12 +43,13 @@ void compute_G_ejec_fixed_lambda(
           // inization differential cross section
           double lej_2 = lambda_ej * lambda_ej;
           double dsigma =
-              T0 * dsde_beb(lej_2 * T0 * E0, T0 * E0 * (lej_2 - 1) - E_I);
+              norm.T_0 * dsde_beb(lej_2 * norm.T_0 * E0,
+                                  norm.T_0 * E0 * (lej_2 - 1) - E_I);
           double E0_sqrt = std::sqrt(E0);
           integrand[i_theta] = dsigma * E0_sqrt;
         }
         G_source_fixed_lambda[i_deltavpll][i_vperp][i_wperp] =
-            2 * integrate(integrand, theta_arr);
+            norm_factor * 2 * integrate(integrand, theta_arr);
       }
     }
   }
@@ -83,15 +89,15 @@ struct Precomputable_ejec {
       G_N;
   LambdaGrid<N_pt_vpll, N_pt_vperp, lambda_precision> lambda_ej_grid;
 
-  void operator()(NeutralsInfos neutrals,
+  void operator()(Neutrals_Infos neutrals,
                   std::array<double, N_pt_vpll> const &v_pll_arr,
                   std::array<double, N_pt_vperp> const &v_perp_arr,
-                  double const sqrt_mi_me, double const T0) {
+                  Normalisation_infos norm) {
 
     // first, the grid in lambda_ej
     lambda_ej_grid =
         create_lambda_ej_grid<N_pt_vpll, N_pt_vperp, lambda_precision>(
-            v_pll_arr, v_perp_arr, T0);
+            v_pll_arr, v_perp_arr, norm.T_0);
 
     // allocate memory
     std::unique_ptr<Precomputed_GyroAvg<N_pt_vpll, N_pt_vperp>> G_ejec =
@@ -104,10 +110,10 @@ struct Precomputable_ejec {
              i_lambda++) {
           double lambda_ej = lambda_ej_grid[i_vpll][i_vperp][i_lambda];
           compute_G_ejec_fixed_lambda(*G_ejec, lambda_ej, v_pll_arr, v_perp_arr,
-                                      T0);
+                                      norm);
           G_N[i_vpll][i_vperp][i_lambda] =
               average_G_over_fN(*G_ejec, i_vpll, i_vperp, v_pll_arr, v_perp_arr,
-                                neutrals, sqrt_mi_me);
+                                neutrals, norm.sqrt_mi_me);
         }
       }
     }

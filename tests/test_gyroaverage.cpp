@@ -23,7 +23,7 @@ int main() {
   const clock_t begin_time = clock();
   std::unique_ptr<Precomputed_GyroAvg<N_pt_deltav, N_pt_v_perp>> G_CX =
       std::make_unique<Precomputed_GyroAvg<N_pt_deltav, N_pt_v_perp>>();
-  compute_G_CX(*G_CX, full_diff_vpll, v_perp, 1.);
+  // compute_G_CX(*G_CX, full_diff_vpll, v_perp, 1.);
   std::cout << "Term computed in "
             << float(clock() - begin_time) / CLOCKS_PER_SEC << " seconds"
             << std::endl;

@@ -34,8 +34,7 @@ void serialize(Precomputed_GyroAvg<N_pt_vpll, N_pt_vperp> const &stored_array,
 }
 
 // Using neutral infos
-
-struct NeutralsInfos {
+struct Neutrals_Infos {
   double v_fluid_pll;
   double temperature;
   double norm_density;
@@ -46,7 +45,7 @@ double average_G_over_fN(Precomputed_GyroAvg<N_pt_vpll, N_pt_vperp> const &G,
                          std::size_t i_v_pll, std::size_t i_v_perp,
                          std::array<double, N_pt_vpll> const &v_pll_arr,
                          std::array<double, N_pt_vperp> const &v_perp_arr,
-                         NeutralsInfos neutrals, double const sqrt_mi_me) {
+                         Neutrals_Infos neutrals, double const sqrt_mi_me) {
   double v_pll = v_pll_arr[i_v_pll];
 
   // double integration in delta_v_pll and w_perp
@@ -54,7 +53,7 @@ double average_G_over_fN(Precomputed_GyroAvg<N_pt_vpll, N_pt_vperp> const &G,
   for (unsigned int i_deltavpll = 0; i_deltavpll < N_pt_vpll; i_deltavpll++) {
     std::array<double, N_pt_vperp> inner_integrand{};
     double delta_vpll = v_pll_arr[i_deltavpll];
-    double shifted_v_pll = v_pll + delta_vpll;
+    double shifted_v_pll = v_pll - delta_vpll;
 
     for (unsigned int i_wperp = 0; i_wperp < N_pt_vperp; i_wperp++) {
       double w_perp = v_perp_arr[i_wperp];
