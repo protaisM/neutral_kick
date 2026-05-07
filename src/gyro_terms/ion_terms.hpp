@@ -76,14 +76,6 @@ void compute_CX_ion(GyroDistrFct<N_pt_vpll, N_pt_vperp> &out,
         double delta_vpll = v_pll_arr[i_deltavpll];
         double shifted_v_pll = v_pll + delta_vpll;
 
-        // first, if the interpolation fall outside of the
-        // v_pll range, we continue, and let the inner integrand
-        // filled with 0
-        if (shifted_v_pll < v_pll_arr[0] ||
-            shifted_v_pll > v_pll_arr[N_pt_vpll - 1]) {
-          continue;
-        }
-
         for (unsigned int i_wperp = 0; i_wperp < N_pt_vperp; i_wperp++) {
           double w_perp = v_perp_arr[i_wperp];
           double f_N_vshifted = normalised_drifting_maxwellian_gyro(

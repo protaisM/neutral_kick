@@ -19,11 +19,12 @@ struct Normalisation_infos {
   }
 
   inline double ion_larmor_radius() const {
-    return std::sqrt(T_0 * PROTON_MASS) / (ELEMENTARY_CHARGE * B_0);
+    return std::sqrt(EV_TO_JOULE * T_0 * PROTON_MASS) /
+           (ELEMENTARY_CHARGE * B_0);
   }
 
   inline double ion_thermal_velocity_T0() const {
-    return std::sqrt(T_0 / PROTON_MASS);
+    return std::sqrt(EV_TO_JOULE * T_0 / PROTON_MASS);
   }
 
   inline double elec_thermal_velocity_T0() const {

@@ -32,7 +32,11 @@ int main() {
   std::cin >> v_0;
   std::cout << "Temperature of the neutrals: ";
   std::cin >> TN;
-  std::cout << norm_infos.ion_larmor_radius() << std::endl;
+
+  std::cout << "Ion Larmor radius: " << norm_infos.ion_larmor_radius()
+            << std::endl;
+  std::cout << "Ion cyclotron frequency: " << norm_infos.ion_cyclotron_freq()
+            << std::endl;
 
   std::array<double, N_pt_v_pll> v_pll = linspace<N_pt_v_pll>(-v_max, v_max);
   std::array<double, N_pt_v_perp> v_perp = linspace<N_pt_v_perp>(0, v_max);
