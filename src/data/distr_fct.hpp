@@ -82,19 +82,6 @@ fill_drifting_maxwellian(std::array<double, N_pt_vpll> const &v_pll,
   return result;
 }
 
-template <std::size_t N_pt_vpll, std::size_t N_pt_vperp>
-std::array<double, N_pt_vpll * N_pt_vperp>
-flatten(GyroDistrFct<N_pt_vpll, N_pt_vperp> const &to_flatten) {
-  std::array<double, N_pt_vpll * N_pt_vperp> flattened;
-  // flatten
-  for (unsigned int i = 0; i < N_pt_vpll; i++) {
-    for (unsigned int j = 0; j < N_pt_vperp; j++) {
-      flattened[i * N_pt_vperp + j] = to_flatten[i][j];
-    }
-  }
-  return flattened;
-}
-
 // interpolation
 
 template <std::size_t N_pt_vpll>

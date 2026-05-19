@@ -79,6 +79,19 @@ void invert(std::array<double, Number_Points> &array) {
   }
 }
 
+template <std::size_t N_1, std::size_t N_2>
+std::array<double, N_1 * N_2>
+flatten(std::array<std::array<double, N_2>, N_1> const &to_flatten) {
+  std::array<double, N_1 * N_2> flattened;
+  // flatten
+  for (unsigned int i = 0; i < N_1; i++) {
+    for (unsigned int j = 0; j < N_2; j++) {
+      flattened[i * N_2 + j] = to_flatten[i][j];
+    }
+  }
+  return flattened;
+}
+
 // serialization
 template <std::size_t Size>
 void serialize(std::array<double, Size> const &stored_array,

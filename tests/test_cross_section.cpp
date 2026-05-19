@@ -37,5 +37,16 @@ int main() {
   serialize(sigma_beb, "sigma_beb");
   serialize(sigma_beb_via_dsde, "sigma_beb_comp");
 
+  std::array<std::array<double, N_E>, N_E> dsde_at_Eej{};
+
+  for (unsigned int i = 0; i < N_E; i++) {
+    double Eej = E0_arr[i];
+    for (unsigned int j = 0; j < N_E; j++) {
+      double E0 = E0_arr[j];
+      dsde_at_Eej[i][j] = dsde_beb(E0, E0 - Eej - E_I);
+    }
+  }
+  serialize(flatten(dsde_at_Eej), "dsde");
+
   return 0;
 }
