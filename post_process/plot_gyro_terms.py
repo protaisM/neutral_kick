@@ -41,6 +41,8 @@ plt_tools.plot_heatmaps(f_e, f_N, S_source_e, v_pll, v_perp,
                         'e', r'$(\partial f_e/\partial t)_{\mathrm{source}}$')
 plt_tools.plot_heatmaps(f_e, f_N, S_ejec_e, v_pll, v_perp,
                         'e', r'$(\partial f_e/\partial t)_{\mathrm{ejec}}$')
+plt_tools.plot_heatmaps(f_e, f_N, -S_sink_e+S_source_e+S_ejec_e, v_pll, v_perp,
+                        'e', r'$(\partial f_e/\partial t)_{\mathrm{I}}$')
 # plt.savefig("df_de_sink.png")
 
 plt_tools.plot_graphs(f_i, f_N, S_CX, v_pll, 'i',
@@ -54,6 +56,8 @@ plt_tools.plot_graphs(f_e, f_N, S_source_e, v_pll, 'e',
                       r'$(\partial f_e/\partial t)_{\mathrm{source}}(v_\parallel, v_\perp=0)$')
 plt_tools.plot_graphs(f_e, f_N, S_ejec_e, v_pll, 'e',
                       r'$(\partial f_e/\partial t)_{\mathrm{ejec}}(v_\parallel, v_\perp=0)$')
+plt_tools.plot_graphs(f_e, f_N, -S_sink_e+S_source_e+S_ejec_e, v_pll, 'e',
+                      r'$(\partial f_e/\partial t)_{\mathrm{I}}(v_\parallel, v_\perp=0)$')
 # plt.savefig("df_de_sink_slice.png")
 
 

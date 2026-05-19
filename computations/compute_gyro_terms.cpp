@@ -91,9 +91,9 @@ int main() {
   precomputed_source->deserialize("G_N_source");
 
   // ejec for electrons
-  std::unique_ptr<Precomputable_ejec<N_pt_v_pll, N_pt_v_perp, 10>>
+  std::unique_ptr<Precomputable_ejec<N_pt_v_pll, N_pt_v_perp, 32>>
       precomputed_ejec =
-          std::make_unique<Precomputable_ejec<N_pt_v_pll, N_pt_v_perp, 10>>();
+          std::make_unique<Precomputable_ejec<N_pt_v_pll, N_pt_v_perp, 32>>();
   precomputed_ejec->deserialize("G_N_ejec");
 
   // *******************************************************

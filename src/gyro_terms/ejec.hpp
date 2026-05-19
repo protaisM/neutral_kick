@@ -12,9 +12,9 @@
 
 template <std::size_t N_pt_vpll, std::size_t N_pt_vperp,
           std::size_t theta_precision = 8>
-void compute_G_ejec_fixed_lambda(
+void compute_G_ejec_fixed_norm_u(
     Precomputed_GyroAvg<N_pt_vpll, N_pt_vperp> &G_ejec_fixed_lambda,
-    double lambda_ej, std::array<double, N_pt_vpll> const &v_pll_arr,
+    double norm_u, std::array<double, N_pt_vpll> const &v_pll_arr,
     std::array<double, N_pt_vperp> const &v_perp_arr,
     Normalisation_infos const norm) {
 
@@ -27,6 +27,7 @@ void compute_G_ejec_fixed_lambda(
 
   double norm_factor =
       norm.n_0 * norm.elec_thermal_velocity_T0() / norm.ion_cyclotron_freq();
+  double E_u = 0.5 * norm_u * norm_u;
 
   // compute G_ejec(delta_v_pll, v_verp, w_perp, lambda_ej)
   for (unsigned int i_deltavpll = 0; i_deltavpll < N_pt_vpll; i_deltavpll++) {
@@ -41,22 +42,20 @@ void compute_G_ejec_fixed_lambda(
         // compute the integral in theta
         for (unsigned int i_theta = 0; i_theta < theta_precision; i_theta++) {
           double E0 = (E_min_I + 2 * v_perp * w_perp * sin2_theta[i_theta]);
-          double lej_2 = lambda_ej * lambda_ej;
           // ionization differential cross section
           double dsigma =
-              norm.T_0 * dsde_beb(lej_2 * norm.T_0 * E0,
-                                  norm.T_0 * E0 * (lej_2 - 1) - E_I);
+              norm.T_0 * dsde_beb(E_u * norm.T_0, norm.T_0 * (E_u - E0) - E_I);
           double E0_sqrt = std::sqrt(E0);
-          double E0_3_2 = E0 * E0_sqrt;
-          integrand[i_theta] = dsigma * E0_3_2;
+          integrand[i_theta] = dsigma / E0_sqrt;
         }
         G_ejec_fixed_lambda[i_deltavpll][i_vperp][i_wperp] =
-            norm_factor * 2 * integrate(integrand, theta_arr);
+            norm_factor * integrate(integrand, theta_arr);
       }
     }
   }
 }
 
+// shouldn't be used!!
 template <std::size_t N_pt_vpll, std::size_t N_pt_vperp,
           std::size_t lambda_ej_precision>
 LambdaGrid<N_pt_vpll, N_pt_vperp, lambda_ej_precision>
@@ -91,12 +90,12 @@ create_lambda_ej_grid(std::array<double, N_pt_vpll> const &v_pll_arr,
 }
 
 template <std::size_t N_pt_vpll, std::size_t N_pt_vperp,
-          std::size_t lambda_precision>
+          std::size_t norm_u_precision>
 struct Precomputable_ejec {
-  std::array<std::array<std::array<double, lambda_precision>, N_pt_vperp>,
+  std::array<std::array<std::array<double, norm_u_precision>, N_pt_vperp>,
              N_pt_vpll>
       G_N;
-  LambdaGrid<N_pt_vpll, N_pt_vperp, lambda_precision> lambda_ej_grid;
+  LambdaGrid<N_pt_vpll, N_pt_vperp, norm_u_precision> lambda_ej_grid;
 
   void operator()(Neutrals_Infos neutrals,
                   std::array<double, N_pt_vpll> const &v_pll_arr,
@@ -104,23 +103,26 @@ struct Precomputable_ejec {
                   Normalisation_infos norm) {
 
     // first, the grid in lambda_ej
-    lambda_ej_grid =
-        create_lambda_ej_grid<N_pt_vpll, N_pt_vperp, lambda_precision>(
-            v_pll_arr, v_perp_arr, norm.T_0);
+    // lambda_ej_grid =
+    //     create_lambda_ej_grid<N_pt_vpll, N_pt_vperp, lambda_precision>(
+    //         v_pll_arr, v_perp_arr, norm.T_0);
 
     // allocate memory
     std::unique_ptr<Precomputed_GyroAvg<N_pt_vpll, N_pt_vperp>> G_ejec =
         std::make_unique<Precomputed_GyroAvg<N_pt_vpll, N_pt_vperp>>();
 
-    // compute G_N_ejec(v_pll, v_perp, lambda_ej)
+    std::array<double, norm_u_precision> norm_u_arr =
+        linspace<norm_u_precision>(0, v_pll_arr[N_pt_vpll - 1]);
+
+    // compute G_N_ejec(v_pll, v_perp, norm_u)
     for (unsigned int i_vpll = 0; i_vpll < N_pt_vpll; i_vpll++) {
       for (unsigned int i_vperp = 0; i_vperp < N_pt_vperp; i_vperp++) {
-        for (unsigned int i_lambda = 0; i_lambda < lambda_precision;
-             i_lambda++) {
-          double lambda_ej = lambda_ej_grid[i_vpll][i_vperp][i_lambda];
-          compute_G_ejec_fixed_lambda(*G_ejec, lambda_ej, v_pll_arr, v_perp_arr,
+        for (unsigned int i_norm_u = 0; i_norm_u < norm_u_precision;
+             i_norm_u++) {
+          double norm_u = norm_u_arr[i_norm_u];
+          compute_G_ejec_fixed_norm_u(*G_ejec, norm_u, v_pll_arr, v_perp_arr,
                                       norm);
-          G_N[i_vpll][i_vperp][i_lambda] =
+          G_N[i_vpll][i_vperp][i_norm_u] =
               average_G_over_fN(*G_ejec, i_vpll, i_vperp, v_pll_arr, v_perp_arr,
                                 neutrals, norm.sqrt_mi_me);
         }
@@ -153,15 +155,17 @@ struct Precomputable_ejec {
 };
 
 template <std::size_t N_pt_vpll, std::size_t N_pt_vperp,
-          std::size_t lambda_precision>
+          std::size_t norm_u_precision>
 void compute_ejec_elec(
     GyroDistrFct<N_pt_vpll, N_pt_vperp> &out,
-    Precomputable_ejec<N_pt_vpll, N_pt_vperp, lambda_precision> const
+    Precomputable_ejec<N_pt_vpll, N_pt_vperp, norm_u_precision> const
         &precomputed_values,
     GyroDistrFct<N_pt_vpll, N_pt_vperp> const &f_e,
     std::array<double, N_pt_vpll> const &v_pll_arr,
     std::array<double, N_pt_vperp> const &v_perp_arr, double neutral_density) {
 
+  std::array<double, norm_u_precision> norm_u_arr =
+      linspace<norm_u_precision>(0, v_pll_arr[N_pt_vpll - 1]);
   // at every point in (vpll, vperp)
   for (unsigned int i_vpll = 0; i_vpll < N_pt_vpll; i_vpll++) {
     for (unsigned int i_vperp = 0; i_vperp < N_pt_vperp; i_vperp++) {
@@ -169,40 +173,35 @@ void compute_ejec_elec(
       double v_perp = v_perp_arr[i_vperp];
       double norm_v = std::sqrt(v_pll * v_pll + v_perp * v_perp);
 
-      // get the grid in lambda
-      std::array<double, lambda_precision> lambda_arr =
-          precomputed_values.lambda_ej_grid[i_vpll][i_vperp];
+      // compute the integral in norm_u
+      std::array<double, norm_u_precision> integrand_norm_u{};
+      for (unsigned int i_norm_u = 0; i_norm_u < norm_u_precision; i_norm_u++) {
+        double norm_u = norm_u_arr[i_norm_u];
+        double norm_u_2 = norm_u * norm_u;
 
-      // compute the integral in lambda_ej
-      std::array<double, lambda_precision> integrand_lambda{};
-      for (unsigned int i_lambda = 0; i_lambda < lambda_precision; i_lambda++) {
-        double lambda_ej = lambda_arr[i_lambda];
-        double lej_2 = lambda_ej * lambda_ej;
-
-        // skip the problems of lej=0
-        if (lambda_ej <= 0) {
-          integrand_lambda[i_lambda] = 0.;
+        // skip the problems of norm_u=0
+        if (norm_u <= 0) {
+          integrand_norm_u[i_norm_u] = 0.;
           continue;
         }
 
-        // compute the integral in alpha
-        std::array<double, lambda_precision> alpha_arr =
-            linspace<lambda_precision>(-lambda_ej, lambda_ej);
-        std::array<double, lambda_precision> integrand_alpha;
-        for (unsigned int i_alpha = 0; i_alpha < lambda_precision; i_alpha++) {
-          double alpha = alpha_arr[i_alpha];
-          double u_pll = alpha * norm_v;
-          double u_perp =
-              std::sqrt(std::max(lej_2 - alpha * alpha, 0.)) * norm_v;
-          integrand_alpha[i_alpha] =
+        // compute the integral in upll
+        std::array<double, norm_u_precision> upll_arr =
+            linspace<norm_u_precision>(-norm_u, norm_u);
+        std::array<double, norm_u_precision> integrand_upll;
+        for (unsigned int i_upll = 0; i_upll < norm_u_precision; i_upll++) {
+          double u_pll = upll_arr[i_upll];
+          double u_pll_2 = u_pll * u_pll;
+          double u_perp = std::sqrt(std::max(norm_u_2 - u_pll_2, 0.));
+          integrand_upll[i_upll] =
               interp2D_uniform(f_e, v_pll_arr, v_perp_arr, u_pll, u_perp);
         }
-        double f_e_value = integrate(integrand_alpha, alpha_arr);
-        double G_N = precomputed_values.G_N[i_vpll][i_vperp][i_lambda];
-        integrand_lambda[i_lambda] = lej_2 * f_e_value * G_N;
+        double f_e_value = integrate(integrand_upll, upll_arr);
+        double G_N = precomputed_values.G_N[i_vpll][i_vperp][i_norm_u];
+        integrand_norm_u[i_norm_u] = norm_u_2 * f_e_value * G_N;
       }
       out[i_vpll][i_vperp] =
-          neutral_density * integrate(integrand_lambda, lambda_arr);
+          neutral_density * integrate(integrand_norm_u, norm_u_arr);
     }
   }
 }
