@@ -2,11 +2,18 @@
 
 #include <array>
 #include <fstream>
+#include <stdexcept>
+#include <string>
 
 template <std::size_t Number_Points>
 std::array<double, Number_Points> linspace(double v_min, double v_max) {
   static_assert(Number_Points > 1, "A dimension cannot have only one point");
-  std::array<double, Number_Points> arr_result;
+  if (v_min >= v_max) {
+    throw std::runtime_error(
+        "Wrong bounds for the linspace: " + std::to_string(v_min) + " , " +
+        std::to_string(v_max));
+  }
+  std::array<double, Number_Points> arr_result{};
   double v_step = (v_max - v_min) / (double)(Number_Points - 1);
   for (unsigned int i = 0; i < Number_Points; i++) {
     arr_result[i] = v_min + i * v_step;

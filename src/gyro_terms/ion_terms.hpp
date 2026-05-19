@@ -74,7 +74,7 @@ void compute_CX_ion(GyroDistrFct<N_pt_vpll, N_pt_vperp> &out,
            i_deltavpll++) {
         std::array<double, N_pt_vperp> inner_integrand{};
         double delta_vpll = v_pll_arr[i_deltavpll];
-        double shifted_v_pll = v_pll + delta_vpll;
+        double shifted_v_pll = v_pll - delta_vpll;
 
         for (unsigned int i_wperp = 0; i_wperp < N_pt_vperp; i_wperp++) {
           double w_perp = v_perp_arr[i_wperp];
@@ -119,7 +119,7 @@ void compute_I_ion(GyroDistrFct<N_pt_vpll, N_pt_vperp> &out,
     for (unsigned int i_deltavpll = 0; i_deltavpll < N_pt_vpll; i_deltavpll++) {
       double v_pll = v_pll_arr[i_vpll];
       double delta_vpll = v_pll_arr[i_deltavpll];
-      double shifted_v_pll = v_pll + delta_vpll;
+      double shifted_v_pll = v_pll - delta_vpll;
       double idx = binary_search(shifted_v_pll, v_pll_arr);
       precomputed_indexes[i_deltavpll] = idx;
       precomputed_weights[i_deltavpll] =

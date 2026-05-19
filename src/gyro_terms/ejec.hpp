@@ -12,7 +12,7 @@
 template <std::size_t N_pt_vpll, std::size_t N_pt_vperp,
           std::size_t theta_precision = 8>
 void compute_G_ejec_fixed_lambda(
-    Precomputed_GyroAvg<N_pt_vpll, N_pt_vperp> &G_source_fixed_lambda,
+    Precomputed_GyroAvg<N_pt_vpll, N_pt_vperp> &G_ejec_fixed_lambda,
     double lambda_ej, std::array<double, N_pt_vpll> const &v_pll_arr,
     std::array<double, N_pt_vperp> const &v_perp_arr,
     Normalisation_infos const norm) {
@@ -27,7 +27,7 @@ void compute_G_ejec_fixed_lambda(
   double norm_factor =
       norm.n_0 * norm.elec_thermal_velocity_T0() / norm.ion_cyclotron_freq();
 
-  // compute G_source(delta_v_pll, v_verp, w_perp, lambda_sd)
+  // compute G_ejec(delta_v_pll, v_verp, w_perp, lambda_ej)
   for (unsigned int i_deltavpll = 0; i_deltavpll < N_pt_vpll; i_deltavpll++) {
     for (unsigned int i_vperp = 0; i_vperp < N_pt_vperp; i_vperp++) {
       for (unsigned int i_wperp = 0; i_wperp < N_pt_vperp; i_wperp++) {
@@ -40,15 +40,16 @@ void compute_G_ejec_fixed_lambda(
         // compute the integral in theta
         for (unsigned int i_theta = 0; i_theta < theta_precision; i_theta++) {
           double E0 = (E_min_I + 2 * v_perp * w_perp * sin2_theta[i_theta]);
-          // inization differential cross section
           double lej_2 = lambda_ej * lambda_ej;
+          // ionization differential cross section
           double dsigma =
               norm.T_0 * dsde_beb(lej_2 * norm.T_0 * E0,
                                   norm.T_0 * E0 * (lej_2 - 1) - E_I);
           double E0_sqrt = std::sqrt(E0);
-          integrand[i_theta] = dsigma * E0_sqrt;
+          double E0_3_2 = E0 * E0_sqrt;
+          integrand[i_theta] = dsigma * E0_3_2;
         }
-        G_source_fixed_lambda[i_deltavpll][i_vperp][i_wperp] =
+        G_ejec_fixed_lambda[i_deltavpll][i_vperp][i_wperp] =
             norm_factor * 2 * integrate(integrand, theta_arr);
       }
     }
@@ -61,6 +62,7 @@ LambdaGrid<N_pt_vpll, N_pt_vperp, lambda_ej_precision>
 create_lambda_ej_grid(std::array<double, N_pt_vpll> const &v_pll_arr,
                       std::array<double, N_pt_vperp> const &v_perp_arr,
                       double T0) {
+  double epsilon = 0.001;
   LambdaGrid<N_pt_vpll, N_pt_vperp, lambda_ej_precision> lambda_ej_grid{};
   for (unsigned int i_vpll = 0; i_vpll < N_pt_vpll; i_vpll++) {
     for (unsigned int i_vperp = 0; i_vperp < N_pt_vperp; i_vperp++) {
@@ -71,8 +73,14 @@ create_lambda_ej_grid(std::array<double, N_pt_vpll> const &v_pll_arr,
       double avg_Eej = 0.5 * (v_pll * v_pll + v_perp * v_perp) * T0;
       double max_E_pll =
           0.5 * (v_pll_arr[N_pt_vpll - 1] * v_pll_arr[N_pt_vpll - 1]) * T0;
-      double lambda_min = std::sqrt((2 * avg_Eej + E_I) / avg_Eej);
-      double lambda_max = std::sqrt(max_E_pll / avg_Eej);
+      double lambda_min = 0.;
+      double lambda_max = 1.;
+      if (avg_Eej > 0) {
+        lambda_min = std::sqrt(std::max((2 * avg_Eej + E_I) / avg_Eej, 0.));
+        lambda_max = std::max(std::sqrt(std::max(max_E_pll / avg_Eej, 0.)),
+                              lambda_min + epsilon);
+      }
+      // should this be a linspace?
       std::array<double, lambda_ej_precision> lambda_arr =
           linspace<lambda_ej_precision>(lambda_min, lambda_max);
       lambda_ej_grid[i_vpll][i_vperp] = lambda_arr;
@@ -135,6 +143,7 @@ void compute_ejec_elec(
     for (unsigned int i_vperp = 0; i_vperp < N_pt_vperp; i_vperp++) {
       double v_pll = v_pll_arr[i_vpll];
       double v_perp = v_perp_arr[i_vperp];
+      double norm_v = std::sqrt(v_pll * v_pll + v_perp * v_perp);
 
       // get the grid in lambda
       std::array<double, lambda_precision> lambda_arr =
@@ -144,19 +153,29 @@ void compute_ejec_elec(
       std::array<double, lambda_precision> integrand_lambda{};
       for (unsigned int i_lambda = 0; i_lambda < lambda_precision; i_lambda++) {
         double lambda_ej = lambda_arr[i_lambda];
-        double lej_sq = lambda_ej * lambda_ej;
+        double lej_2 = lambda_ej * lambda_ej;
 
-        std::array<double, N_pt_vpll> integrand_upll;
-        for (unsigned int i_upll = 0; i_upll < N_pt_vpll; i_upll++) {
-          double u_pll = v_pll_arr[i_upll];
-          double u_perp = std::max(
-              0.0, lej_sq * (v_pll * v_pll + v_perp * v_perp) - u_pll * u_pll);
-          integrand_upll[i_upll] =
+        // skip the problems of lej=0
+        if (lambda_ej <= 0) {
+          integrand_lambda[i_lambda] = 0.;
+          continue;
+        }
+
+        // compute the integral in alpha
+        std::array<double, lambda_precision> alpha_arr =
+            linspace<lambda_precision>(-lambda_ej, lambda_ej);
+        std::array<double, lambda_precision> integrand_alpha;
+        for (unsigned int i_alpha = 0; i_alpha < lambda_precision; i_alpha++) {
+          double alpha = alpha_arr[i_alpha];
+          double u_pll = alpha * norm_v;
+          double u_perp =
+              std::sqrt(std::max(lej_2 - alpha * alpha, 0.)) * norm_v;
+          integrand_alpha[i_alpha] =
               interp2D_uniform(f_e, v_pll_arr, v_perp_arr, u_pll, u_perp);
         }
-        double f_e_value = integrate(integrand_upll, v_pll_arr);
+        double f_e_value = integrate(integrand_alpha, alpha_arr);
         double G_N = precomputed_values.G_N[i_vpll][i_vperp][i_lambda];
-        integrand_lambda[i_lambda] = lej_sq * f_e_value * G_N;
+        integrand_lambda[i_lambda] = lej_2 * f_e_value * G_N;
       }
       out[i_vpll][i_vperp] =
           neutral_density * integrate(integrand_lambda, lambda_arr);
