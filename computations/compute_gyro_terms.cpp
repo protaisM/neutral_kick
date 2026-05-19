@@ -16,8 +16,8 @@
 
 int main() {
 
-  constexpr std::size_t N_pt_v_pll = 64;
-  constexpr std::size_t N_pt_v_perp = 32;
+  constexpr std::size_t N_pt_v_pll = 64 / 2;
+  constexpr std::size_t N_pt_v_perp = 32 / 2;
   constexpr double v_max = 4;
 
   Normalisation_infos norm_infos;
@@ -74,45 +74,27 @@ int main() {
   std::cout << std::endl << "### Precomputations ###" << std::endl;
 
   // CX for ions
-  double begin_time = clock();
   std::unique_ptr<Precomputed_GyroAvg<N_pt_v_pll, N_pt_v_perp>> G_CX =
       std::make_unique<Precomputed_GyroAvg<N_pt_v_pll, N_pt_v_perp>>();
   compute_G_CX(*G_CX, v_pll, v_perp, norm_infos);
-  std::cout << "Precomputation of G_CX: "
-            << float(clock() - begin_time) / CLOCKS_PER_SEC << " seconds"
-            << std::endl;
-
-  serialize(*G_CX, "G_CX");
 
   // sd_sink for electrons
-  begin_time = clock();
   std::unique_ptr<Precomputable_sink<N_pt_v_pll, N_pt_v_perp>>
       precomputed_sink =
           std::make_unique<Precomputable_sink<N_pt_v_pll, N_pt_v_perp>>();
-  precomputed_sink->operator()(neutrals, v_pll, v_perp, norm_infos);
-  std::cout << "Precomputation of G_N_sink: "
-            << float(clock() - begin_time) / CLOCKS_PER_SEC << " seconds"
-            << std::endl;
+  precomputed_sink->deserialize("G_N_sink");
 
   // sd_source for electrons
-  begin_time = clock();
   std::unique_ptr<Precomputable_source<N_pt_v_pll, N_pt_v_perp, 10>>
       precomputed_source =
           std::make_unique<Precomputable_source<N_pt_v_pll, N_pt_v_perp, 10>>();
-  precomputed_source->operator()(neutrals, v_pll, v_perp, norm_infos);
-  std::cout << "Precomputation of G_N_source: "
-            << float(clock() - begin_time) / CLOCKS_PER_SEC << " seconds"
-            << std::endl;
+  precomputed_source->deserialize("G_N_source");
 
   // ejec for electrons
-  begin_time = clock();
   std::unique_ptr<Precomputable_ejec<N_pt_v_pll, N_pt_v_perp, 10>>
       precomputed_ejec =
           std::make_unique<Precomputable_ejec<N_pt_v_pll, N_pt_v_perp, 10>>();
-  precomputed_ejec->operator()(neutrals, v_pll, v_perp, norm_infos);
-  std::cout << "Precomputation of G_N_ejec: "
-            << float(clock() - begin_time) / CLOCKS_PER_SEC << " seconds"
-            << std::endl;
+  precomputed_ejec->deserialize("G_N_ejec");
 
   // *******************************************************
   // ***************** Terms computations ******************
@@ -121,7 +103,7 @@ int main() {
   std::cout << std::endl << "### Computation of the terms ###" << std::endl;
 
   // CX for ions
-  begin_time = clock();
+  double begin_time = clock();
   GyroDistrFct<N_pt_v_pll, N_pt_v_perp> S_CX;
   compute_CX_ion(S_CX, f_i, neutrals, v_pll, v_perp, *G_CX);
   std::cout << "Computation of (df_i/dt)_cx: "

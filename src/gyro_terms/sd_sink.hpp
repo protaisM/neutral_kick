@@ -1,10 +1,12 @@
 #pragma once
 
+#include <fstream>
+#include <memory>
+
 #include "distr_fct.hpp"
 #include "gyroaverage.hpp"
 #include "normalisation.hpp"
 #include "numpy_like.hpp"
-#include <memory>
 
 template <std::size_t N_pt_vpll, std::size_t N_pt_vperp,
           std::size_t precision = 8>
@@ -67,6 +69,25 @@ struct Precomputable_sink {
                               neutrals, norm.sqrt_mi_me);
       }
     }
+  }
+
+  void serialize(std::string filename) {
+    std::ofstream out(filename + ".bin", std::ios::binary);
+    out.write(reinterpret_cast<const char *>(G_N.data()), sizeof(G_N));
+    out.close();
+  }
+
+  void deserialize(const std::string &filename) {
+    std::ifstream in(filename + ".bin", std::ios::binary);
+    if (!in) {
+      throw std::runtime_error("Failed to open file for reading");
+    }
+
+    in.read(reinterpret_cast<char *>(G_N.data()), sizeof(G_N));
+    if (!in) {
+      throw std::runtime_error("Failed to read array data");
+    }
+    in.close();
   }
 };
 

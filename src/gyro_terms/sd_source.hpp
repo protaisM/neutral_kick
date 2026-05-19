@@ -1,6 +1,7 @@
 #pragma once
 
 #include <array>
+#include <fstream>
 #include <iostream>
 #include <memory>
 
@@ -118,6 +119,29 @@ struct Precomputable_source {
         }
       }
     }
+  }
+
+  void serialize(std::string filename) {
+    std::ofstream out(filename + ".bin", std::ios::binary);
+    out.write(reinterpret_cast<const char *>(G_N.data()), sizeof(G_N));
+    out.write(reinterpret_cast<const char *>(lambda_sd_grid.data()),
+              sizeof(lambda_sd_grid));
+    out.close();
+  }
+
+  void deserialize(const std::string &filename) {
+    std::ifstream in(filename + ".bin", std::ios::binary);
+    if (!in) {
+      throw std::runtime_error("Failed to open file for reading");
+    }
+
+    in.read(reinterpret_cast<char *>(G_N.data()), sizeof(G_N));
+    in.read(reinterpret_cast<char *>(lambda_sd_grid.data()),
+            sizeof(lambda_sd_grid));
+    if (!in) {
+      throw std::runtime_error("Failed to read array data");
+    }
+    in.close();
   }
 };
 

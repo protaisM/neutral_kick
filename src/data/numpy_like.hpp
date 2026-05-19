@@ -83,8 +83,25 @@ void invert(std::array<double, Number_Points> &array) {
 template <std::size_t Size>
 void serialize(std::array<double, Size> const &stored_array,
                std::string filename) {
-  std::ofstream out(filename.append(".bin"), std::ios::binary);
+  std::ofstream out(filename + ".bin", std::ios::binary);
   out.write(reinterpret_cast<const char *>(stored_array.data()),
             stored_array.size() * sizeof(double));
   out.close();
+}
+
+template <std::size_t Size>
+std::array<double, Size> deserialize(const std::string &filename) {
+  std::array<double, Size> loaded_array;
+  std::ifstream in(filename + ".bin", std::ios::binary);
+  if (!in) {
+    throw std::runtime_error("Failed to open file for reading");
+  }
+
+  in.read(reinterpret_cast<char *>(loaded_array.data()),
+          loaded_array.size() * sizeof(double));
+  if (!in) {
+    throw std::runtime_error("Failed to read array data");
+  }
+  in.close();
+  return loaded_array;
 }
