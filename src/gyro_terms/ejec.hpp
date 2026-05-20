@@ -55,40 +55,6 @@ void compute_G_ejec_fixed_norm_u(
   }
 }
 
-// shouldn't be used!!
-template <std::size_t N_pt_vpll, std::size_t N_pt_vperp,
-          std::size_t lambda_ej_precision>
-LambdaGrid<N_pt_vpll, N_pt_vperp, lambda_ej_precision>
-create_lambda_ej_grid(std::array<double, N_pt_vpll> const &v_pll_arr,
-                      std::array<double, N_pt_vperp> const &v_perp_arr,
-                      double T0) {
-  double epsilon = 0.001;
-  LambdaGrid<N_pt_vpll, N_pt_vperp, lambda_ej_precision> lambda_ej_grid{};
-  for (unsigned int i_vpll = 0; i_vpll < N_pt_vpll; i_vpll++) {
-    for (unsigned int i_vperp = 0; i_vperp < N_pt_vperp; i_vperp++) {
-      double v_pll = v_pll_arr[i_vpll];
-      double v_perp = v_perp_arr[i_vperp];
-
-      // best lambda values, according to v_pll and v_perp
-      double avg_Eej = 0.5 * (v_pll * v_pll + v_perp * v_perp) * T0;
-      double max_E_pll =
-          0.5 * (v_pll_arr[N_pt_vpll - 1] * v_pll_arr[N_pt_vpll - 1]) * T0;
-      double lambda_min = 0.;
-      double lambda_max = 1.;
-      if (avg_Eej > 0) {
-        lambda_min = std::sqrt(std::max((2 * avg_Eej + E_I) / avg_Eej, 0.));
-        lambda_max = std::max(std::sqrt(std::max(max_E_pll / avg_Eej, 0.)),
-                              lambda_min + epsilon);
-      }
-      // should this be a linspace?
-      std::array<double, lambda_ej_precision> lambda_arr =
-          linspace<lambda_ej_precision>(lambda_min, lambda_max);
-      lambda_ej_grid[i_vpll][i_vperp] = lambda_arr;
-    }
-  }
-  return lambda_ej_grid;
-}
-
 template <std::size_t N_pt_vpll, std::size_t N_pt_vperp,
           std::size_t norm_u_precision>
 struct Precomputable_ejec {
@@ -101,11 +67,6 @@ struct Precomputable_ejec {
                   std::array<double, N_pt_vpll> const &v_pll_arr,
                   std::array<double, N_pt_vperp> const &v_perp_arr,
                   Normalisation_infos norm) {
-
-    // first, the grid in lambda_ej
-    // lambda_ej_grid =
-    //     create_lambda_ej_grid<N_pt_vpll, N_pt_vperp, lambda_precision>(
-    //         v_pll_arr, v_perp_arr, norm.T_0);
 
     // allocate memory
     std::unique_ptr<Precomputed_GyroAvg<N_pt_vpll, N_pt_vperp>> G_ejec =
@@ -155,27 +116,24 @@ struct Precomputable_ejec {
 };
 
 template <std::size_t N_pt_vpll, std::size_t N_pt_vperp,
-          std::size_t norm_u_precision>
+          std::size_t u_precision>
 void compute_ejec_elec(
     GyroDistrFct<N_pt_vpll, N_pt_vperp> &out,
-    Precomputable_ejec<N_pt_vpll, N_pt_vperp, norm_u_precision> const
+    Precomputable_ejec<N_pt_vpll, N_pt_vperp, u_precision> const
         &precomputed_values,
     GyroDistrFct<N_pt_vpll, N_pt_vperp> const &f_e,
     std::array<double, N_pt_vpll> const &v_pll_arr,
     std::array<double, N_pt_vperp> const &v_perp_arr, double neutral_density) {
 
-  std::array<double, norm_u_precision> norm_u_arr =
-      linspace<norm_u_precision>(0, v_pll_arr[N_pt_vpll - 1]);
+  std::array<double, u_precision> norm_u_arr =
+      linspace<u_precision>(0, v_pll_arr[N_pt_vpll - 1]);
   // at every point in (vpll, vperp)
   for (unsigned int i_vpll = 0; i_vpll < N_pt_vpll; i_vpll++) {
     for (unsigned int i_vperp = 0; i_vperp < N_pt_vperp; i_vperp++) {
-      double v_pll = v_pll_arr[i_vpll];
-      double v_perp = v_perp_arr[i_vperp];
-      double norm_v = std::sqrt(v_pll * v_pll + v_perp * v_perp);
 
       // compute the integral in norm_u
-      std::array<double, norm_u_precision> integrand_norm_u{};
-      for (unsigned int i_norm_u = 0; i_norm_u < norm_u_precision; i_norm_u++) {
+      std::array<double, u_precision> integrand_norm_u{};
+      for (unsigned int i_norm_u = 0; i_norm_u < u_precision; i_norm_u++) {
         double norm_u = norm_u_arr[i_norm_u];
         double norm_u_2 = norm_u * norm_u;
 
@@ -186,13 +144,13 @@ void compute_ejec_elec(
         }
 
         // compute the integral in upll
-        std::array<double, norm_u_precision> upll_arr =
-            linspace<norm_u_precision>(-norm_u, norm_u);
-        std::array<double, norm_u_precision> integrand_upll;
-        for (unsigned int i_upll = 0; i_upll < norm_u_precision; i_upll++) {
+        std::array<double, u_precision> upll_arr =
+            linspace<u_precision>(-norm_u, norm_u);
+        std::array<double, u_precision> integrand_upll;
+        for (unsigned int i_upll = 0; i_upll < u_precision; i_upll++) {
           double u_pll = upll_arr[i_upll];
           double u_pll_2 = u_pll * u_pll;
-          double u_perp = std::sqrt(std::max(norm_u_2 - u_pll_2, 0.));
+          double u_perp = std::sqrt(std::abs(norm_u_2 - u_pll_2));
           integrand_upll[i_upll] =
               interp2D_uniform(f_e, v_pll_arr, v_perp_arr, u_pll, u_perp);
         }

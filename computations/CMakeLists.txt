@@ -1,7 +1,15 @@
-add_executable(compute_gyro_terms compute_gyro_terms.cpp)
+add_executable(compute_gyro_iz compute_gyro_iz.cpp)
 add_executable(compute_G_N compute_G_N.cpp)
+add_executable(compute_gyro_CX compute_gyro_CX.cpp)
 
-target_link_libraries(compute_gyro_terms
+target_link_libraries(compute_gyro_iz
+    PUBLIC
+        OpenMP::OpenMP_CXX
+        data
+        gyro_terms
+)
+
+target_link_libraries(compute_gyro_CX
     PUBLIC
         OpenMP::OpenMP_CXX
         data
@@ -15,7 +23,12 @@ target_link_libraries(compute_G_N
         gyro_terms
 )
 
-set_target_properties(compute_gyro_terms
+set_target_properties(compute_gyro_iz
+    PROPERTIES
+    RUNTIME_OUTPUT_DIRECTORY ${CMAKE_SOURCE_DIR}/bin
+)
+
+set_target_properties(compute_gyro_CX
     PROPERTIES
     RUNTIME_OUTPUT_DIRECTORY ${CMAKE_SOURCE_DIR}/bin
 )
