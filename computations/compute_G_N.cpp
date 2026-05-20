@@ -29,13 +29,13 @@ int main() {
   norm_infos.n_0 = 1e20;
   norm_infos.sqrt_mi_me = std::sqrt(1836);
 
-  double TN, v_0;
-  std::cout << "Temperature of the plasma: ";
+  double TN, vN;
+  std::cout << "Temperature of normalisation: ";
   std::cin >> norm_infos.T_0;
-  std::cout << "Any fluid velocity in the parallel direction? ";
-  std::cin >> v_0;
   std::cout << "Temperature of the neutrals: ";
   std::cin >> TN;
+  std::cout << "Parallel fluid velocity of the neutrals: ";
+  std::cin >> vN;
 
   std::cout << "Ion Larmor radius: " << norm_infos.ion_larmor_radius()
             << std::endl;
@@ -50,7 +50,7 @@ int main() {
   // neutrals
   Neutrals_Infos neutrals;
   neutrals.temperature = TN / norm_infos.T_0;
-  neutrals.v_fluid_pll = 0.0;
+  neutrals.v_fluid_pll = vN;
   neutrals.norm_density = .1;
 
   // store f_N
