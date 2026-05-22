@@ -2,13 +2,19 @@
 
 import numpy as np
 import matplotlib.pyplot as plt
+from math import pi
 
 import plotting_tools as plt_tools
 
 # ------------------ data ------------------
-nvpll, nvperp = 32, 16
 
 location = "/home/mp281228/Documents/scripts/gyro_terms/bin/IZ"
+
+v_pll = np.fromfile(f"{location}/v_pll.bin", dtype=np.float64)
+v_perp = np.fromfile(f"{location}/v_perp.bin", dtype=np.float64)
+
+nvpll = np.size(v_pll)
+nvperp = np.size(v_perp)
 
 f_e = np.fromfile(f"{location}/f_e.bin",
                   dtype=np.float64).reshape((nvpll, nvperp))
@@ -23,8 +29,18 @@ S_source_e = np.fromfile(f"{location}/S_source_e.bin",
 S_ejec_e = np.fromfile(f"{location}/S_ejec_e.bin",
                        dtype=np.float64).reshape((nvpll, nvperp))
 
-v_pll = np.fromfile(f"{location}/v_pll.bin", dtype=np.float64)
-v_perp = np.fromfile(f"{location}/v_perp.bin", dtype=np.float64)
+density_sink = 2 * pi * \
+    np.trapz(np.trapz(v_perp * S_sink_e, v_perp), v_pll)
+print(density_sink)
+density_source = 2 * pi * \
+    np.trapz(np.trapz(v_perp * S_source_e, v_perp), v_pll)
+print(density_source)
+print("ratio of density: ")
+print(density_sink/density_source)
+density_ejec = 2 * pi * \
+    np.trapz(np.trapz(v_perp * S_ejec_e, v_perp), v_pll)
+print(density_ejec)
+
 
 # plt_tools.plot_heatmaps(f_e, f_N, S_I_i, v_pll, v_perp,
 #                         'e', r'$(\partial f_i/\partial t)_{I}$')

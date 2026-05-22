@@ -16,8 +16,8 @@ inline double sigma_cx(double E) {
 
 inline double sigma_I_beb(double E) {
   // /!\ not normalised
-  if (E < E_I) {
-    return 0;
+  if (E <= E_I) {
+    return 0.;
   }
   const double t = E / E_I;
   constexpr double u = 0.5;
@@ -29,8 +29,8 @@ inline double sigma_I_beb(double E) {
 }
 
 inline double dsde_beb(double E0, double Esc) {
-  if (E0 < Esc + E_I || 2 * Esc < E0 - E_I) {
-    return 0;
+  if (E0 <= Esc + E_I || 2 * Esc <= E0 - E_I) {
+    return 0.;
   }
 
   double w = Esc / E_I;
