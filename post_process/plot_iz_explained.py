@@ -46,32 +46,43 @@ vperp_curve_Emax = np.sqrt(energy_max - vpll_curve_Emax**2)
 vperp_line = np.linspace(0., v_pll[-1] / 2)
 vpll_line = vperp_line * 2
 
-# plt_tools.plot_heatmaps(f_e, f_N, S_I_i, v_pll, v_perp,
-#                         'e', r'$(\partial f_i/\partial t)_{I}$')
+
 ax_sink = plt_tools.plot_heatmaps(f_e, f_N, S_sink_e, v_pll, v_perp,
                                   'e', r'$(\partial f_e/\partial t)_{\mathrm{sink}}$', False)
 ax_sink.plot(vperp_curve_EI, vpll_curve_EI,
              color='white', lw=1)
 ax_sink.plot(vperp_curve_Emax, vpll_curve_Emax,
              color='red', lw=1)
-plt.savefig("df_de_sink.pdf")
-ax_sink.plot(vperp_line, vpll_line,
-             color='white', lw=2, linestyle='dashed')
+plt.savefig("df_de_sink_curve.pdf")
+
+
+sink_line = plt_tools.plot_only_heatmaps(f_e, f_N, S_sink_e, v_pll, v_perp,
+                                         'e', r'$(\partial f_e/\partial t)_{\mathrm{sink}}$')
+sink_line.plot(vperp_curve_EI, vpll_curve_EI,
+               color='white', lw=1)
+sink_line.plot(vperp_curve_Emax, vpll_curve_Emax,
+               color='red', lw=1)
+plt.savefig("df_de_sink_only.pdf")
+sink_line.plot(vperp_line, vpll_line,
+               color='white', lw=2, linestyle='dashed')
 plt.savefig("df_de_sink_line.pdf")
 
-ax_source = plt_tools.plot_heatmaps(f_e, f_N, S_source_e, v_pll, v_perp,
-                                    'e', r'$(\partial f_e/\partial t)_{\mathrm{source}}$', False)
+ax_source = plt_tools.plot_only_heatmaps(f_e, f_N, S_source_e, v_pll, v_perp,
+                                         'e', r'$(\partial f_e/\partial t)_{\mathrm{source}}$')
 ax_source.plot(vperp_curve_EI, vpll_curve_EI,
                color='white', lw=1)
+plt.savefig("df_de_source_only.pdf")
 ax_source.plot(vperp_line, vpll_line,
                color='white', lw=2, linestyle='dashed')
 plt.savefig("df_de_source_line.pdf")
 
-ax_ejec = plt_tools.plot_heatmaps(f_e, f_N, S_ejec_e, v_pll, v_perp,
-                                  'e', r'$(\partial f_e/\partial t)_{\mathrm{ejec}}$', False)
+ax_ejec = plt_tools.plot_only_heatmaps(f_e, f_N, S_ejec_e, v_pll, v_perp,
+                                       'e', r'$(\partial f_e/\partial t)_{\mathrm{ejec}}$')
 ax_ejec.plot(vperp_curve_EI, vpll_curve_EI,
              color='white', lw=1)
-plt.savefig("df_de_ejec.pdf")
+ax_ejec.set_xlim(0, 2)
+ax_ejec.set_ylim(-2, 2)
+plt.savefig("df_de_ejec_curve.pdf")
 
 ax_sd = plt_tools.plot_heatmaps(f_e, f_N, -S_sink_e+S_source_e, v_pll, v_perp,
                                 'e', r'$(\partial f_e/\partial t)_{\mathrm{sd}}$')
@@ -79,10 +90,8 @@ ax_sd.plot(vperp_curve_EI, vpll_curve_EI,
            color='white', lw=1)
 ax_sd.plot(vperp_curve_Emax, vpll_curve_Emax,
            color='red', lw=1)
-plt.savefig("df_de_sd.pdf")
+plt.savefig("df_de_sd_curve.pdf")
 
-# plt_tools.plot_graphs(f_e, f_N, S_I_i, v_pll, 'e',
-#                       r'$(\partial f_i/\partial t)_{I}(v_\parallel, v_\perp=0)$')
 plt_tools.plot_graphs(f_e, f_N, S_sink_e, v_pll, 'e',
                       r'$(\partial f_e/\partial t)_{\mathrm{sink}}(v_\parallel, v_\perp=0)$')
 plt_tools.plot_graphs(f_e, f_N, S_source_e, v_pll, 'e',
@@ -91,7 +100,6 @@ plt_tools.plot_graphs(f_e, f_N, S_ejec_e, v_pll, 'e',
                       r'$(\partial f_e/\partial t)_{\mathrm{ejec}}(v_\parallel, v_\perp=0)$')
 plt_tools.plot_graphs(f_e, f_N, -S_sink_e+S_source_e+S_ejec_e, v_pll, 'e',
                       r'$(\partial f_e/\partial t)_{\mathrm{I}}(v_\parallel, v_\perp=0)$')
-# plt.savefig("df_de_sink_slice.pdf")
 
 
-# plt.show()
+plt.show()
