@@ -13,14 +13,15 @@ template <std::size_t N_pt_vpll, std::size_t N_pt_vperp,
 void compute_G_sink(Precomputed_GyroAvg<N_pt_vpll, N_pt_vperp> &G_I,
                     std::array<double, N_pt_vpll> const &v_pll_arr,
                     std::array<double, N_pt_vperp> const &v_perp_arr,
-                    Normalisation_infos const norm) {
+                    Normalisation_infos const normalisation) {
 
   // precomputing sin^2(theta)
   std::array<double, precision> theta_arr = linspace<precision>(0, M_PI / 2);
   std::array<double, precision> sin2_theta = precompute_sin2_theta(theta_arr);
 
-  double norm_factor =
-      norm.n_0 * norm.elec_thermal_velocity_T0() / norm.ion_cyclotron_freq();
+  double normalisation_factor = normalisation.n_0 *
+                                normalisation.elec_thermal_velocity_T0() /
+                                normalisation.ion_cyclotron_freq();
 
   // compute G_I(delta_v_pll, v_verp, w_perp)
   for (unsigned int i_deltavpll = 0; i_deltavpll < N_pt_vpll; i_deltavpll++) {
@@ -37,13 +38,14 @@ void compute_G_sink(Precomputed_GyroAvg<N_pt_vpll, N_pt_vperp> &G_I,
         for (unsigned int i_theta = 0; i_theta < precision; i_theta++) {
           // inization cross section
           double sigma = sigma_I_beb(
-              norm.T_0 * (E_min_I + 2 * v_perp * w_perp * sin2_theta[i_theta]));
+              normalisation.T_0 *
+              (E_min_I + 2 * v_perp * w_perp * sin2_theta[i_theta]));
           integrand[i_theta] =
               sigma * std::sqrt(2 * E_min_I +
                                 4 * v_perp * w_perp * sin2_theta[i_theta]);
         }
         G_I[i_deltavpll][i_vperp][i_wperp] =
-            norm_factor * 4 * integrate(integrand, theta_arr);
+            normalisation_factor * 4 * integrate(integrand, theta_arr);
       }
     }
   }

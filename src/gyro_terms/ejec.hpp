@@ -13,10 +13,10 @@
 template <std::size_t N_pt_vpll, std::size_t N_pt_vperp,
           std::size_t theta_precision = 8>
 void compute_G_ejec_fixed_norm_u(
-    Precomputed_GyroAvg<N_pt_vpll, N_pt_vperp> &G_ejec_fixed_lambda,
+    Precomputed_GyroAvg<N_pt_vpll, N_pt_vperp> &G_ejec_fixed_norm_u,
     double norm_u, std::array<double, N_pt_vpll> const &v_pll_arr,
     std::array<double, N_pt_vperp> const &v_perp_arr,
-    Normalisation_infos const norm) {
+    Normalisation_infos const normalisation) {
 
   // precomputing sin^2(theta)
   std::array<double, theta_precision> theta_arr =
@@ -25,11 +25,12 @@ void compute_G_ejec_fixed_norm_u(
       precompute_sin2_theta(theta_arr);
   std::array<double, theta_precision> integrand{};
 
-  double norm_factor =
-      norm.n_0 * norm.elec_thermal_velocity_T0() / norm.ion_cyclotron_freq();
+  double normalisation_factor = normalisation.n_0 *
+                                normalisation.elec_thermal_velocity_T0() /
+                                normalisation.ion_cyclotron_freq();
   double E_u = 0.5 * norm_u * norm_u;
 
-  // compute G_ejec(delta_v_pll, v_verp, w_perp, lambda_ej)
+  // compute G_ejec(delta_v_pll, v_verp, w_perp, norm_u)
   for (unsigned int i_deltavpll = 0; i_deltavpll < N_pt_vpll; i_deltavpll++) {
     for (unsigned int i_vperp = 0; i_vperp < N_pt_vperp; i_vperp++) {
       for (unsigned int i_wperp = 0; i_wperp < N_pt_vperp; i_wperp++) {
@@ -43,13 +44,14 @@ void compute_G_ejec_fixed_norm_u(
         for (unsigned int i_theta = 0; i_theta < theta_precision; i_theta++) {
           double E0 = (E_min_I + 2 * v_perp * w_perp * sin2_theta[i_theta]);
           // ionization differential cross section
-          double dsigma =
-              norm.T_0 * dsde_beb(E_u * norm.T_0, norm.T_0 * (E_u - E0) - E_I);
+          double dsigma = normalisation.T_0 *
+                          dsde_beb(E_u * normalisation.T_0,
+                                   normalisation.T_0 * (E_u - E0) - E_I);
           double E0_sqrt = std::sqrt(E0);
           integrand[i_theta] = dsigma / E0_sqrt;
         }
-        G_ejec_fixed_lambda[i_deltavpll][i_vperp][i_wperp] =
-            norm_factor * integrate(integrand, theta_arr);
+        G_ejec_fixed_norm_u[i_deltavpll][i_vperp][i_wperp] =
+            2 * normalisation_factor * integrate(integrand, theta_arr);
       }
     }
   }
