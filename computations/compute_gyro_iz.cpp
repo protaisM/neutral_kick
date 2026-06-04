@@ -50,9 +50,9 @@ int main() {
   precomputed_sink->deserialize("IZ/G_N_sink");
 
   // sd_source for electrons
-  std::unique_ptr<Precomputable_source<N_pt_v_pll, N_pt_v_perp, 10>>
+  std::unique_ptr<Precomputable_source<N_pt_v_pll, N_pt_v_perp, 20>>
       precomputed_source =
-          std::make_unique<Precomputable_source<N_pt_v_pll, N_pt_v_perp, 10>>();
+          std::make_unique<Precomputable_source<N_pt_v_pll, N_pt_v_perp, 20>>();
   precomputed_source->deserialize("IZ/G_N_source");
 
   // ejec for electrons

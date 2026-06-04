@@ -39,15 +39,16 @@ void compute_G_source_fixed_lambda(
 
         // compute the integral in theta
         for (unsigned int i_theta = 0; i_theta < precision; i_theta++) {
-          double E0 = (E_min_I + 2 * v_perp * w_perp * sin2_theta[i_theta]);
+          double E_theta =
+              (E_min_I + 2 * v_perp * w_perp * sin2_theta[i_theta]);
           // inization differential cross section
           double dsigma =
               normalisation.T_0 *
-              dsde_beb(normalisation.T_0 * lambda_sd * lambda_sd * E0,
-                       normalisation.T_0 * E0);
-          double E0_sqrt = std::sqrt(E0);
-          double E0_3_2 = E0 * E0_sqrt;
-          integrand[i_theta] = dsigma * E0_3_2;
+              dsde_beb(normalisation.T_0 * lambda_sd * lambda_sd * E_theta,
+                       normalisation.T_0 * E_theta);
+          double velocity_theta = std::sqrt(2 * E_theta);
+          double velocity_3 = velocity_theta * velocity_theta * velocity_theta;
+          integrand[i_theta] = dsigma * velocity_3;
         }
         G_source_fixed_lambda[i_deltavpll][i_vperp][i_wperp] =
             normalisation_factor * 4 * integrate(integrand, theta_arr);

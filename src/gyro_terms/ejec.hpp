@@ -42,13 +42,14 @@ void compute_G_ejec_fixed_norm_u(
 
         // compute the integral in theta
         for (unsigned int i_theta = 0; i_theta < theta_precision; i_theta++) {
-          double E0 = (E_min_I + 2 * v_perp * w_perp * sin2_theta[i_theta]);
+          double E_theta =
+              (E_min_I + 2 * v_perp * w_perp * sin2_theta[i_theta]);
           // ionization differential cross section
           double dsigma = normalisation.T_0 *
                           dsde_beb(E_u * normalisation.T_0,
-                                   normalisation.T_0 * (E_u - E0) - E_I);
-          double E0_sqrt = std::sqrt(E0);
-          integrand[i_theta] = dsigma / E0_sqrt;
+                                   normalisation.T_0 * (E_u - E_theta) - E_I);
+          double velocity_theta = std::sqrt(2 * E_theta);
+          integrand[i_theta] = dsigma / velocity_theta;
         }
         G_ejec_fixed_norm_u[i_deltavpll][i_vperp][i_wperp] =
             2 * normalisation_factor * integrate(integrand, theta_arr);
