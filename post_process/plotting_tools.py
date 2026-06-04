@@ -51,7 +51,9 @@ def plot_heatmaps(f, f_N, Source_term, v_pll, v_perp,
     im3 = ax3.imshow(Source_term, origin='lower',
                      extent=[v_perp[0], v_perp[-1], v_pll[0], v_pll[-1]],
                      aspect='auto',
-                     cmap='viridis')
+                     cmap='viridis',
+                     # norm=LogNorm()
+                     )
     ax3.set_title(title)
 
     # labels
@@ -95,7 +97,7 @@ def plot_only_heatmaps(f, f_N, Source_term, v_pll, v_perp,
               extent=[v_perp[0], v_perp[-1], v_pll[0], v_pll[-1]],
               aspect='auto',
               cmap='viridis',
-              # norm=LogNorm(vmin=1e-14)
+              # norm=LogNorm()
               )
     ax.set_title(title)
 

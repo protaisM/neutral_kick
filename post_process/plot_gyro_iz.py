@@ -4,6 +4,8 @@ import numpy as np
 import matplotlib.pyplot as plt
 from math import pi
 
+import distr_fct as dft
+
 import plotting_tools as plt_tools
 
 # ------------------ data ------------------
@@ -29,17 +31,14 @@ S_source_e = np.fromfile(f"{location}/S_source_e.bin",
 S_ejec_e = np.fromfile(f"{location}/S_ejec_e.bin",
                        dtype=np.float64).reshape((nvpll, nvperp))
 
-density_sink = 2 * pi * \
-    np.trapz(np.trapz(v_perp * S_sink_e, v_perp), v_pll)
-print(density_sink)
-density_source = 2 * pi * \
-    np.trapz(np.trapz(v_perp * S_source_e, v_perp), v_pll)
-print(density_source)
-print("ratio of density: ")
-print(density_sink/density_source)
-density_ejec = 2 * pi * \
-    np.trapz(np.trapz(v_perp * S_ejec_e, v_perp), v_pll)
-print(density_ejec)
+print(dft.density(S_sink_e, v_pll, v_perp))
+print(dft.density(S_source_e, v_pll, v_perp))
+print(dft.density(S_ejec_e, v_pll, v_perp))
+print("ratios of density: ")
+print(dft.density(S_sink_e, v_pll, v_perp) /
+      dft.density(S_source_e, v_pll, v_perp))
+print(dft.density(S_sink_e, v_pll, v_perp) /
+      dft.density(S_ejec_e, v_pll, v_perp))
 
 
 # plt_tools.plot_heatmaps(f_e, f_N, S_I_i, v_pll, v_perp,
