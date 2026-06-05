@@ -82,6 +82,24 @@ fill_drifting_maxwellian(std::array<double, N_pt_vpll> const &v_pll,
   return result;
 }
 
+template <std::size_t N_pt_vpll, std::size_t N_pt_vperp>
+GyroDistrFct<N_pt_vpll, N_pt_vperp>
+fill_vth(double x, std::array<double, N_pt_vpll> const &v_pll,
+         std::array<double, N_pt_vperp> const &v_perp) {
+  GyroDistrFct<N_pt_vpll, N_pt_vperp> result;
+  for (unsigned int i_pll = 0; i_pll < N_pt_vpll; i_pll++) {
+    for (unsigned int i_perp = 0; i_perp < N_pt_vperp; i_perp++) {
+      if (v_pll[i_pll] > -1 && v_pll[i_pll] < 1 && v_perp[i_perp] < 1 &&
+          v_perp[i_perp] > -1) {
+        result[i_pll][i_perp] = x;
+      } else {
+        result[i_pll][i_perp] = 0;
+      }
+    }
+  }
+  return result;
+}
+
 // interpolation
 
 template <std::size_t N_pt_vpll>

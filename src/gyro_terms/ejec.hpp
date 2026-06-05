@@ -44,11 +44,12 @@ void compute_G_ejec_fixed_norm_u(
         for (unsigned int i_theta = 0; i_theta < theta_precision; i_theta++) {
           double E_theta =
               (E_min_I + 2 * v_perp * w_perp * sin2_theta[i_theta]);
+          double velocity_theta = std::sqrt(2 * E_theta);
+
           // ionization differential cross section
           double dsigma = normalisation.T_0 *
-                          dsde_beb(E_u * normalisation.T_0,
+                          dsde_beb(normalisation.T_0 * E_u,
                                    normalisation.T_0 * (E_u - E_theta) - E_I);
-          double velocity_theta = std::sqrt(2 * E_theta);
           integrand[i_theta] = dsigma / velocity_theta;
         }
         G_ejec_fixed_norm_u[i_deltavpll][i_vperp][i_wperp] =
@@ -64,12 +65,11 @@ struct Precomputable_ejec {
   std::array<std::array<std::array<double, norm_u_precision>, N_pt_vperp>,
              N_pt_vpll>
       G_N;
-  LambdaGrid<N_pt_vpll, N_pt_vperp, norm_u_precision> lambda_ej_grid;
 
   void operator()(Neutrals_Infos neutrals,
                   std::array<double, N_pt_vpll> const &v_pll_arr,
                   std::array<double, N_pt_vperp> const &v_perp_arr,
-                  Normalisation_infos norm) {
+                  Normalisation_infos normalisation) {
 
     // allocate memory
     std::unique_ptr<Precomputed_GyroAvg<N_pt_vpll, N_pt_vperp>> G_ejec =
@@ -79,16 +79,15 @@ struct Precomputable_ejec {
         linspace<norm_u_precision>(0, v_pll_arr[N_pt_vpll - 1]);
 
     // compute G_N_ejec(v_pll, v_perp, norm_u)
-    for (unsigned int i_vpll = 0; i_vpll < N_pt_vpll; i_vpll++) {
-      for (unsigned int i_vperp = 0; i_vperp < N_pt_vperp; i_vperp++) {
-        for (unsigned int i_norm_u = 0; i_norm_u < norm_u_precision;
-             i_norm_u++) {
-          double norm_u = norm_u_arr[i_norm_u];
-          compute_G_ejec_fixed_norm_u(*G_ejec, norm_u, v_pll_arr, v_perp_arr,
-                                      norm);
+    for (unsigned int i_norm_u = 0; i_norm_u < norm_u_precision; i_norm_u++) {
+      double norm_u = norm_u_arr[i_norm_u];
+      compute_G_ejec_fixed_norm_u(*G_ejec, norm_u, v_pll_arr, v_perp_arr,
+                                  normalisation);
+      for (unsigned int i_vpll = 0; i_vpll < N_pt_vpll; i_vpll++) {
+        for (unsigned int i_vperp = 0; i_vperp < N_pt_vperp; i_vperp++) {
           G_N[i_vpll][i_vperp][i_norm_u] =
               average_G_over_fN(*G_ejec, i_vpll, i_vperp, v_pll_arr, v_perp_arr,
-                                neutrals, norm.sqrt_mi_me);
+                                neutrals, normalisation.sqrt_mi_me);
         }
       }
     }
@@ -97,8 +96,6 @@ struct Precomputable_ejec {
   void serialize(std::string filename) {
     std::ofstream out(filename + ".bin", std::ios::binary);
     out.write(reinterpret_cast<const char *>(G_N.data()), sizeof(G_N));
-    out.write(reinterpret_cast<const char *>(lambda_ej_grid.data()),
-              sizeof(lambda_ej_grid));
     out.close();
   }
 
@@ -109,8 +106,6 @@ struct Precomputable_ejec {
     }
 
     in.read(reinterpret_cast<char *>(G_N.data()), sizeof(G_N));
-    in.read(reinterpret_cast<char *>(lambda_ej_grid.data()),
-            sizeof(lambda_ej_grid));
     if (!in) {
       throw std::runtime_error("Failed to read array data");
     }
