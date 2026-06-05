@@ -71,11 +71,11 @@ create_lambda_sd_grid(std::array<double, N_pt_vpll> const &v_pll_arr,
 
       // best lambda values, according to v_pll and v_perp
       double min_Esc = 0.5 * (v_pll * v_pll + v_perp * v_perp) * T0;
-      double lambda_min = 0.;
-      double lambda_max = 1.;
+      double lambda_min = 1.;
+      double lambda_max = std::sqrt(2.);
       if (min_Esc > 0) {
         lambda_min = std::sqrt(std::max((min_Esc + E_I) / min_Esc, 0.));
-        lambda_max = std::sqrt(std::max((2 * min_Esc + E_I) / min_Esc, 0.));
+        lambda_max = std::sqrt(2 * std::max((min_Esc + E_I) / min_Esc, 0.));
       }
       // should this be a linspace?
       std::array<double, lambda_sd_precision> lambda_arr =
