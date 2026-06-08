@@ -34,11 +34,10 @@ void compute_G_sink(Precomputed_GyroAvg<N_pt_vpll, N_pt_vperp> &G_I,
                                 (v_perp - w_perp) * (v_perp - w_perp));
 
         // compute the integral in theta
-        std::array<double, precision> integrand;
+        std::array<double, precision> integrand{};
         for (unsigned int i_theta = 0; i_theta < precision; i_theta++) {
           // energy at a given angle
-          double E_theta =
-              (E_min_I + 2 * v_perp * w_perp * sin2_theta[i_theta]);
+          double E_theta = E_min_I + 2 * v_perp * w_perp * sin2_theta[i_theta];
           // inization cross section
           double sigma = sigma_I_beb(normalisation.T_0 * E_theta);
           double velocity = std::sqrt(2 * E_theta);

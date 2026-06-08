@@ -39,6 +39,24 @@ operator+(GyroDistrFct<N_pt_vpll, N_pt_vperp> const &f,
   return result;
 }
 
+template <std::size_t N_pt_vpll, std::size_t N_pt_vperp>
+GyroDistrFct<N_pt_vpll, N_pt_vperp>
+operator*(GyroDistrFct<N_pt_vpll, N_pt_vperp> const &f, double x) {
+  GyroDistrFct<N_pt_vpll, N_pt_vperp> result;
+  for (unsigned int i = 0; i < N_pt_vpll; i++) {
+    for (unsigned int j = 0; j < N_pt_vperp; j++) {
+      result[i][j] = x * f[i][j];
+    }
+  }
+  return result;
+}
+
+template <std::size_t N_pt_vpll, std::size_t N_pt_vperp>
+GyroDistrFct<N_pt_vpll, N_pt_vperp>
+operator*(double x, GyroDistrFct<N_pt_vpll, N_pt_vperp> const &f) {
+  return f * x;
+}
+
 // Everything related to maxwellians
 inline double normalised_drifting_maxwellian_gyro(double v_pll, double v_perp,
                                                   double normalised_temperature,

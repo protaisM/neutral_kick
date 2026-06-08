@@ -16,9 +16,9 @@
 
 int main() {
 
-  constexpr std::size_t N_pt_v_pll = 64 / 2;
-  constexpr std::size_t N_pt_v_perp = 32 / 2;
-  constexpr double v_max = 4;
+  constexpr std::size_t N_pt_v_pll = 128;
+  constexpr std::size_t N_pt_v_perp = 64;
+  constexpr double v_max = 6;
 
   Normalisation_infos norm_infos;
   norm_infos.B_0 = 3;
@@ -46,6 +46,7 @@ int main() {
   // ions
   GyroDistrFct<N_pt_v_pll, N_pt_v_perp> f_i =
       fill_drifting_maxwellian<N_pt_v_pll, N_pt_v_perp>(v_pll, v_perp, 1., v_0);
+  // fill_vth<N_pt_v_pll, N_pt_v_perp>(1., v_pll, v_perp);
   serialize(f_i, "CX/f_i");
 
   // neutrals
@@ -83,20 +84,27 @@ int main() {
 
   // CX for ions
   double begin_time = clock();
-  GyroDistrFct<N_pt_v_pll, N_pt_v_perp> S_CX;
-  compute_CX_ion(S_CX, f_i, neutrals, v_pll, v_perp, *G_CX);
+  GyroDistrFct<N_pt_v_pll, N_pt_v_perp> S_CX_pos;
+  GyroDistrFct<N_pt_v_pll, N_pt_v_perp> S_CX_neg;
+  compute_CX_ion(S_CX_pos, S_CX_neg, f_i, neutrals, v_pll, v_perp, *G_CX);
   std::cout << "Computation of (df_i/dt)_cx: "
             << float(clock() - begin_time) / CLOCKS_PER_SEC << " seconds"
             << std::endl;
-  serialize(S_CX, "CX/S_CX");
 
   // *******************************************************
   // ******************* Verifications *********************
   // *******************************************************
 
   std::cout << std::endl << "### Verification ###" << std::endl;
+  std::cout << "Error in the density: "
+            << 200 * density(S_CX_pos - S_CX_neg, v_pll, v_perp) /
+                   density(S_CX_pos + S_CX_neg, v_pll, v_perp)
+            << "%" << std::endl;
 
-  std::cout << "Density for CX: " << density(S_CX, v_pll, v_perp) << std::endl;
+  serialize(S_CX_pos, "CX/S_CX_pos");
+  serialize(density(S_CX_pos, v_pll, v_perp) /
+                density(S_CX_neg, v_pll, v_perp) * S_CX_neg,
+            "CX/S_CX_neg");
 
   return 0;
 }

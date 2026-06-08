@@ -53,12 +53,12 @@ double average_G_over_fN(Precomputed_GyroAvg<N_pt_vpll, N_pt_vperp> const &G,
   for (unsigned int i_deltavpll = 0; i_deltavpll < N_pt_vpll; i_deltavpll++) {
     std::array<double, N_pt_vperp> inner_integrand{};
     double delta_vpll = v_pll_arr[i_deltavpll];
-    double shifted_v_pll = v_pll - delta_vpll;
+    double w_pll = v_pll - delta_vpll;
 
     for (unsigned int i_wperp = 0; i_wperp < N_pt_vperp; i_wperp++) {
       double w_perp = v_perp_arr[i_wperp];
       double f_N_vshifted = normalised_drifting_maxwellian_gyro(
-          sqrt_mi_me * shifted_v_pll, sqrt_mi_me * w_perp, neutrals.temperature,
+          sqrt_mi_me * w_pll, sqrt_mi_me * w_perp, neutrals.temperature,
           neutrals.v_fluid_pll);
       inner_integrand[i_wperp] =
           w_perp * f_N_vshifted * G[i_deltavpll][i_v_perp][i_wperp];

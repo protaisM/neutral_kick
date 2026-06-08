@@ -86,12 +86,14 @@ int main() {
 
   // CX for ions
   begin_time = clock();
-  GyroDistrFct<N_pt_v_pll, N_pt_v_perp> S_CX;
-  compute_CX_ion(S_CX, f_i, neutrals, v_pll, v_perp, *G_CX);
+  GyroDistrFct<N_pt_v_pll, N_pt_v_perp> S_CX_pos;
+  GyroDistrFct<N_pt_v_pll, N_pt_v_perp> S_CX_neg;
+  compute_CX_ion(S_CX_pos, S_CX_neg, f_i, neutrals, v_pll, v_perp, *G_CX);
   std::cout << "Computation of (df_i/dt)_cx: "
             << float(clock() - begin_time) / CLOCKS_PER_SEC << " seconds"
             << std::endl;
-  serialize(S_CX, "S_CX");
+  serialize(S_CX_pos, "S_CX_pos");
+  serialize(S_CX_neg, "S_CX_neg");
 
   // *******************************************************
   // ******************* Verifications *********************
@@ -99,7 +101,10 @@ int main() {
 
   std::cout << std::endl << "### Verification ###" << std::endl;
 
-  std::cout << "Density for CX: " << density(S_CX, v_pll, v_perp) << std::endl;
+  std::cout << "Density for CX: "
+            << density(S_CX_pos, v_pll, v_perp) -
+                   density(S_CX_neg, v_pll, v_perp)
+            << std::endl;
 
   return 0;
 }
