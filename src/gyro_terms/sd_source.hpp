@@ -26,6 +26,7 @@ void compute_G_source_fixed_lambda(
   double normalisation_factor = normalisation.n_0 *
                                 normalisation.elec_thermal_velocity_T0() /
                                 normalisation.ion_cyclotron_freq();
+  double lsd_2 = lambda_sd * lambda_sd;
 
   // compute G_source(delta_v_pll, v_verp, w_perp, lambda_sd)
   for (unsigned int i_deltavpll = 0; i_deltavpll < N_pt_vpll; i_deltavpll++) {
@@ -43,9 +44,8 @@ void compute_G_source_fixed_lambda(
               (E_min_I + 2 * v_perp * w_perp * sin2_theta[i_theta]);
           // inization differential cross section
           double dsigma =
-              normalisation.T_0 *
-              dsde_beb(normalisation.T_0 * lambda_sd * lambda_sd * E_theta,
-                       normalisation.T_0 * E_theta);
+              normalisation.T_0 * dsde_beb(normalisation.T_0 * lsd_2 * E_theta,
+                                           normalisation.T_0 * E_theta);
           double velocity_theta = std::sqrt(2 * E_theta);
           double velocity_3 = velocity_theta * velocity_theta * velocity_theta;
           integrand[i_theta] = dsigma * velocity_3;
@@ -62,7 +62,7 @@ template <std::size_t N_pt_vpll, std::size_t N_pt_vperp,
 LambdaGrid<N_pt_vpll, N_pt_vperp, lambda_sd_precision>
 create_lambda_sd_grid(std::array<double, N_pt_vpll> const &v_pll_arr,
                       std::array<double, N_pt_vperp> const &v_perp_arr,
-                      double T0) {
+                      Normalisation_infos const norm) {
   LambdaGrid<N_pt_vpll, N_pt_vperp, lambda_sd_precision> lambda_sd_grid{};
   for (unsigned int i_vpll = 0; i_vpll < N_pt_vpll; i_vpll++) {
     for (unsigned int i_vperp = 0; i_vperp < N_pt_vperp; i_vperp++) {
@@ -70,14 +70,20 @@ create_lambda_sd_grid(std::array<double, N_pt_vpll> const &v_pll_arr,
       double v_perp = v_perp_arr[i_vperp];
 
       // best lambda values, according to v_pll and v_perp
-      double min_Esc = 0.5 * (v_pll * v_pll + v_perp * v_perp) * T0;
+      double E_v = 0.5 * (v_pll * v_pll + v_perp * v_perp) * norm.T_0;
       double lambda_min = 1.;
-      double lambda_max = std::sqrt(2.);
-      if (min_Esc > 0) {
-        lambda_min = std::sqrt(std::max((min_Esc + E_I) / min_Esc, 0.));
-        lambda_max = std::sqrt(2 * std::max((min_Esc + E_I) / min_Esc, 0.));
-      }
-      // should this be a linspace?
+      // lambda_min = std::sqrt((E_v + E_I) / E_v);
+
+      // security to not miss the effect of neutrals at low velocity
+      double security = 1 + 1. / norm.sqrt_mi_me;
+      double lambda_max = security * std::sqrt((2 * E_v + E_I) / E_v);
+
+      // cutoff for optimization
+      lambda_max = std::min({lambda_max, v_perp_arr[N_pt_vperp - 1] / v_perp,
+                             std::abs(v_pll_arr[N_pt_vpll - 1] / v_pll)});
+      lambda_min = std::min(lambda_min, lambda_max);
+
+      // should this be a linspace? -> no
       std::array<double, lambda_sd_precision> lambda_arr =
           linspace<lambda_sd_precision>(lambda_min, lambda_max);
       lambda_sd_grid[i_vpll][i_vperp] = lambda_arr;
@@ -102,7 +108,7 @@ struct Precomputable_source {
     // first, the grid in lambda_sd
     lambda_sd_grid =
         create_lambda_sd_grid<N_pt_vpll, N_pt_vperp, lambda_precision>(
-            v_pll_arr, v_perp_arr, norm.T_0);
+            v_pll_arr, v_perp_arr, norm);
 
     // allocate memory
     std::unique_ptr<Precomputed_GyroAvg<N_pt_vpll, N_pt_vperp>> G_source =
@@ -158,6 +164,8 @@ void compute_source_elec(
     std::array<double, N_pt_vpll> const &v_pll_arr,
     std::array<double, N_pt_vperp> const &v_perp_arr, double neutral_density) {
 
+  std::array<double, lambda_precision> lambda_arr{};
+
   // at every point in (vpll, vperp)
   for (unsigned int i_vpll = 0; i_vpll < N_pt_vpll; i_vpll++) {
     for (unsigned int i_vperp = 0; i_vperp < N_pt_vperp; i_vperp++) {
@@ -165,8 +173,7 @@ void compute_source_elec(
       double v_perp = v_perp_arr[i_vperp];
 
       // get the grid in lambda
-      std::array<double, lambda_precision> lambda_arr =
-          precomputed_values.lambda_sd_grid[i_vpll][i_vperp];
+      lambda_arr = precomputed_values.lambda_sd_grid[i_vpll][i_vperp];
 
       // compute the integral in lambda_sd
       std::array<double, lambda_precision> integrand_lambda{};

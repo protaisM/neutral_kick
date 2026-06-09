@@ -11,7 +11,7 @@
 #include "numpy_like.hpp"
 
 template <std::size_t N_pt_vpll, std::size_t N_pt_vperp,
-          std::size_t theta_precision = 8>
+          std::size_t theta_precision = 32>
 void compute_G_ejec_fixed_norm_u(
     Precomputed_GyroAvg<N_pt_vpll, N_pt_vperp> &G_ejec_fixed_norm_u,
     double norm_u, std::array<double, N_pt_vpll> const &v_pll_arr,

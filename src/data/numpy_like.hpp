@@ -8,7 +8,7 @@
 template <std::size_t Number_Points>
 std::array<double, Number_Points> linspace(double v_min, double v_max) {
   static_assert(Number_Points > 1, "A dimension cannot have only one point");
-  if (v_min >= v_max) {
+  if (v_min > v_max) {
     throw std::runtime_error(
         "Wrong bounds for the linspace: " + std::to_string(v_min) + " , " +
         std::to_string(v_max));

@@ -48,5 +48,25 @@ int main() {
   }
   serialize(flatten(dsde_at_Eej), "dsde");
 
+  constexpr std::size_t N_lsd = 50;
+  std::array<std::array<double, N_lsd>, N_E> dsde_in_lsd{};
+  std::array<std::array<double, N_lsd>, N_E> lsd_arr{};
+
+  for (unsigned int i = 0; i < N_E; i++) {
+    double Esc = E0_arr[i];
+    double lambda_min = 1.;
+    lambda_min = std::sqrt(std::max((Esc + E_I) / Esc, 0.));
+    double lambda_max = std::sqrt(std::max((2 * Esc + E_I) / Esc, 0.));
+    lsd_arr[i] = linspace<N_lsd>(lambda_min, lambda_max);
+
+    for (unsigned int j = 0; j < N_lsd; j++) {
+      double lsd = lsd_arr[i][j];
+      dsde_in_lsd[i][j] = lsd * lsd * lsd * std::pow(2 * Esc, 3. / 2.) *
+                          dsde_beb(lsd * lsd * Esc, Esc);
+    }
+  }
+  serialize(flatten(dsde_in_lsd), "dsde_lsd");
+  serialize(flatten(lsd_arr), "lsd_arr");
+
   return 0;
 }
