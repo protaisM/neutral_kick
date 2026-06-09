@@ -54,13 +54,17 @@ plt_tools.plot_heatmaps(f_e, f_N, -S_sink_e+S_source_e+S_ejec_e, v_pll, v_perp,
 # plt.savefig("df_de_sink.png")
 # plt_tools.plot_graphs(f_e, f_N, S_I_i, v_pll, 'e',
 #                       r'$(\partial f_i/\partial t)_{I}(v_\parallel, v_\perp=0)$')
-plt_tools.plot_graphs(f_e, f_N, S_sink_e, v_pll, 'e',
+plt_tools.plot_graphs(f_e[:, 0], f_N[:, 0], S_sink_e[:, 0], v_pll, 'e',
                       r'$(\partial f_e/\partial t)_{\mathrm{sink}}(v_\parallel, v_\perp=0)$')
-plt_tools.plot_graphs(f_e, f_N, S_source_e, v_pll, 'e',
+plt_tools.plot_graphs(f_e[16, :], f_N[16, :], S_sink_e[16, :], v_perp, 'e',
+                      r'$(\partial f_e/\partial t)_{\mathrm{sink}}(v_\parallel=0, v_\perp)$')
+plt_tools.plot_graphs(f_e[:, 0], f_N[:, 0], S_source_e[:, 0], v_pll, 'e',
                       r'$(\partial f_e/\partial t)_{\mathrm{source}}(v_\parallel, v_\perp=0)$')
-plt_tools.plot_graphs(f_e, f_N, S_ejec_e, v_pll, 'e',
+plt_tools.plot_graphs(f_e[16, :], f_N[16, :], S_source_e[16, :], v_perp, 'e',
+                      r'$(\partial f_e/\partial t)_{\mathrm{source}}(v_\parallel=0, v_\perp)$')
+plt_tools.plot_graphs(f_e[:, 0], f_N[:, 0], S_ejec_e[:, 0], v_pll, 'e',
                       r'$(\partial f_e/\partial t)_{\mathrm{ejec}}(v_\parallel, v_\perp=0)$')
-plt_tools.plot_graphs(f_e, f_N, -S_sink_e+S_source_e+S_ejec_e, v_pll, 'e',
+plt_tools.plot_graphs(f_e[:, 0], f_N[:, 0], -S_sink_e[:, 0]+S_source_e[:, 0]+S_ejec_e[:, 0], v_pll, 'e',
                       r'$(\partial f_e/\partial t)_{\mathrm{I}}(v_\parallel, v_\perp=0)$')
 # plt.savefig("df_de_sink_slice.png")
 

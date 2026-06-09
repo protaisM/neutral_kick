@@ -108,7 +108,7 @@ def plot_only_heatmaps(f, f_N, Source_term, v_pll, v_perp,
     return ax
 
 
-def plot_graphs(f, f_N, Source_term, v_pll, species_in, title):
+def plot_graphs(f, f_N, Source_term, v_arr, species_in, title):
 
     fig2 = plt.figure(figsize=(6.5, 3.0), layout='constrained')
     gs2 = fig2.add_gridspec(2, 2, width_ratios=[1, 2])
@@ -117,15 +117,15 @@ def plot_graphs(f, f_N, Source_term, v_pll, species_in, title):
     ax2 = fig2.add_subplot(gs2[1, 0])
     ax3 = fig2.add_subplot(gs2[:, 1])
 
-    ax1.plot(v_pll, f[:, 0])
+    ax1.plot(v_arr, f)
     ax1.set_title(rf'$f_{species_in}(v_\parallel, v_\perp=0)$', fontsize=16)
     ax1.axvline(x=0, color='red', lw=1)
 
-    ax2.plot(v_pll, f_N[:, 0])
+    ax2.plot(v_arr, f_N)
     ax2.set_title(r'$f_N(v_\parallel, v_\perp=0)$', fontsize=16)
     ax2.axvline(x=0, color='red', lw=1)
 
-    ax3.plot(v_pll, Source_term[:, 0])
+    ax3.plot(v_arr, Source_term)
     ax3.set_title(title, fontsize=16)
     plt.grid(visible=True, which='both', linewidth=0.5)
 

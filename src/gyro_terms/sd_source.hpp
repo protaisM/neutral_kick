@@ -164,8 +164,6 @@ void compute_source_elec(
     std::array<double, N_pt_vpll> const &v_pll_arr,
     std::array<double, N_pt_vperp> const &v_perp_arr, double neutral_density) {
 
-  std::array<double, lambda_precision> lambda_arr{};
-
   // at every point in (vpll, vperp)
   for (unsigned int i_vpll = 0; i_vpll < N_pt_vpll; i_vpll++) {
     for (unsigned int i_vperp = 0; i_vperp < N_pt_vperp; i_vperp++) {
@@ -173,7 +171,8 @@ void compute_source_elec(
       double v_perp = v_perp_arr[i_vperp];
 
       // get the grid in lambda
-      lambda_arr = precomputed_values.lambda_sd_grid[i_vpll][i_vperp];
+      std::array<double, lambda_precision> const &lambda_arr =
+          precomputed_values.lambda_sd_grid[i_vpll][i_vperp];
 
       // compute the integral in lambda_sd
       std::array<double, lambda_precision> integrand_lambda{};
