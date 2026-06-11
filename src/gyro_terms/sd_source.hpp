@@ -10,51 +10,36 @@
 #include "normalisation.hpp"
 #include "numpy_like.hpp"
 
-template <std::size_t N_pt_vpll, std::size_t N_pt_vperp,
-          std::size_t precision = 8>
-void compute_G_source_fixed_lambda(
-    Precomputed_GyroAvg<N_pt_vpll, N_pt_vperp> &G_source_fixed_lambda,
-    double lambda_sd, std::array<double, N_pt_vpll> const &v_pll_arr,
-    std::array<double, N_pt_vperp> const &v_perp_arr,
-    Normalisation_infos const normalisation) {
-
-  // precomputing sin^2(theta)
-  std::array<double, precision> theta_arr = linspace<precision>(0, M_PI / 2);
-  std::array<double, precision> sin2_theta = precompute_sin2_theta(theta_arr);
-  std::array<double, precision> integrand{};
+template <std::size_t theta_precision>
+inline double compute_G_source(double delta_v_pll, double v_perp, double w_perp,
+                               double lambda_sd,
+                               Normalisation_infos const &normalisation) {
 
   double normalisation_factor = normalisation.n_0 *
                                 normalisation.elec_thermal_velocity_T0() /
                                 normalisation.ion_cyclotron_freq();
+
+  static const std::array<double, theta_precision> theta_arr =
+      linspace<theta_precision>(0, M_PI / 2);
+  static const std::array<double, theta_precision> sin2_theta =
+      compute_sin2_theta(theta_arr);
+  std::array<double, theta_precision> integrand{};
+
+  double E_min_I =
+      0.5 * (delta_v_pll * delta_v_pll + (v_perp - w_perp) * (v_perp - w_perp));
   double lsd_2 = lambda_sd * lambda_sd;
 
-  // compute G_source(delta_v_pll, v_verp, w_perp, lambda_sd)
-  for (unsigned int i_deltavpll = 0; i_deltavpll < N_pt_vpll; i_deltavpll++) {
-    for (unsigned int i_vperp = 0; i_vperp < N_pt_vperp; i_vperp++) {
-      for (unsigned int i_wperp = 0; i_wperp < N_pt_vperp; i_wperp++) {
-        double delta_vpll = v_pll_arr[i_deltavpll];
-        double v_perp = v_perp_arr[i_vperp];
-        double w_perp = v_perp_arr[i_wperp];
-        double E_min_I = 0.5 * (delta_vpll * delta_vpll +
-                                (v_perp - w_perp) * (v_perp - w_perp));
-
-        // compute the integral in theta
-        for (unsigned int i_theta = 0; i_theta < precision; i_theta++) {
-          double E_theta =
-              (E_min_I + 2 * v_perp * w_perp * sin2_theta[i_theta]);
-          // inization differential cross section
-          double dsigma =
-              normalisation.T_0 * dsde_beb(normalisation.T_0 * lsd_2 * E_theta,
-                                           normalisation.T_0 * E_theta);
-          double velocity_theta = std::sqrt(2 * E_theta);
-          double velocity_3 = velocity_theta * velocity_theta * velocity_theta;
-          integrand[i_theta] = dsigma * velocity_3;
-        }
-        G_source_fixed_lambda[i_deltavpll][i_vperp][i_wperp] =
-            normalisation_factor * 4 * integrate(integrand, theta_arr);
-      }
-    }
+  for (unsigned int i_theta = 0; i_theta < theta_precision; i_theta++) {
+    double E_theta = (E_min_I + 2 * v_perp * w_perp * sin2_theta[i_theta]);
+    // inization differential cross section
+    double dsigma =
+        normalisation.T_0 * dsde_beb(normalisation.T_0 * lsd_2 * E_theta,
+                                     normalisation.T_0 * E_theta);
+    double velocity_theta = std::sqrt(2 * E_theta);
+    double velocity_3 = velocity_theta * velocity_theta * velocity_theta;
+    integrand[i_theta] = dsigma * velocity_3;
   }
+  return 4 * normalisation_factor * integrate(integrand, theta_arr);
 }
 
 template <std::size_t N_pt_vpll, std::size_t N_pt_vperp,
@@ -97,34 +82,62 @@ template <std::size_t N_pt_vpll, std::size_t N_pt_vperp,
 struct Precomputable_source {
   std::array<std::array<std::array<double, lambda_precision>, N_pt_vperp>,
              N_pt_vpll>
-      G_N;
-  LambdaGrid<N_pt_vpll, N_pt_vperp, lambda_precision> lambda_sd_grid;
+      m_G_N;
+  LambdaGrid<N_pt_vpll, N_pt_vperp, lambda_precision> m_lambda_sd_grid;
 
-  void operator()(Neutrals_Infos neutrals,
+  void operator()(Neutrals_Infos const &neutrals,
                   std::array<double, N_pt_vpll> const &v_pll_arr,
                   std::array<double, N_pt_vperp> const &v_perp_arr,
-                  Normalisation_infos const norm) {
+                  Normalisation_infos const &normalisation) {
+
+    double factor_mass_ratio = std::pow(normalisation.sqrt_mi_me, 3);
 
     // first, the grid in lambda_sd
-    lambda_sd_grid =
+    m_lambda_sd_grid =
         create_lambda_sd_grid<N_pt_vpll, N_pt_vperp, lambda_precision>(
-            v_pll_arr, v_perp_arr, norm);
-
-    // allocate memory
-    std::unique_ptr<Precomputed_GyroAvg<N_pt_vpll, N_pt_vperp>> G_source =
-        std::make_unique<Precomputed_GyroAvg<N_pt_vpll, N_pt_vperp>>();
+            v_pll_arr, v_perp_arr, normalisation);
 
     // compute G_N(v_pll, v_perp, lambda_sd)
-    for (unsigned int i_vpll = 0; i_vpll < N_pt_vpll; i_vpll++) {
-      for (unsigned int i_vperp = 0; i_vperp < N_pt_vperp; i_vperp++) {
-        for (unsigned int i_lambda = 0; i_lambda < lambda_precision;
+    for (std::size_t i_vpll = 0; i_vpll < N_pt_vpll; i_vpll++) {
+      double v_pll = v_pll_arr[i_vpll];
+
+      for (std::size_t i_vperp = 0; i_vperp < N_pt_vperp; i_vperp++) {
+        double v_perp = v_perp_arr[i_vperp];
+
+        for (std::size_t i_lambda = 0; i_lambda < lambda_precision;
              i_lambda++) {
-          double lambda_sd = lambda_sd_grid[i_vpll][i_vperp][i_lambda];
-          compute_G_source_fixed_lambda(*G_source, lambda_sd, v_pll_arr,
-                                        v_perp_arr, norm);
-          G_N[i_vpll][i_vperp][i_lambda] =
-              average_G_over_fN(*G_source, i_vpll, i_vperp, v_pll_arr,
-                                v_perp_arr, neutrals, norm.sqrt_mi_me);
+          double lambda_sd = m_lambda_sd_grid[i_vpll][i_vperp][i_lambda];
+
+          // computations of G_N
+          // double integration in delta_v_pll and w_perp
+          std::array<double, N_pt_vpll> integrand_deltavpll{};
+          for (std::size_t i_deltavpll = 0; i_deltavpll < N_pt_vpll;
+               i_deltavpll++) {
+            double delta_vpll = v_pll_arr[i_deltavpll];
+            double w_pll = v_pll - delta_vpll;
+
+            std::array<double, N_pt_vperp> integrand_wperp{};
+            for (std::size_t i_wperp = 0; i_wperp < N_pt_vperp; i_wperp++) {
+              double w_perp = v_perp_arr[i_wperp];
+
+              double G_source = compute_G_source<8>(delta_vpll, v_perp, w_perp,
+                                                    lambda_sd, normalisation);
+
+              double f_N_w = normalised_drifting_maxwellian_gyro(
+                  normalisation.sqrt_mi_me * w_pll,
+                  normalisation.sqrt_mi_me * w_perp, neutrals.temperature,
+                  neutrals.v_fluid_pll);
+
+              integrand_wperp[i_wperp] = w_perp * f_N_w * G_source;
+            }
+            // integrate once
+            integrand_deltavpll[i_deltavpll] =
+                integrate(integrand_wperp, v_perp_arr);
+          }
+
+          // integrate twice
+          double average_fN = integrate(integrand_deltavpll, v_pll_arr);
+          m_G_N[i_vpll][i_vperp][i_lambda] = factor_mass_ratio * average_fN;
         }
       }
     }
@@ -132,9 +145,9 @@ struct Precomputable_source {
 
   void serialize(std::string filename) {
     std::ofstream out(filename + ".bin", std::ios::binary);
-    out.write(reinterpret_cast<const char *>(G_N.data()), sizeof(G_N));
-    out.write(reinterpret_cast<const char *>(lambda_sd_grid.data()),
-              sizeof(lambda_sd_grid));
+    out.write(reinterpret_cast<const char *>(m_G_N.data()), sizeof(m_G_N));
+    out.write(reinterpret_cast<const char *>(m_lambda_sd_grid.data()),
+              sizeof(m_lambda_sd_grid));
     out.close();
   }
 
@@ -144,9 +157,9 @@ struct Precomputable_source {
       throw std::runtime_error("Failed to open file for reading");
     }
 
-    in.read(reinterpret_cast<char *>(G_N.data()), sizeof(G_N));
-    in.read(reinterpret_cast<char *>(lambda_sd_grid.data()),
-            sizeof(lambda_sd_grid));
+    in.read(reinterpret_cast<char *>(m_G_N.data()), sizeof(m_G_N));
+    in.read(reinterpret_cast<char *>(m_lambda_sd_grid.data()),
+            sizeof(m_lambda_sd_grid));
     if (!in) {
       throw std::runtime_error("Failed to read array data");
     }
@@ -172,7 +185,7 @@ void compute_source_elec(
 
       // get the grid in lambda
       std::array<double, lambda_precision> const &lambda_arr =
-          precomputed_values.lambda_sd_grid[i_vpll][i_vperp];
+          precomputed_values.m_lambda_sd_grid[i_vpll][i_vperp];
 
       // compute the integral in lambda_sd
       std::array<double, lambda_precision> integrand_lambda{};
@@ -182,7 +195,7 @@ void compute_source_elec(
         double shifted_vperp = v_perp * lambda_sd;
         double f_e_shiftedv = interp2D_uniform(f_e, v_pll_arr, v_perp_arr,
                                                shifted_vpll, shifted_vperp);
-        double G_N = precomputed_values.G_N[i_vpll][i_vperp][i_lambda];
+        double G_N = precomputed_values.m_G_N[i_vpll][i_vperp][i_lambda];
         integrand_lambda[i_lambda] =
             lambda_sd * lambda_sd * lambda_sd * f_e_shiftedv * G_N;
       }

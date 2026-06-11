@@ -162,14 +162,14 @@ S_source_e = np.fromfile(f"{location}/S_source_e.bin",
 S_ejec_e = np.fromfile(f"{location}/S_ejec_e.bin",
                        dtype=np.float64).reshape((nvpll, nvperp))
 
-N_lambda = 32
+N_lambda = 128
 GN_source, lambda_sd_grid = load_precomputable_source(f"{location}/G_N_source.bin",
                                                       nvpll,
                                                       nvperp,
                                                       N_lambda)
 
 animate_slices_pll(GN_source, lambda_sd_grid, 0)
-animate_slices_perp(GN_source, lambda_sd_grid, 10)
+animate_slices_perp(GN_source, lambda_sd_grid, 16)
 plt.figure()
 plt.plot(lambda_sd_grid[10, 0, :], GN_source[10, 0, :])
 plt.title(rf"$v={v_pll[10]},{v_perp[0]})$")

@@ -10,7 +10,7 @@
 
 template <std::size_t precision>
 std::array<double, precision>
-precompute_sin2_theta(std::array<double, precision> theta_arr) {
+compute_sin2_theta(std::array<double, precision> theta_arr) {
   std::array<double, precision> sin2_theta;
   for (std::size_t t = 0; t < precision; t++) {
     double s = std::sin(theta_arr[t]);

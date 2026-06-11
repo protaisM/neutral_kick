@@ -82,9 +82,9 @@ int main() {
 
   // sd_source for electrons
   begin_time = clock();
-  std::unique_ptr<Precomputable_source<N_pt_v_pll, N_pt_v_perp, 20>>
-      precomputed_source =
-          std::make_unique<Precomputable_source<N_pt_v_pll, N_pt_v_perp, 20>>();
+  std::unique_ptr<Precomputable_source<N_pt_v_pll, N_pt_v_perp, 128>>
+      precomputed_source = std::make_unique<
+          Precomputable_source<N_pt_v_pll, N_pt_v_perp, 128>>();
   precomputed_source->operator()(neutrals, v_pll, v_perp, norm_infos);
   precomputed_source->serialize("IZ/G_N_source");
   std::cout << "Precomputation of G_N_source: "
@@ -93,9 +93,9 @@ int main() {
 
   // ejec for electrons
   begin_time = clock();
-  std::unique_ptr<Precomputable_ejec<N_pt_v_pll, N_pt_v_perp, 32>>
+  std::unique_ptr<Precomputable_ejec<N_pt_v_pll, N_pt_v_perp, 64>>
       precomputed_ejec =
-          std::make_unique<Precomputable_ejec<N_pt_v_pll, N_pt_v_perp, 32>>();
+          std::make_unique<Precomputable_ejec<N_pt_v_pll, N_pt_v_perp, 64>>();
   precomputed_ejec->operator()(neutrals, v_pll, v_perp, norm_infos);
   precomputed_ejec->serialize("IZ/G_N_ejec");
   std::cout << "Precomputation of G_N_ejec: "

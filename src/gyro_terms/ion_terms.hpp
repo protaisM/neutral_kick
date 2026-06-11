@@ -17,7 +17,7 @@ void compute_G_CX(Precomputed_GyroAvg<N_pt_vpll, N_pt_vperp> &G_cx,
                   Normalisation_infos normalisation) {
 
   std::array<double, precision> theta_arr = linspace<precision>(0, M_PI / 2);
-  std::array<double, precision> sin2_theta = precompute_sin2_theta(theta_arr);
+  std::array<double, precision> sin2_theta = compute_sin2_theta(theta_arr);
 
   double normalisation_factor = normalisation.n_0 *
                                 normalisation.ion_thermal_velocity_T0() /
