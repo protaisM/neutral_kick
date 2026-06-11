@@ -57,11 +57,14 @@ create_lambda_sd_grid(std::array<double, N_pt_vpll> const &v_pll_arr,
       // best lambda values, according to v_pll and v_perp
       double E_v = 0.5 * (v_pll * v_pll + v_perp * v_perp) * norm.T_0;
       double lambda_min = 1.;
+      double lambda_max = 1.;
       // lambda_min = std::sqrt((E_v + E_I) / E_v);
 
       // security to not miss the effect of neutrals at low velocity
       double security = 1 + 1. / norm.sqrt_mi_me;
-      double lambda_max = security * std::sqrt((2 * E_v + E_I) / E_v);
+      if (E_v > 0) {
+        lambda_max = security * std::sqrt((2 * E_v + E_I) / E_v);
+      }
 
       // cutoff for optimization
       lambda_max = std::min({lambda_max, v_perp_arr[N_pt_vperp - 1] / v_perp,
