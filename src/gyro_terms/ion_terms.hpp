@@ -103,9 +103,9 @@ void compute_CX_ion(GyroDistrFct<N_pt_vpll, N_pt_vperp> &out_pos,
       // integrate a second time,
       // and store the result
       out_pos[i_vpll][i_vperp] =
-          neutrals.norm_density * integrate(outer_integrand_pos, v_pll_arr);
+          neutrals.ratio_nN_ne * integrate(outer_integrand_pos, v_pll_arr);
       out_neg[i_vpll][i_vperp] =
-          neutrals.norm_density * integrate(outer_integrand_neg, v_pll_arr);
+          neutrals.ratio_nN_ne * integrate(outer_integrand_neg, v_pll_arr);
     }
   }
 }
@@ -186,7 +186,7 @@ void compute_I_ion(GyroDistrFct<N_pt_vpll, N_pt_vperp> &out,
       // integrate a second time,
       // and store the result
       out[i_vpll][i_vperp] =
-          neutrals.norm_density * f_N_v * integrate(outer_integrand, v_pll_arr);
+          neutrals.ratio_nN_ne * f_N_v * integrate(outer_integrand, v_pll_arr);
     }
   }
 }

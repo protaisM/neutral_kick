@@ -90,7 +90,9 @@ struct Precomputable_source {
                   std::array<double, N_pt_vperp> const &v_perp_arr,
                   Normalisation_infos const &normalisation) {
 
-    double factor_mass_ratio = std::pow(normalisation.sqrt_mi_me, 3);
+    double ratio_vTe_vTN = normalisation.sqrt_mi_me *
+                           std::sqrt(normalisation.T_0 / neutrals.temperature);
+    double ratio_vTN_vTe = 1. / ratio_vTe_vTN;
 
     // first, the grid in lambda_sd
     m_lambda_sd_grid =
@@ -113,20 +115,22 @@ struct Precomputable_source {
           std::array<double, N_pt_vpll> integrand_deltavpll{};
           for (std::size_t i_deltavpll = 0; i_deltavpll < N_pt_vpll;
                i_deltavpll++) {
-            double delta_vpll = v_pll_arr[i_deltavpll];
-            double w_pll = v_pll - delta_vpll;
+            double w_pll = v_pll_arr[i_deltavpll]; // normalised to vTN
+            double delta_vpll =
+                v_pll - ratio_vTN_vTe * w_pll; // normalised to vTe
 
             std::array<double, N_pt_vperp> integrand_wperp{};
             for (std::size_t i_wperp = 0; i_wperp < N_pt_vperp; i_wperp++) {
-              double w_perp = v_perp_arr[i_wperp];
+              double w_perp = v_perp_arr[i_wperp]; // normalised to vTN
 
-              double G_source = compute_G_source<8>(delta_vpll, v_perp, w_perp,
+              double G_source = compute_G_source<8>(delta_vpll, v_perp,
+                                                    ratio_vTN_vTe * w_perp,
                                                     lambda_sd, normalisation);
 
-              double f_N_w = normalised_drifting_maxwellian_gyro(
-                  normalisation.sqrt_mi_me * w_pll,
-                  normalisation.sqrt_mi_me * w_perp, neutrals.temperature,
-                  neutrals.v_fluid_pll);
+              double f_N_w =
+                  normalised_drifting_maxwellian_gyro(w_pll, w_perp,
+                                                      1., // = T_N / T_N
+                                                      neutrals.v_fluid_pll);
 
               integrand_wperp[i_wperp] = w_perp * f_N_w * G_source;
             }
@@ -137,7 +141,7 @@ struct Precomputable_source {
 
           // integrate twice
           double average_fN = integrate(integrand_deltavpll, v_pll_arr);
-          m_G_N[i_vpll][i_vperp][i_lambda] = factor_mass_ratio * average_fN;
+          m_G_N[i_vpll][i_vperp][i_lambda] = average_fN;
         }
       }
     }

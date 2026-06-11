@@ -37,7 +37,7 @@ void serialize(Precomputed_GyroAvg<N_pt_vpll, N_pt_vperp> const &stored_array,
 struct Neutrals_Infos {
   double v_fluid_pll;
   double temperature;
-  double norm_density;
+  double ratio_nN_ne;
 };
 
 template <std::size_t N_pt_vpll, std::size_t N_pt_vperp>

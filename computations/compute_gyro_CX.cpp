@@ -53,7 +53,7 @@ int main() {
   Neutrals_Infos neutrals;
   neutrals.temperature = TN / norm_infos.T_0;
   neutrals.v_fluid_pll = 0.0;
-  neutrals.norm_density = .1;
+  neutrals.ratio_nN_ne = .1;
 
   // store f_N
   GyroDistrFct<N_pt_v_pll, N_pt_v_perp> f_N{};

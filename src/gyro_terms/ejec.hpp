@@ -54,7 +54,9 @@ struct Precomputable_ejec {
                   std::array<double, N_pt_vperp> const &v_perp_arr,
                   Normalisation_infos normalisation) {
 
-    double factor_mass_ratio = std::pow(normalisation.sqrt_mi_me, 3);
+    double ratio_vTe_vTN = normalisation.sqrt_mi_me *
+                           std::sqrt(normalisation.T_0 / neutrals.temperature);
+    double ratio_vTN_vTe = 1. / ratio_vTe_vTN;
 
     std::array<double, norm_u_precision> norm_u_arr =
         linspace<norm_u_precision>(0, v_pll_arr[N_pt_vpll - 1]);
@@ -74,20 +76,22 @@ struct Precomputable_ejec {
           std::array<double, N_pt_vpll> integrand_deltavpll{};
           for (unsigned int i_deltavpll = 0; i_deltavpll < N_pt_vpll;
                i_deltavpll++) {
-            double delta_vpll = v_pll_arr[i_deltavpll];
-            double w_pll = v_pll - delta_vpll;
+            double w_pll = v_pll_arr[i_deltavpll]; // normalised to vTN
+            double delta_vpll =
+                v_pll - ratio_vTN_vTe * w_pll; // normalised to vTe
 
             std::array<double, N_pt_vperp> integrand_wperp{};
             for (unsigned int i_wperp = 0; i_wperp < N_pt_vperp; i_wperp++) {
-              double w_perp = v_perp_arr[i_wperp];
+              double w_perp = v_perp_arr[i_wperp]; // normalised to vTN
 
-              double G_ejec = compute_G_ejec<8>(delta_vpll, v_perp, w_perp,
-                                                norm_u, normalisation);
+              double G_ejec =
+                  compute_G_ejec<8>(delta_vpll, v_perp, ratio_vTN_vTe * w_perp,
+                                    norm_u, normalisation);
 
-              double f_N_w = normalised_drifting_maxwellian_gyro(
-                  normalisation.sqrt_mi_me * w_pll,
-                  normalisation.sqrt_mi_me * w_perp, neutrals.temperature,
-                  neutrals.v_fluid_pll);
+              double f_N_w =
+                  normalised_drifting_maxwellian_gyro(w_pll, w_perp,
+                                                      1., // = T_N / T_N
+                                                      neutrals.v_fluid_pll);
 
               integrand_wperp[i_wperp] = w_perp * f_N_w * G_ejec;
             }
@@ -97,7 +101,7 @@ struct Precomputable_ejec {
           }
 
           double average_fN = integrate(integrand_deltavpll, v_pll_arr);
-          m_G_N[i_vpll][i_vperp][i_norm_u] = factor_mass_ratio * average_fN;
+          m_G_N[i_vpll][i_vperp][i_norm_u] = average_fN;
         }
       }
     }

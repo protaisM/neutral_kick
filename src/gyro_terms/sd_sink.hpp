@@ -42,9 +42,11 @@ struct Precomputable_sink {
   void operator()(Neutrals_Infos const neutrals,
                   std::array<double, N_pt_vpll> const &v_pll_arr,
                   std::array<double, N_pt_vperp> const &v_perp_arr,
-                  Normalisation_infos const norm) {
+                  Normalisation_infos const normalisation) {
 
-    double factor_mass_ratio = std::pow(norm.sqrt_mi_me, 3);
+    double ratio_vTe_vTN = normalisation.sqrt_mi_me *
+                           std::sqrt(normalisation.T_0 / neutrals.temperature);
+    double ratio_vTN_vTe = 1. / ratio_vTe_vTN;
 
     for (std::size_t i_vpll = 0; i_vpll < N_pt_vpll; i_vpll++) {
       double v_pll = v_pll_arr[i_vpll];
@@ -57,18 +59,21 @@ struct Precomputable_sink {
         std::array<double, N_pt_vpll> integrand_deltavpll{};
         for (std::size_t i_deltavpll = 0; i_deltavpll < N_pt_vpll;
              i_deltavpll++) {
-          double delta_vpll = v_pll_arr[i_deltavpll];
-          double w_pll = v_pll - delta_vpll;
+          double w_pll = v_pll_arr[i_deltavpll]; // normalised to vTN
+          double delta_vpll =
+              v_pll - ratio_vTN_vTe * w_pll; // normalised to vTe
 
           std::array<double, N_pt_vperp> integrand_wperp{};
           for (std::size_t i_wperp = 0; i_wperp < N_pt_vperp; i_wperp++) {
-            double w_perp = v_perp_arr[i_wperp];
+            double w_perp = v_perp_arr[i_wperp]; // normalised to vTN
 
-            double G_sink = compute_G_sink<8>(delta_vpll, v_perp, w_perp, norm);
+            double G_sink = compute_G_sink<8>(
+                delta_vpll, v_perp, ratio_vTN_vTe * w_perp, normalisation);
 
-            double f_N_w = normalised_drifting_maxwellian_gyro(
-                norm.sqrt_mi_me * w_pll, norm.sqrt_mi_me * w_perp,
-                neutrals.temperature, neutrals.v_fluid_pll);
+            double f_N_w =
+                normalised_drifting_maxwellian_gyro(w_pll, w_perp,
+                                                    1., // = T_N / T_N
+                                                    neutrals.v_fluid_pll);
 
             integrand_wperp[i_wperp] = w_perp * f_N_w * G_sink;
           }
@@ -79,7 +84,7 @@ struct Precomputable_sink {
 
         // integrate twice
         double average_fN = integrate(integrand_deltavpll, v_pll_arr);
-        m_G_N[i_vpll][i_vperp] = factor_mass_ratio * average_fN;
+        m_G_N[i_vpll][i_vperp] = average_fN;
       }
     }
   }

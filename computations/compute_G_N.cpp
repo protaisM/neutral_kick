@@ -29,13 +29,17 @@ int main() {
   norm_infos.n_0 = 1e20;
   norm_infos.sqrt_mi_me = std::sqrt(1836);
 
-  double TN, vN;
-  std::cout << "Temperature of normalisation: ";
+  // neutrals
+  Neutrals_Infos neutrals;
+  neutrals.ratio_nN_ne = .1;
+
+  std::cout << "Temperature of normalisation plasma [eV]: ";
   std::cin >> norm_infos.T_0;
-  std::cout << "Temperature of the neutrals: ";
-  std::cin >> TN;
-  std::cout << "Parallel fluid velocity of the neutrals: ";
-  std::cin >> vN;
+  std::cout << "Temperature of the neutrals [eV]: ";
+  std::cin >> neutrals.temperature;
+  std::cout
+      << "Parallel fluid velocity of the neutrals (normalised to v_{T_N}): ";
+  std::cin >> neutrals.v_fluid_pll;
 
   std::cout << "Ion Larmor radius: " << norm_infos.ion_larmor_radius()
             << std::endl;
@@ -47,18 +51,13 @@ int main() {
   serialize(v_pll, "IZ/v_pll");
   serialize(v_perp, "IZ/v_perp");
 
-  // neutrals
-  Neutrals_Infos neutrals;
-  neutrals.temperature = TN / norm_infos.T_0;
-  neutrals.v_fluid_pll = vN;
-  neutrals.norm_density = .1;
-
   // store f_N
   GyroDistrFct<N_pt_v_pll, N_pt_v_perp> f_N{};
   for (unsigned int i = 0; i < N_pt_v_pll; i++) {
     for (unsigned int j = 0; j < N_pt_v_perp; j++) {
       f_N[i][j] = normalised_drifting_maxwellian_gyro(
-          v_pll[i], v_perp[j], neutrals.temperature, neutrals.v_fluid_pll);
+          v_pll[i], v_perp[j], neutrals.temperature / norm_infos.T_0,
+          neutrals.v_fluid_pll);
     }
   }
   serialize(f_N, "IZ/f_N");
