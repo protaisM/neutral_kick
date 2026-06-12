@@ -89,7 +89,7 @@ struct Precomputable_sink {
     }
   }
 
-  void serialize(std::string filename) {
+  void serialize(std::string filename) const {
     std::ofstream out(filename + ".bin", std::ios::binary);
     out.write(reinterpret_cast<const char *>(m_G_N.data()), sizeof(m_G_N));
     out.close();

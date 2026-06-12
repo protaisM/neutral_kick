@@ -20,6 +20,8 @@ int main() {
   constexpr std::size_t N_pt_v_perp = 64;
   constexpr double v_max = 4;
 
+  double ratio_nN_ne = 1.;
+
   Normalisation_infos norm_infos;
   norm_infos.B_0 = 30;
   norm_infos.n_0 = 1e20;
@@ -27,7 +29,6 @@ int main() {
 
   // neutrals
   Neutrals_Infos neutrals;
-  neutrals.ratio_nN_ne = .1;
 
   double v_0;
   std::cout << "Temperature of the plasma: ";
@@ -75,7 +76,8 @@ int main() {
   double begin_time = clock();
   GyroDistrFct<N_pt_v_pll, N_pt_v_perp> S_CX_pos;
   GyroDistrFct<N_pt_v_pll, N_pt_v_perp> S_CX_neg;
-  compute_CX_ion(S_CX_pos, S_CX_neg, f_i, v_pll, v_perp, neutrals, norm_infos);
+  compute_CX_ion(S_CX_pos, S_CX_neg, f_i, v_pll, v_perp, neutrals, norm_infos,
+                 ratio_nN_ne);
   std::cout << "Computation of (df_i/dt)_cx: "
             << float(clock() - begin_time) / CLOCKS_PER_SEC << " seconds"
             << std::endl;

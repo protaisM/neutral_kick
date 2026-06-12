@@ -37,7 +37,30 @@ void serialize(Precomputed_GyroAvg<N_pt_vpll, N_pt_vperp> const &stored_array,
 struct Neutrals_Infos {
   double v_fluid_pll;
   double temperature;
-  double ratio_nN_ne;
+
+  void serialize(std::string const &filename) const {
+    std::ofstream out(filename + ".bin", std::ios::binary);
+    if (!out) {
+      throw std::runtime_error("Failed to open file for writing");
+    }
+    out.write(reinterpret_cast<char const *>(this), sizeof(*this));
+    if (!out) {
+      throw std::runtime_error("Failed to write data");
+    }
+  }
+
+  void deserialize(const std::string &filename) {
+    std::ifstream in(filename + ".bin", std::ios::binary);
+    if (!in) {
+      throw std::runtime_error("Failed to open file for reading");
+    }
+
+    in.read(reinterpret_cast<char *>(this), sizeof(*this));
+    if (!in) {
+      throw std::runtime_error("Failed to read data");
+    }
+    in.close();
+  }
 };
 
 template <std::size_t N_pt_vpll, std::size_t N_pt_vperp>

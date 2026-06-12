@@ -20,8 +20,8 @@ int main() {
   // ******************* Initialization ********************
   // *******************************************************
 
-  constexpr std::size_t N_pt_v_pll = 64;
-  constexpr std::size_t N_pt_v_perp = 32;
+  constexpr std::size_t N_pt_v_pll = 64 / 2;
+  constexpr std::size_t N_pt_v_perp = 32 / 2;
   constexpr double v_max = 4;
 
   Normalisation_infos norm_infos;
@@ -31,7 +31,6 @@ int main() {
 
   // neutrals
   Neutrals_Infos neutrals;
-  neutrals.ratio_nN_ne = .1;
 
   std::cout << "Temperature of normalisation plasma [eV]: ";
   std::cin >> norm_infos.T_0;
@@ -61,6 +60,8 @@ int main() {
     }
   }
   serialize(f_N, "IZ/f_N");
+  norm_infos.serialize("IZ/normalisation");
+  neutrals.serialize("IZ/neutrals");
 
   // *******************************************************
   // ****************** Precomputations ********************

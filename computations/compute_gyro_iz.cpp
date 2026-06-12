@@ -16,10 +16,22 @@
 
 int main() {
 
-  constexpr std::size_t N_pt_v_pll = 64;
-  constexpr std::size_t N_pt_v_perp = 32;
+  constexpr std::size_t N_pt_v_pll = 64 / 2;
+  constexpr std::size_t N_pt_v_perp = 32 / 2;
 
-  double neutral_norm_density = 1.;
+  double ratio_nN_ne = 1.;
+
+  Normalisation_infos norm_infos;
+  norm_infos.deserialize("IZ/normalisation");
+  Neutrals_Infos neutrals;
+  neutrals.deserialize("IZ/neutrals");
+
+  std::cout << "You are currently using neutrals with temperature "
+            << neutrals.temperature << " and parallel fluid velocity "
+            << neutrals.v_fluid_pll << std::endl;
+  std::cout << "The normalisation for the plasma is T_0 = " << norm_infos.T_0
+            << " and the mass ratio is " << std::pow(norm_infos.sqrt_mi_me, 2)
+            << std::endl;
 
   double v_0, norm_Te;
   std::cout << "Normalised temperature for electrons: ";
@@ -70,7 +82,7 @@ int main() {
   // sd_sink for electrons
   double begin_time = clock();
   GyroDistrFct<N_pt_v_pll, N_pt_v_perp> S_sink_e;
-  compute_sink_elec(S_sink_e, *precomputed_sink, f_e, neutral_norm_density);
+  compute_sink_elec(S_sink_e, *precomputed_sink, f_e, ratio_nN_ne);
   std::cout << "Computation of (df_e/dt)_sink: "
             << float(clock() - begin_time) / CLOCKS_PER_SEC << " seconds"
             << std::endl;
@@ -80,7 +92,7 @@ int main() {
   begin_time = clock();
   GyroDistrFct<N_pt_v_pll, N_pt_v_perp> S_source_e;
   compute_source_elec(S_source_e, *precomputed_source, f_e, v_pll, v_perp,
-                      neutral_norm_density);
+                      ratio_nN_ne);
   std::cout << "Computation of (df_e/dt)_source: "
             << float(clock() - begin_time) / CLOCKS_PER_SEC << " seconds"
             << std::endl;
@@ -90,7 +102,7 @@ int main() {
   begin_time = clock();
   GyroDistrFct<N_pt_v_pll, N_pt_v_perp> S_ejec_e;
   compute_ejec_elec(S_ejec_e, *precomputed_ejec, f_e, v_pll, v_perp,
-                    neutral_norm_density);
+                    ratio_nN_ne);
   std::cout << "Computation of (df_e/dt)_ejec: "
             << float(clock() - begin_time) / CLOCKS_PER_SEC << " seconds"
             << std::endl;
@@ -102,11 +114,21 @@ int main() {
 
   std::cout << std::endl << "### Verification ###" << std::endl;
 
+  double sink_density = density(S_sink_e, v_pll, v_perp);
+  double source_density = density(S_source_e, v_pll, v_perp);
+  double ejec_density = density(S_ejec_e, v_pll, v_perp);
+
   std::cout << "Sink density: " << density(S_sink_e, v_pll, v_perp)
             << std::endl;
   std::cout << "Source density: " << density(S_source_e, v_pll, v_perp)
             << std::endl;
   std::cout << "Ejec density: " << density(S_ejec_e, v_pll, v_perp)
+            << std::endl;
+  std::cout << "Error in source: "
+            << 100 * std::abs(source_density - sink_density) / sink_density
+            << "%" << std::endl;
+  std::cout << "Error in ejec: "
+            << 100 * std::abs(ejec_density - sink_density) / sink_density << "%"
             << std::endl;
 
   return 0;

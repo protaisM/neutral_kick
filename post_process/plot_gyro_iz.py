@@ -18,6 +18,14 @@ v_perp = np.fromfile(f"{location}/v_perp.bin", dtype=np.float64)
 nvpll = np.size(v_pll)
 nvperp = np.size(v_perp)
 
+normalisation_arr = np.fromfile(
+    f"{location}/normalisation.bin", dtype=np.float64)
+B_0, T_0, n_0, sqrt_mi_me = normalisation_arr
+neutrals_arr = np.fromfile(f"{location}/neutrals.bin", dtype=np.float64)
+v_N_fluid, T_N = neutrals_arr
+
+print(f"T_0 = {T_0}, T_N = {T_N}, v_N_pll = {v_N_fluid}")
+
 f_e = np.fromfile(f"{location}/f_e.bin",
                   dtype=np.float64).reshape((nvpll, nvperp))
 f_N = np.fromfile(f"{location}/f_N.bin",
@@ -31,15 +39,13 @@ S_source_e = np.fromfile(f"{location}/S_source_e.bin",
 S_ejec_e = np.fromfile(f"{location}/S_ejec_e.bin",
                        dtype=np.float64).reshape((nvpll, nvperp))
 
-print(dft.density(S_sink_e, v_pll, v_perp))
-print(dft.density(S_source_e, v_pll, v_perp))
-print(dft.density(S_ejec_e, v_pll, v_perp))
-print("ratios of density: ")
-print(dft.density(S_sink_e, v_pll, v_perp) /
-      dft.density(S_source_e, v_pll, v_perp))
-print(dft.density(S_sink_e, v_pll, v_perp) /
-      dft.density(S_ejec_e, v_pll, v_perp))
+density_sink = dft.density(S_sink_e, v_pll, v_perp)
+density_err_source = abs(density_sink - dft.density(S_source_e, v_pll, v_perp))
+density_err_ejec = abs(density_sink - dft.density(S_ejec_e, v_pll, v_perp))
 
+print("Error in density: ")
+print(f"Source: {100 * density_err_source / density_sink}%")
+print(f"Ejec: {100 * density_err_ejec / density_sink}%")
 
 # plt_tools.plot_heatmaps(f_e, f_N, S_I_i, v_pll, v_perp,
 #                         'e', r'$(\partial f_i/\partial t)_{I}$')

@@ -43,7 +43,8 @@ void compute_CX_ion(GyroDistrFct<N_pt_vpll, N_pt_vperp> &out_pos,
                     std::array<double, N_pt_vpll> const &v_pll_arr,
                     std::array<double, N_pt_vperp> const &v_perp_arr,
                     Neutrals_Infos neutrals,
-                    Normalisation_infos const normalisation) {
+                    Normalisation_infos const normalisation,
+                    double ratio_nN_ne) {
 
   double ratio_vTN_vTi = std::sqrt(neutrals.temperature / normalisation.T_0);
 
@@ -97,9 +98,9 @@ void compute_CX_ion(GyroDistrFct<N_pt_vpll, N_pt_vperp> &out_pos,
       // integrate a second time,
       // and store the result
       out_pos[i_vpll][i_vperp] =
-          neutrals.ratio_nN_ne * integrate(outer_integrand_pos, v_pll_arr);
+          ratio_nN_ne * integrate(outer_integrand_pos, v_pll_arr);
       out_neg[i_vpll][i_vperp] =
-          neutrals.ratio_nN_ne * integrate(outer_integrand_neg, v_pll_arr);
+          ratio_nN_ne * integrate(outer_integrand_neg, v_pll_arr);
     }
   }
 }
@@ -179,8 +180,7 @@ void compute_I_ion(GyroDistrFct<N_pt_vpll, N_pt_vperp> &out,
       }
       // integrate a second time,
       // and store the result
-      out[i_vpll][i_vperp] =
-          neutrals.ratio_nN_ne * f_N_v * integrate(outer_integrand, v_pll_arr);
+      out[i_vpll][i_vperp] = f_N_v * integrate(outer_integrand, v_pll_arr);
     }
   }
 }

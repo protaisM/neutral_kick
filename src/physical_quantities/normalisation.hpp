@@ -1,6 +1,8 @@
 #pragma once
 
 #include <cmath>
+#include <stdexcept>
+#include <string>
 
 const double ELEMENTARY_CHARGE = 1.602176634e-19;    // [C]
 const double PROTON_MASS = 1.67262158e-27;           // [kg]
@@ -29,5 +31,29 @@ struct Normalisation_infos {
 
   inline double elec_thermal_velocity_T0() const {
     return ion_thermal_velocity_T0() * sqrt_mi_me;
+  }
+
+  void serialize(std::string const &filename) const {
+    std::ofstream out(filename + ".bin", std::ios::binary);
+    if (!out) {
+      throw std::runtime_error("Failed to open file for writing");
+    }
+    out.write(reinterpret_cast<char const *>(this), sizeof(*this));
+    if (!out) {
+      throw std::runtime_error("Failed to write data");
+    }
+  }
+
+  void deserialize(const std::string &filename) {
+    std::ifstream in(filename + ".bin", std::ios::binary);
+    if (!in) {
+      throw std::runtime_error("Failed to open file for reading");
+    }
+
+    in.read(reinterpret_cast<char *>(this), sizeof(*this));
+    if (!in) {
+      throw std::runtime_error("Failed to read data");
+    }
+    in.close();
   }
 };
