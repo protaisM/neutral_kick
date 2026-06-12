@@ -1,7 +1,7 @@
 import matplotlib.pyplot as plt
 import numpy as np
 
-from matplotlib.colors import LogNorm
+from matplotlib.colors import LogNorm, Normalize
 
 
 def plot_heatmaps(f, f_N, Source_term, v_pll, v_perp,
@@ -131,3 +131,61 @@ def plot_graphs(f, f_N, Source_term, v_arr, species_in, title):
 
     for ax in [ax1, ax2, ax3]:
         ax.set_xlabel(r'$v_\parallel$', fontsize=16)
+
+
+def compare_fluid_kinetic(kin, fluid, T_arr, u_arr, T_0, title):
+    fig, axs = plt.subplots(
+        1, 2,
+        figsize=(8, 3.5),
+        constrained_layout=True,
+        dpi=400,
+        sharex=True,
+        sharey=True
+    )
+
+    extent = [
+        u_arr[0], u_arr[-1],
+        T_0 * T_arr[0], T_0 * T_arr[-1]
+    ]
+
+    # Common color scale
+    vmin = min(np.min(kin), np.min(fluid))
+    vmax = max(np.max(kin), np.max(fluid))
+
+    norm = Normalize(vmin=vmin, vmax=vmax)
+    # norm = LogNorm(vmin=max(vmin, 1e-30), vmax=vmax)
+
+    im0 = axs[0].imshow(
+        kin,
+        origin='lower',
+        extent=extent,
+        aspect='auto',
+        cmap='plasma',
+        norm=norm
+    )
+
+    im1 = axs[1].imshow(
+        fluid,
+        origin='lower',
+        extent=extent,
+        aspect='auto',
+        cmap='plasma',
+        norm=norm
+    )
+
+    axs[0].set_title("Kinetic")
+    axs[1].set_title("Fluid")
+
+    axs[0].set_ylabel(r"$T_e[eV]$")
+    for ax in axs:
+        ax.set_xlabel(r"$u_e[v_{T_e}]$")
+        ax.tick_params(direction="in", top=True, right=True)
+
+    # One shared colorbar
+    cbar = fig.colorbar(
+        im0,
+        ax=axs,
+        location="right",
+        pad=0.02
+    )
+    cbar.set_label(title)

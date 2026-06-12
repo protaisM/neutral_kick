@@ -31,6 +31,10 @@ kin_density = np.fromfile(f"{location}/kin_density.bin",
                           dtype=np.float64).reshape((n_T, n_u))
 fluid_density = np.fromfile(f"{location}/fluid_density.bin",
                             dtype=np.float64).reshape((n_T, n_u))
+kin_velocity = np.fromfile(f"{location}/kin_velocity.bin",
+                           dtype=np.float64).reshape((n_T, n_u))
+fluid_velocity = np.fromfile(f"{location}/fluid_velocity.bin",
+                             dtype=np.float64).reshape((n_T, n_u))
 kin_energy = np.fromfile(f"{location}/kin_energy.bin",
                          dtype=np.float64).reshape((n_T, n_u))
 fluid_energy = np.fromfile(f"{location}/fluid_energy.bin",
@@ -49,85 +53,21 @@ plt.rc('ytick', labelsize=SMALL_SIZE)    # fontsize of the tick labels
 plt.rc('legend', fontsize=SMALL_SIZE)    # legend fontsize
 plt.rc('figure', titlesize=BIGGER_SIZE)  # fontsize of the figure title
 
-fig = plt.figure(figsize=(6.5, 3.5), layout='constrained', dpi=400)
-ax = plt.gca()
-im = ax.imshow(kin_density, origin='lower',
-               extent=[u_arr[0], u_arr[-1], T_0 * T_arr[0], T_0 * T_arr[-1]],
-               aspect='auto',
-               cmap='plasma',
-               # norm=LogNorm()
-               )
-plt.ylabel(r"$T_e$")
-plt.xlabel(r"$u_e$")
-plt.colorbar(im, ax=ax)
+plt_tools.compare_fluid_kinetic(
+    kin_density, fluid_density, T_arr, u_arr, T_0, "Density source")
 
-fig = plt.figure(figsize=(6.5, 3.5), layout='constrained', dpi=400)
-ax = plt.gca()
-im = ax.imshow(fluid_density, origin='lower',
-               extent=[u_arr[0], u_arr[-1], T_0 * T_arr[0], T_0 * T_arr[-1]],
-               aspect='auto',
-               cmap='plasma',
-               # norm=LogNorm()
-               )
-plt.ylabel(r"$T_e$")
-plt.xlabel(r"$u_e$")
-plt.colorbar(im, ax=ax)
+kin_velocity = -kin_velocity
+fluid_velocity = -fluid_velocity
+plt_tools.compare_fluid_kinetic(
+    kin_velocity, fluid_velocity, T_arr, u_arr, T_0, "Velocity sink")
 
 kin_energy = -kin_energy
 fluid_energy = -fluid_energy
-fig, axs = plt.subplots(
-    1, 2,
-    figsize=(8, 3.5),
-    constrained_layout=True,
-    dpi=400,
-    sharex=True,
-    sharey=True
-)
+plt_tools.compare_fluid_kinetic(
+    kin_energy, fluid_energy, T_arr, u_arr, T_0, "Energy sink")
 
-extent = [
-    u_arr[0], u_arr[-1],
-    T_0 * T_arr[0], T_0 * T_arr[-1]
-]
-
-# Common color scale
-vmin = min(np.min(kin_energy), np.min(fluid_energy))
-vmax = max(np.max(kin_energy), np.max(fluid_energy))
-
-norm = Normalize(vmin=vmin, vmax=vmax)
-# norm = LogNorm(vmin=max(vmin, 1e-30), vmax=vmax)
-
-im0 = axs[0].imshow(
-    kin_energy,
-    origin='lower',
-    extent=extent,
-    aspect='auto',
-    cmap='plasma',
-    norm=norm
-)
-
-im1 = axs[1].imshow(
-    fluid_energy,
-    origin='lower',
-    extent=extent,
-    aspect='auto',
-    cmap='plasma',
-    norm=norm
-)
-
-axs[0].set_title("Kinetic")
-axs[1].set_title("Fluid")
-
-axs[0].set_ylabel(r"$T_e[eV]$")
-for ax in axs:
-    ax.set_xlabel(r"$u_e[v_{T_e}]$")
-    ax.tick_params(direction="in", top=True, right=True)
-
-# One shared colorbar
-cbar = fig.colorbar(
-    im0,
-    ax=axs,
-    location="right",
-    pad=0.02
-)
-cbar.set_label("Energy sink")
+kin_mean_en = kin_energy / kin_density
+fluid_mean_en = fluid_energy / fluid_density
+plt_tools.compare_fluid_kinetic(
+    kin_mean_en, fluid_mean_en, T_arr, u_arr, T_0, "Mean energy sink")
 plt.show()
