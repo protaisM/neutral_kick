@@ -259,3 +259,20 @@ double fluid_velocity_pll(GyroDistrFct<N_pt_vpll, N_pt_vperp> f,
   }
   return 2 * M_PI * integrate(integrand_pll, v_pll) / density(f, v_pll, v_perp);
 }
+
+template <std::size_t N_pt_vpll, std::size_t N_pt_vperp>
+double energy(GyroDistrFct<N_pt_vpll, N_pt_vperp> f,
+                    std::array<double, N_pt_vpll> const &v_pll,
+                    std::array<double, N_pt_vperp> const &v_perp) {
+  std::array<double, N_pt_vpll> integrand_pll;
+  std::array<double, N_pt_vperp> integrand_perp;
+  for (unsigned int i_pll = 0; i_pll < N_pt_vpll; i_pll++) {
+    for (unsigned int i_perp = 0; i_perp < N_pt_vperp; i_perp++) {
+      double E =
+          0.5 * (v_pll[i_pll] * v_pll[i_pll] + v_perp[i_perp] * v_perp[i_perp]);
+      integrand_perp[i_perp] = E * v_perp[i_perp] * f[i_pll][i_perp];
+    }
+    integrand_pll[i_pll] = integrate(integrand_perp, v_perp);
+  }
+  return 2 * M_PI * integrate(integrand_pll, v_pll) / density(f, v_pll, v_perp);
+}

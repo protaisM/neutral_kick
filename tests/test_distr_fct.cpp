@@ -50,6 +50,16 @@ int main() {
             << std::endl;
   std::cout << "Fluid velocity of the sum: "
             << fluid_velocity_pll(f + g, v_pll_arr, v_perp_arr) << std::endl;
+
+  std::cout << "### energy ###" << std::endl;
+  std::cout << "Energy of f: " << energy(f, v_pll_arr, v_perp_arr) << std::endl;
+  std::cout << "Energy of g: " << energy(g, v_pll_arr, v_perp_arr) << std::endl;
+  std::cout << "Sum of the two: "
+            << energy(f, v_pll_arr, v_perp_arr) +
+                   energy(g, v_pll_arr, v_perp_arr)
+            << std::endl;
+  std::cout << "Energy of the sum: " << energy(f + g, v_pll_arr, v_perp_arr)
+            << std::endl;
   double avg_error = 0;
   double avg_rel_error = 0;
   unsigned int nb_pts = 0;

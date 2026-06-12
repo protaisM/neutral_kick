@@ -118,12 +118,9 @@ int main() {
   double source_density = density(S_source_e, v_pll, v_perp);
   double ejec_density = density(S_ejec_e, v_pll, v_perp);
 
-  std::cout << "Sink density: " << density(S_sink_e, v_pll, v_perp)
-            << std::endl;
-  std::cout << "Source density: " << density(S_source_e, v_pll, v_perp)
-            << std::endl;
-  std::cout << "Ejec density: " << density(S_ejec_e, v_pll, v_perp)
-            << std::endl;
+  std::cout << "Sink density: " << sink_density << std::endl;
+  std::cout << "Source density: " << source_density << std::endl;
+  std::cout << "Ejec density: " << ejec_density << std::endl;
   std::cout << "Error in source: "
             << 100 * std::abs(source_density - sink_density) / sink_density
             << "%" << std::endl;
