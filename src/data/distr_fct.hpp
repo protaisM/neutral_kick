@@ -83,6 +83,22 @@ fill_centred_maxwellian(std::array<double, N_pt_vpll> const &v_pll,
   return result;
 }
 
+inline double norm_1d_maxwellian(double v) {
+  double norm_sq = v * v;
+  double factor = 1 / std::sqrt(2 * M_PI);
+  return factor * std::exp(-0.5 * norm_sq);
+}
+
+template <std::size_t N_pt>
+std::array<double, N_pt>
+fill_1d_norm_maxwellian(std::array<double, N_pt> const &v_arr) {
+  std::array<double, N_pt> result;
+  for (std::size_t i = 0; i < N_pt; i++) {
+    result[i] = norm_1d_maxwellian(v_arr[i]);
+  }
+  return result;
+}
+
 template <std::size_t N_pt_vpll, std::size_t N_pt_vperp>
 GyroDistrFct<N_pt_vpll, N_pt_vperp>
 fill_drifting_maxwellian(std::array<double, N_pt_vpll> const &v_pll,

@@ -1,5 +1,7 @@
 #include "cross_sections.hpp"
+#include "normalisation.hpp"
 #include "numpy_like.hpp"
+#include "sigma_v.hpp"
 #include <array>
 #include <iostream>
 
@@ -67,6 +69,21 @@ int main() {
   }
   serialize(flatten(dsde_in_lsd), "dsde_lsd");
   serialize(flatten(lsd_arr), "lsd_arr");
+
+  Normalisation_infos norm;
+  norm.T_0 = 100;
+  norm.B_0 = 3;
+  norm.n_0 = 1e20;
+  norm.sqrt_mi_me = std::sqrt(1836);
+  std::cout << norm.ion_cyclotron_freq() *
+                   normalised_sigma_v_iz(sigma_I_beb, 1., norm) / norm.n_0
+            << std::endl;
+  std::cout << normalised_sigma_v_iz(sigma_I_beb, 1., norm) << std::endl;
+  norm.T_0 = 1;
+  norm.B_0 = 3;
+  norm.n_0 = 1e20;
+  norm.sqrt_mi_me = std::sqrt(1836);
+  std::cout << normalised_sigma_v_iz(sigma_I_beb, 100., norm) << std::endl;
 
   return 0;
 }
