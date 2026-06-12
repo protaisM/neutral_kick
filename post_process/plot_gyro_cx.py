@@ -31,12 +31,12 @@ plt_tools.plot_heatmaps(f_i, f_N, S_CX_pos-S_CX_neg, v_pll, v_perp,
                         'i', r'$(\partial f_i/\partial t)_{\mathrm{cx}}$')
 # plt.savefig("df_di_cx.png")
 
-plt_tools.plot_graphs(f_i, f_N, S_CX_pos, v_pll, 'i',
-                      r'$(\partial f_i/\partial t)_{\mathrm{cx,pos}}(v_\parallel, v_\perp=0)$')
-plt_tools.plot_graphs(f_i, f_N, S_CX_neg, v_pll, 'i',
-                      r'$(\partial f_i/\partial t)_{\mathrm{cx,neg}}(v_\parallel, v_\perp=0)$')
-plt_tools.plot_graphs(f_i, f_N, S_CX_pos-S_CX_neg, v_pll, 'i',
-                      r'$(\partial f_i/\partial t)_{\mathrm{cx}}(v_\parallel, v_\perp=0)$')
+plt_tools.plot_graphs(f_i[:, 0], f_N[:, 0], S_CX_pos, v_pll, 'i',
+                      r'$(\partial f_i/\partial t)_{\mathrm{cx,pos}}(v_\parallel, v_\perp)$')
+plt_tools.plot_graphs(f_i[:, 0], f_N[:, 0], S_CX_neg, v_pll, 'i',
+                      r'$(\partial f_i/\partial t)_{\mathrm{cx,neg}}(v_\parallel, v_\perp)$')
+plt_tools.plot_graphs(f_i[:, 0], f_N[:, 0], S_CX_pos-S_CX_neg, v_pll, 'i',
+                      r'$(\partial f_i/\partial t)_{\mathrm{cx}}(v_\parallel, v_\perp)$')
 # plt.savefig("df_di_cx_slice.png")
 
 plt.show()

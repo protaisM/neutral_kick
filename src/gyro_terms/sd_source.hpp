@@ -126,9 +126,9 @@ struct Precomputable_source {
             for (std::size_t i_wperp = 0; i_wperp < N_pt_vperp; i_wperp++) {
               double w_perp = v_perp_arr[i_wperp]; // normalised to vTN
 
-              double G_source = compute_G_source<8>(delta_vpll, v_perp,
-                                                    ratio_vTN_vTe * w_perp,
-                                                    lambda_sd, normalisation);
+              double G_source = compute_G_source<16>(delta_vpll, v_perp,
+                                                     ratio_vTN_vTe * w_perp,
+                                                     lambda_sd, normalisation);
 
               double f_N_w =
                   normalised_drifting_maxwellian_gyro(w_pll, w_perp,

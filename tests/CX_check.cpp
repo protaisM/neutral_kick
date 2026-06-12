@@ -25,13 +25,20 @@ int main() {
   norm_infos.n_0 = 1e20;
   norm_infos.sqrt_mi_me = std::sqrt(1836);
 
-  double TN, v_0;
+  // neutrals
+  Neutrals_Infos neutrals;
+  neutrals.ratio_nN_ne = .1;
+
+  double v_0;
   std::cout << "Temperature of the plasma: ";
   std::cin >> norm_infos.T_0;
   std::cout << "Any fluid velocity in the parallel direction? ";
   std::cin >> v_0;
   std::cout << "Temperature of the neutrals: ";
-  std::cin >> TN;
+  std::cin >> neutrals.temperature;
+  std::cout
+      << "Parallel fluid velocity of the neutrals (normalised to v_{T_N}): ";
+  std::cin >> neutrals.v_fluid_pll;
   std::cout << norm_infos.ion_larmor_radius() << std::endl;
 
   std::array<double, N_pt_v_pll> v_pll = linspace<N_pt_v_pll>(-v_max, v_max);
@@ -47,36 +54,16 @@ int main() {
   serialize(f_i, "f_i");
   serialize(f_e, "f_e");
 
-  // neutrals
-  Neutrals_Infos neutrals;
-  neutrals.temperature = TN / norm_infos.T_0;
-  neutrals.v_fluid_pll = 0.0;
-  neutrals.ratio_nN_ne = .1;
-
   // store f_N
   GyroDistrFct<N_pt_v_pll, N_pt_v_perp> f_N{};
   for (unsigned int i = 0; i < N_pt_v_pll; i++) {
     for (unsigned int j = 0; j < N_pt_v_perp; j++) {
       f_N[i][j] = normalised_drifting_maxwellian_gyro(
-          v_pll[i], v_perp[j], neutrals.temperature, neutrals.v_fluid_pll);
+          v_pll[i], v_perp[j], neutrals.temperature / norm_infos.T_0,
+          neutrals.v_fluid_pll);
     }
   }
   serialize(f_N, "f_N");
-
-  // *******************************************************
-  // ****************** Precomputations ********************
-  // *******************************************************
-
-  std::cout << std::endl << "### Precomputations ###" << std::endl;
-
-  // CX for ions
-  double begin_time = clock();
-  std::unique_ptr<Precomputed_GyroAvg<N_pt_v_pll, N_pt_v_perp>> G_CX =
-      std::make_unique<Precomputed_GyroAvg<N_pt_v_pll, N_pt_v_perp>>();
-  compute_G_CX(*G_CX, v_pll, v_perp, norm_infos);
-  std::cout << "Precomputation of G_CX: "
-            << float(clock() - begin_time) / CLOCKS_PER_SEC << " seconds"
-            << std::endl;
 
   // *******************************************************
   // ***************** Terms computations ******************
@@ -85,10 +72,10 @@ int main() {
   std::cout << std::endl << "### Computation of the terms ###" << std::endl;
 
   // CX for ions
-  begin_time = clock();
+  double begin_time = clock();
   GyroDistrFct<N_pt_v_pll, N_pt_v_perp> S_CX_pos;
   GyroDistrFct<N_pt_v_pll, N_pt_v_perp> S_CX_neg;
-  compute_CX_ion(S_CX_pos, S_CX_neg, f_i, neutrals, v_pll, v_perp, *G_CX);
+  compute_CX_ion(S_CX_pos, S_CX_neg, f_i, v_pll, v_perp, neutrals, norm_infos);
   std::cout << "Computation of (df_i/dt)_cx: "
             << float(clock() - begin_time) / CLOCKS_PER_SEC << " seconds"
             << std::endl;

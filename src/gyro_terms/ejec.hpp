@@ -85,7 +85,7 @@ struct Precomputable_ejec {
               double w_perp = v_perp_arr[i_wperp]; // normalised to vTN
 
               double G_ejec =
-                  compute_G_ejec<8>(delta_vpll, v_perp, ratio_vTN_vTe * w_perp,
+                  compute_G_ejec<16>(delta_vpll, v_perp, ratio_vTN_vTe * w_perp,
                                     norm_u, normalisation);
 
               double f_N_w =

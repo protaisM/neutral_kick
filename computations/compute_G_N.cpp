@@ -20,8 +20,8 @@ int main() {
   // ******************* Initialization ********************
   // *******************************************************
 
-  constexpr std::size_t N_pt_v_pll = 64 / 2;
-  constexpr std::size_t N_pt_v_perp = 32 / 2;
+  constexpr std::size_t N_pt_v_pll = 64;
+  constexpr std::size_t N_pt_v_perp = 32;
   constexpr double v_max = 4;
 
   Normalisation_infos norm_infos;

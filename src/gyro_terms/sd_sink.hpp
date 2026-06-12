@@ -67,7 +67,7 @@ struct Precomputable_sink {
           for (std::size_t i_wperp = 0; i_wperp < N_pt_vperp; i_wperp++) {
             double w_perp = v_perp_arr[i_wperp]; // normalised to vTN
 
-            double G_sink = compute_G_sink<8>(
+            double G_sink = compute_G_sink<16>(
                 delta_vpll, v_perp, ratio_vTN_vTe * w_perp, normalisation);
 
             double f_N_w =
