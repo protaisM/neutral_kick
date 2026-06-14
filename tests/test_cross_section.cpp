@@ -75,15 +75,22 @@ int main() {
   norm.B_0 = 3;
   norm.n_0 = 1e20;
   norm.sqrt_mi_me = std::sqrt(1836);
-  std::cout << norm.ion_cyclotron_freq() *
+  std::cout << "Denormalised sv_cx"
+            << norm.ion_cyclotron_freq() *
+                   normalised_sigma_v_cx(sigma_cx, 1., norm) / norm.n_0
+            << std::endl;
+  std::cout << "Denormalised sv_I"
+            << norm.ion_cyclotron_freq() *
                    normalised_sigma_v_iz(sigma_I_beb, 1., norm) / norm.n_0
             << std::endl;
-  std::cout << normalised_sigma_v_iz(sigma_I_beb, 1., norm) << std::endl;
+  std::cout << "Normalised sv_I" << normalised_sigma_v_iz(sigma_I_beb, 1., norm)
+            << std::endl;
   norm.T_0 = 1;
   norm.B_0 = 3;
   norm.n_0 = 1e20;
   norm.sqrt_mi_me = std::sqrt(1836);
-  std::cout << normalised_sigma_v_iz(sigma_I_beb, 100., norm) << std::endl;
+  std::cout << "Normalised sv_I"
+            << normalised_sigma_v_iz(sigma_I_beb, 100., norm) << std::endl;
 
   return 0;
 }
