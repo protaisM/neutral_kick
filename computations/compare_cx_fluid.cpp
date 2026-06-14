@@ -98,11 +98,11 @@ int main() {
             << "### Computation of the kinetic term ###" << std::endl;
 
   std::array<std::array<double, N_vel>, N_temp> kin_density{};
-  std::array<std::array<double, N_vel>, N_temp> kin_velocity{};
+  std::array<std::array<double, N_vel>, N_temp> kin_flux{};
   std::array<std::array<double, N_vel>, N_temp> kin_energy{};
 
   std::array<std::array<double, N_vel>, N_temp> fluid_density{};
-  std::array<std::array<double, N_vel>, N_temp> fluid_velocity{};
+  std::array<std::array<double, N_vel>, N_temp> fluid_flux{};
   std::array<std::array<double, N_vel>, N_temp> fluid_energy{};
 
   for (std::size_t i_temp = 0; i_temp < N_temp; i_temp++) {
@@ -135,12 +135,11 @@ int main() {
                 << "%" << std::endl;
 
       GyroDistrFct<N_pt_v_pll, N_pt_v_perp> S_CX =
-         (neg_density / pos_density) *  S_CX_pos - S_CX_neg;
+          (neg_density / pos_density) * S_CX_pos - S_CX_neg;
 
       kin_density[i_temp][i_vel] = density(S_CX, v_pll, v_perp);
-      kin_velocity[i_temp][i_vel] = fluid_velocity_pll(S_CX, v_pll, v_perp);
-      kin_energy[i_temp][i_vel] =
-          energy(S_CX, v_pll, v_perp) * kin_density[i_temp][i_vel];
+      kin_flux[i_temp][i_vel] = pll_flux(S_CX, v_pll, v_perp);
+      kin_energy[i_temp][i_vel] = energy_density(S_CX, v_pll, v_perp);
       std::cout << "kin energy = " << kin_energy[i_temp][i_vel] << std::endl;
 
       // fluid_density[i_temp][i_vel] =
@@ -162,11 +161,11 @@ int main() {
   // *******************************************************
 
   serialize(kin_density, "COMP_CX/kin_density");
-  serialize(kin_velocity, "COMP_CX/kin_velocity");
+  serialize(kin_flux, "COMP_CX/kin_flux");
   serialize(kin_energy, "COMP_CX/kin_energy");
 
   serialize(fluid_density, "COMP_CX/fluid_density");
-  serialize(fluid_velocity, "COMP_CX/fluid_velocity");
+  serialize(fluid_flux, "COMP_CX/fluid_flux");
   serialize(fluid_energy, "COMP_CX/fluid_energy");
 
   return 0;

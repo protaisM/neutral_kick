@@ -246,9 +246,9 @@ double density(GyroDistrFct<N_pt_vpll, N_pt_vperp> f,
 }
 
 template <std::size_t N_pt_vpll, std::size_t N_pt_vperp>
-double fluid_velocity_pll(GyroDistrFct<N_pt_vpll, N_pt_vperp> f,
-                          std::array<double, N_pt_vpll> const &v_pll,
-                          std::array<double, N_pt_vperp> const &v_perp) {
+double pll_flux(GyroDistrFct<N_pt_vpll, N_pt_vperp> f,
+                std::array<double, N_pt_vpll> const &v_pll,
+                std::array<double, N_pt_vperp> const &v_perp) {
   std::array<double, N_pt_vpll> integrand_pll;
   std::array<double, N_pt_vperp> integrand_perp;
   for (unsigned int i_pll = 0; i_pll < N_pt_vpll; i_pll++) {
@@ -257,13 +257,20 @@ double fluid_velocity_pll(GyroDistrFct<N_pt_vpll, N_pt_vperp> f,
     }
     integrand_pll[i_pll] = integrate(integrand_perp, v_perp);
   }
-  return 2 * M_PI * integrate(integrand_pll, v_pll) / density(f, v_pll, v_perp);
+  return 2 * M_PI * integrate(integrand_pll, v_pll);
 }
 
 template <std::size_t N_pt_vpll, std::size_t N_pt_vperp>
-double energy(GyroDistrFct<N_pt_vpll, N_pt_vperp> f,
-                    std::array<double, N_pt_vpll> const &v_pll,
-                    std::array<double, N_pt_vperp> const &v_perp) {
+double fluid_velocity_pll(GyroDistrFct<N_pt_vpll, N_pt_vperp> f,
+                          std::array<double, N_pt_vpll> const &v_pll,
+                          std::array<double, N_pt_vperp> const &v_perp) {
+  return pll_flux(f, v_pll, v_perp) / density(f, v_pll, v_perp);
+}
+
+template <std::size_t N_pt_vpll, std::size_t N_pt_vperp>
+double energy_density(GyroDistrFct<N_pt_vpll, N_pt_vperp> f,
+                      std::array<double, N_pt_vpll> const &v_pll,
+                      std::array<double, N_pt_vperp> const &v_perp) {
   std::array<double, N_pt_vpll> integrand_pll;
   std::array<double, N_pt_vperp> integrand_perp;
   for (unsigned int i_pll = 0; i_pll < N_pt_vpll; i_pll++) {
@@ -274,5 +281,12 @@ double energy(GyroDistrFct<N_pt_vpll, N_pt_vperp> f,
     }
     integrand_pll[i_pll] = integrate(integrand_perp, v_perp);
   }
-  return 2 * M_PI * integrate(integrand_pll, v_pll) / density(f, v_pll, v_perp);
+  return 2 * M_PI * integrate(integrand_pll, v_pll);
+}
+
+template <std::size_t N_pt_vpll, std::size_t N_pt_vperp>
+double energy(GyroDistrFct<N_pt_vpll, N_pt_vperp> f,
+              std::array<double, N_pt_vpll> const &v_pll,
+              std::array<double, N_pt_vperp> const &v_perp) {
+  return energy_density(f, v_pll, v_perp) / density(f, v_pll, v_perp);
 }

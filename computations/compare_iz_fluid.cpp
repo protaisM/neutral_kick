@@ -100,11 +100,11 @@ int main() {
             << "### Computation of the kinetic terms ###" << std::endl;
 
   std::array<std::array<double, N_vel>, N_temp> kin_density{};
-  std::array<std::array<double, N_vel>, N_temp> kin_velocity{};
+  std::array<std::array<double, N_vel>, N_temp> kin_flux{};
   std::array<std::array<double, N_vel>, N_temp> kin_energy{};
 
   std::array<std::array<double, N_vel>, N_temp> fluid_density{};
-  std::array<std::array<double, N_vel>, N_temp> fluid_velocity{};
+  std::array<std::array<double, N_vel>, N_temp> fluid_flux{};
   std::array<std::array<double, N_vel>, N_temp> fluid_energy{};
 
   for (std::size_t i_temp = 0; i_temp < N_temp; i_temp++) {
@@ -157,14 +157,13 @@ int main() {
       GyroDistrFct<N_pt_v_pll, N_pt_v_perp> new_fe = f_e + S_I_e;
 
       kin_density[i_temp][i_vel] = density(S_I_e, v_pll, v_perp);
-      kin_velocity[i_temp][i_vel] = fluid_velocity_pll(S_I_e, v_pll, v_perp);
-      kin_energy[i_temp][i_vel] =
-          energy(S_I_e, v_pll, v_perp) * kin_density[i_temp][i_vel];
+      kin_flux[i_temp][i_vel] = pll_flux(S_I_e, v_pll, v_perp);
+      kin_energy[i_temp][i_vel] = energy_density(S_I_e, v_pll, v_perp);
       std::cout << "kin energy = " << kin_energy[i_temp][i_vel] << std::endl;
 
       fluid_density[i_temp][i_vel] =
           normalised_sigma_v_iz(sigma_I_beb, temperature, norm_infos);
-      fluid_velocity[i_temp][i_vel] = 0.;
+      fluid_flux[i_temp][i_vel] = 0.;
       fluid_energy[i_temp][i_vel] =
           (-normalised_sigma_v_iz(sigma_I_beb, temperature, norm_infos) * E_I /
            norm_infos.T_0);
@@ -180,11 +179,11 @@ int main() {
   // *******************************************************
 
   serialize(kin_density, "COMP/kin_density");
-  serialize(kin_velocity, "COMP/kin_velocity");
+  serialize(kin_flux, "COMP/kin_flux");
   serialize(kin_energy, "COMP/kin_energy");
 
   serialize(fluid_density, "COMP/fluid_density");
-  serialize(fluid_velocity, "COMP/fluid_velocity");
+  serialize(fluid_flux, "COMP/fluid_flux");
   serialize(fluid_energy, "COMP/fluid_energy");
 
   return 0;

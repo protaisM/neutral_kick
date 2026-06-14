@@ -31,10 +31,10 @@ kin_density = np.fromfile(f"{location}/kin_density.bin",
                           dtype=np.float64).reshape((n_T, n_u))
 fluid_density = np.fromfile(f"{location}/fluid_density.bin",
                             dtype=np.float64).reshape((n_T, n_u))
-kin_velocity = np.fromfile(f"{location}/kin_velocity.bin",
-                           dtype=np.float64).reshape((n_T, n_u))
-fluid_velocity = np.fromfile(f"{location}/fluid_velocity.bin",
-                             dtype=np.float64).reshape((n_T, n_u))
+kin_flux = np.fromfile(f"{location}/kin_flux.bin",
+                       dtype=np.float64).reshape((n_T, n_u))
+fluid_flux = np.fromfile(f"{location}/fluid_flux.bin",
+                         dtype=np.float64).reshape((n_T, n_u))
 kin_energy = np.fromfile(f"{location}/kin_energy.bin",
                          dtype=np.float64).reshape((n_T, n_u))
 fluid_energy = np.fromfile(f"{location}/fluid_energy.bin",
@@ -56,10 +56,10 @@ plt.rc('figure', titlesize=BIGGER_SIZE)  # fontsize of the figure title
 plt_tools.compare_fluid_kinetic(
     kin_density, fluid_density, T_arr, u_arr, T_0, "Density source")
 
-kin_velocity = -kin_velocity
-fluid_velocity = -fluid_velocity
+kin_flux = -kin_flux
+fluid_flux = -fluid_flux
 plt_tools.compare_fluid_kinetic(
-    kin_velocity, fluid_velocity, T_arr, u_arr, T_0, "Velocity sink")
+    kin_flux, fluid_flux, T_arr, u_arr, T_0, "Flux sink")
 
 kin_energy = -kin_energy
 fluid_energy = -fluid_energy
