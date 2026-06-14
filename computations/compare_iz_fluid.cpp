@@ -8,7 +8,6 @@
 #include "distr_fct.hpp"
 #include "ejec.hpp"
 #include "gyroaverage.hpp"
-#include "ion_terms.hpp"
 #include "normalisation.hpp"
 #include "numpy_like.hpp"
 #include "sd_sink.hpp"

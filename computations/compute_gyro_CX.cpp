@@ -16,8 +16,8 @@
 
 int main() {
 
-  constexpr std::size_t N_pt_v_pll = 64;
-  constexpr std::size_t N_pt_v_perp = 32;
+  constexpr std::size_t N_pt_v_pll = 128;
+  constexpr std::size_t N_pt_v_perp = 64;
   constexpr double v_max = 6;
 
   double ratio_nN_ne = 1.;
@@ -93,11 +93,13 @@ int main() {
             << 200 * density(S_CX_pos - S_CX_neg, v_pll, v_perp) /
                    density(S_CX_pos + S_CX_neg, v_pll, v_perp)
             << "%" << std::endl;
+  std::cout << "Pos: " << density(S_CX_pos, v_pll, v_perp) << std::endl;
+  std::cout << "Neg: " << density(S_CX_neg, v_pll, v_perp) << std::endl;
 
-  serialize(S_CX_pos, "CX/S_CX_pos");
-  serialize(density(S_CX_pos, v_pll, v_perp) /
-                density(S_CX_neg, v_pll, v_perp) * S_CX_neg,
-            "CX/S_CX_neg");
+  serialize(S_CX_neg, "CX/S_CX_neg");
+  serialize(density(S_CX_neg, v_pll, v_perp) /
+                density(S_CX_pos, v_pll, v_perp) * S_CX_pos,
+            "CX/S_CX_pos");
 
   return 0;
 }

@@ -3,6 +3,7 @@ add_executable(compute_G_N compute_G_N.cpp)
 add_executable(compute_gyro_CX compute_gyro_CX.cpp)
 
 add_executable(compare_iz_fluid compare_iz_fluid.cpp)
+add_executable(compare_cx_fluid compare_cx_fluid.cpp)
 
 target_link_libraries(compute_gyro_iz
     PUBLIC
@@ -33,6 +34,14 @@ target_link_libraries(compare_iz_fluid
         fluid_terms
 )
 
+target_link_libraries(compare_cx_fluid
+    PUBLIC
+        OpenMP::OpenMP_CXX
+        data
+        gyro_terms
+        fluid_terms
+)
+
 set_target_properties(compute_gyro_iz
     PROPERTIES
     RUNTIME_OUTPUT_DIRECTORY ${CMAKE_SOURCE_DIR}/bin
@@ -53,3 +62,7 @@ set_target_properties(compare_iz_fluid
     RUNTIME_OUTPUT_DIRECTORY ${CMAKE_SOURCE_DIR}/bin
 )
 
+set_target_properties(compare_cx_fluid
+    PROPERTIES
+    RUNTIME_OUTPUT_DIRECTORY ${CMAKE_SOURCE_DIR}/bin
+)

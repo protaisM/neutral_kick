@@ -47,6 +47,7 @@ void compute_CX_ion(GyroDistrFct<N_pt_vpll, N_pt_vperp> &out_pos,
                     double ratio_nN_ne) {
 
   double ratio_vTN_vTi = std::sqrt(neutrals.temperature / normalisation.T_0);
+  double ratio_vTi_vTN = 1. / ratio_vTN_vTi;
 
   for (std::size_t i_vpll = 0; i_vpll < N_pt_vpll; i_vpll++) {
     double v_pll = v_pll_arr[i_vpll];
@@ -55,8 +56,9 @@ void compute_CX_ion(GyroDistrFct<N_pt_vpll, N_pt_vperp> &out_pos,
       double v_perp = v_perp_arr[i_vperp];
 
       double f_i_v = f_i[i_vpll][i_vperp];
-      double f_N_v = normalised_drifting_maxwellian_gyro(v_pll, v_perp, 1.,
-                                                         neutrals.v_fluid_pll);
+      double f_N_v = normalised_drifting_maxwellian_gyro(
+          ratio_vTN_vTi * v_pll, ratio_vTN_vTi * v_perp, 1.,
+          neutrals.v_fluid_pll);
 
       // double integration in delta_v_pll and w_perp
       std::array<double, N_pt_vpll> outer_integrand_pos{};
@@ -71,17 +73,22 @@ void compute_CX_ion(GyroDistrFct<N_pt_vpll, N_pt_vperp> &out_pos,
         for (unsigned int i_wperp = 0; i_wperp < N_pt_vperp; i_wperp++) {
           double w_perp = v_perp_arr[i_wperp];
           double f_N_w =
-              normalised_drifting_maxwellian_gyro(w_pll, w_perp,
-                                                  1., // = T_N / T_N
+              normalised_drifting_maxwellian_gyro(w_pll,  // normalised to vTN
+                                                  w_perp, // normalised to vTN
+                                                  1.,     // = T_N / T_N
                                                   neutrals.v_fluid_pll);
 
           // interpolation of the distr fct at the point we want
           double f_i_w =
               interp2D_uniform(f_i, v_pll_arr, v_perp_arr,
-                               ratio_vTN_vTi * w_pll, ratio_vTN_vTi * w_perp);
+                               ratio_vTi_vTN * w_pll, // normalised to vTi
+                               ratio_vTi_vTN * w_perp // normalised to vTi
+              );
 
-          double G_CX = compute_G_CX<8>(delta_vpll, v_perp,
-                                        ratio_vTN_vTi * w_perp, normalisation);
+          double G_CX =
+              compute_G_CX<8>(delta_vpll, v_perp,
+                              ratio_vTi_vTN * w_perp, // normalised to vTi
+                              normalisation);
 
           // difference of distribution functions
           double f_pos = f_N_v * f_i_w;
