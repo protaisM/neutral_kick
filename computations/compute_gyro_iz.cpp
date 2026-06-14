@@ -68,9 +68,9 @@ int main() {
   precomputed_source->deserialize("IZ/G_N_source");
 
   // ejec for electrons
-  std::unique_ptr<Precomputable_ejec<N_pt_v_pll, N_pt_v_perp, 64>>
+  std::unique_ptr<Precomputable_ejec<N_pt_v_pll, N_pt_v_perp, 128>>
       precomputed_ejec =
-          std::make_unique<Precomputable_ejec<N_pt_v_pll, N_pt_v_perp, 64>>();
+          std::make_unique<Precomputable_ejec<N_pt_v_pll, N_pt_v_perp, 128>>();
   precomputed_ejec->deserialize("IZ/G_N_ejec");
 
   // *******************************************************

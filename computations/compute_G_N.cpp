@@ -20,8 +20,8 @@ int main() {
   // ******************* Initialization ********************
   // *******************************************************
 
-  constexpr std::size_t N_pt_v_pll = 64 / 2;
-  constexpr std::size_t N_pt_v_perp = 32 / 2;
+  constexpr std::size_t N_pt_v_pll = 64;
+  constexpr std::size_t N_pt_v_perp = 32;
   constexpr double v_max = 4;
 
   Normalisation_infos norm_infos;
@@ -93,9 +93,9 @@ int main() {
 
   // ejec for electrons
   begin_time = clock();
-  std::unique_ptr<Precomputable_ejec<N_pt_v_pll, N_pt_v_perp, 64>>
+  std::unique_ptr<Precomputable_ejec<N_pt_v_pll, N_pt_v_perp, 128>>
       precomputed_ejec =
-          std::make_unique<Precomputable_ejec<N_pt_v_pll, N_pt_v_perp, 64>>();
+          std::make_unique<Precomputable_ejec<N_pt_v_pll, N_pt_v_perp, 128>>();
   precomputed_ejec->operator()(neutrals, v_pll, v_perp, norm_infos);
   precomputed_ejec->serialize("IZ/G_N_ejec");
   std::cout << "Precomputation of G_N_ejec: "

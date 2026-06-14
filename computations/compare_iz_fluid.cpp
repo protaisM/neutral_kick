@@ -19,8 +19,8 @@ int main() {
 
   // *******************************************************
   // ************* To be changed every time ****************
-  constexpr std::size_t N_pt_v_pll = 64 / 2;
-  constexpr std::size_t N_pt_v_perp = 32 / 2;
+  constexpr std::size_t N_pt_v_pll = 64;
+  constexpr std::size_t N_pt_v_perp = 32;
   // *******************************************************
 
   double ratio_nN_ne = 1.;
@@ -62,9 +62,9 @@ int main() {
   precomputed_source->deserialize("IZ/G_N_source");
 
   // ejec for electrons
-  std::unique_ptr<Precomputable_ejec<N_pt_v_pll, N_pt_v_perp, 64>>
+  std::unique_ptr<Precomputable_ejec<N_pt_v_pll, N_pt_v_perp, 128>>
       precomputed_ejec =
-          std::make_unique<Precomputable_ejec<N_pt_v_pll, N_pt_v_perp, 64>>();
+          std::make_unique<Precomputable_ejec<N_pt_v_pll, N_pt_v_perp, 128>>();
   precomputed_ejec->deserialize("IZ/G_N_ejec");
 
   // *******************************************************

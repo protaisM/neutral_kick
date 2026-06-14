@@ -189,3 +189,16 @@ def compare_fluid_kinetic(kin, fluid, T_arr, u_arr, T_0, title):
         pad=0.02
     )
     cbar.set_label(title)
+
+    fig2 = plt.figure(dpi=400, layout="constrained",
+                      figsize=(6.5, 6.5))
+    im = plt.imshow(100 * (kin - fluid) / kin,
+                    origin='lower',
+                    extent=extent,
+                    aspect='auto',
+                    cmap='plasma',
+                    )
+    fig2.colorbar(im)
+    plt.title(f"{title} error [%]")
+    plt.ylabel(r"$T_e[eV]$")
+    plt.xlabel(r"$v_e[v_{T_e}]$")
