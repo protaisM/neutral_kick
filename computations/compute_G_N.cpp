@@ -3,6 +3,8 @@
 #include <fstream>
 #include <iostream>
 #include <memory>
+#include <chrono>
+#include <ctime>
 #include <string>
 
 #include "distr_fct.hpp"
@@ -19,10 +21,19 @@ int main() {
   // *******************************************************
   // ******************* Initialization ********************
   // *******************************************************
+ 
+  std::ofstream out;
+  out.open("log.log");
+
+  auto now = std::chrono::system_clock::now();
+  std::time_t now_time = std::chrono::system_clock::to_time_t(now);
+  out << "####### New simulation #######" << std::endl;
+  out << std::ctime(&now_time) << std::endl;
 
   constexpr std::size_t N_pt_v_pll = 64;
   constexpr std::size_t N_pt_v_perp = 32;
   constexpr double v_max = 4;
+  constexpr std::size_t precision = 128;
 
   Normalisation_infos norm_infos;
   norm_infos.B_0 = 3;
@@ -44,6 +55,13 @@ int main() {
             << std::endl;
   std::cout << "Ion cyclotron frequency: " << norm_infos.ion_cyclotron_freq()
             << std::endl;
+
+  out << "Size v_pll: " << N_pt_v_pll << ", v_perp: " << N_pt_v_perp << std::endl;
+  out << "v_max: " << v_max << std::endl;
+  out << "Precision for source and ejec: " << precision << std::endl;
+  out << "Temperature of normalisation plasma [eV]: " << norm_infos.T_0 << std::endl;
+  out << "Temperature of the neutrals [eV]: " << neutrals.temperature << std::endl;
+  out << "Parallel fluid velocity of the neutrals (normalised to v_{T_N}): " << neutrals.v_fluid_pll << std::endl;
 
   std::array<double, N_pt_v_pll> v_pll = linspace<N_pt_v_pll>(-v_max, v_max);
   std::array<double, N_pt_v_perp> v_perp = linspace<N_pt_v_perp>(0, v_max);
@@ -67,7 +85,7 @@ int main() {
   // ****************** Precomputations ********************
   // *******************************************************
 
-  std::cout << std::endl << "### Precomputations ###" << std::endl;
+  out << std::endl << "### Precomputations ###" << std::endl;
 
   // sd_sink for electrons
   double begin_time = clock();
@@ -76,31 +94,32 @@ int main() {
           std::make_unique<Precomputable_sink<N_pt_v_pll, N_pt_v_perp>>();
   precomputed_sink->operator()(neutrals, v_pll, v_perp, norm_infos);
   precomputed_sink->serialize("IZ/G_N_sink");
-  std::cout << "Precomputation of G_N_sink: "
+  out << "Precomputation of G_N_sink: "
             << float(clock() - begin_time) / CLOCKS_PER_SEC << " seconds"
             << std::endl;
 
   // sd_source for electrons
   begin_time = clock();
-  std::unique_ptr<Precomputable_source<N_pt_v_pll, N_pt_v_perp, 128>>
+  std::unique_ptr<Precomputable_source<N_pt_v_pll, N_pt_v_perp, precision>>
       precomputed_source = std::make_unique<
-          Precomputable_source<N_pt_v_pll, N_pt_v_perp, 128>>();
+          Precomputable_source<N_pt_v_pll, N_pt_v_perp, precision>>();
   precomputed_source->operator()(neutrals, v_pll, v_perp, norm_infos);
   precomputed_source->serialize("IZ/G_N_source");
-  std::cout << "Precomputation of G_N_source: "
+  out << "Precomputation of G_N_source: "
             << float(clock() - begin_time) / CLOCKS_PER_SEC << " seconds"
             << std::endl;
 
   // ejec for electrons
   begin_time = clock();
-  std::unique_ptr<Precomputable_ejec<N_pt_v_pll, N_pt_v_perp, 128>>
+  std::unique_ptr<Precomputable_ejec<N_pt_v_pll, N_pt_v_perp, precision>>
       precomputed_ejec =
-          std::make_unique<Precomputable_ejec<N_pt_v_pll, N_pt_v_perp, 128>>();
+          std::make_unique<Precomputable_ejec<N_pt_v_pll, N_pt_v_perp, precision>>();
   precomputed_ejec->operator()(neutrals, v_pll, v_perp, norm_infos);
   precomputed_ejec->serialize("IZ/G_N_ejec");
-  std::cout << "Precomputation of G_N_ejec: "
+  out << "Precomputation of G_N_ejec: "
             << float(clock() - begin_time) / CLOCKS_PER_SEC << " seconds"
             << std::endl;
+  out.close();
 
   return 0;
 }
