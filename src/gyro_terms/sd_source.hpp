@@ -44,11 +44,11 @@ inline double compute_G_source(double delta_v_pll, double v_perp, double w_perp,
 
 template <std::size_t N_pt_vpll, std::size_t N_pt_vperp,
           std::size_t lambda_sd_precision>
-LambdaGrid<N_pt_vpll, N_pt_vperp, lambda_sd_precision>
-create_lambda_sd_grid(std::array<double, N_pt_vpll> const &v_pll_arr,
+void create_lambda_sd_grid(
+LambdaGrid<N_pt_vpll, N_pt_vperp, lambda_sd_precision>& grid,
+        std::array<double, N_pt_vpll> const &v_pll_arr,
                       std::array<double, N_pt_vperp> const &v_perp_arr,
                       Normalisation_infos const norm) {
-  LambdaGrid<N_pt_vpll, N_pt_vperp, lambda_sd_precision> lambda_sd_grid{};
   for (unsigned int i_vpll = 0; i_vpll < N_pt_vpll; i_vpll++) {
     for (unsigned int i_vperp = 0; i_vperp < N_pt_vperp; i_vperp++) {
       double v_pll = v_pll_arr[i_vpll];
@@ -74,10 +74,9 @@ create_lambda_sd_grid(std::array<double, N_pt_vpll> const &v_pll_arr,
       // should this be a linspace? -> no
       std::array<double, lambda_sd_precision> lambda_arr =
           linspace<lambda_sd_precision>(lambda_min, lambda_max);
-      lambda_sd_grid[i_vpll][i_vperp] = lambda_arr;
+      grid[i_vpll][i_vperp] = lambda_arr;
     }
   }
-  return lambda_sd_grid;
 }
 
 template <std::size_t N_pt_vpll, std::size_t N_pt_vperp,
@@ -98,8 +97,7 @@ struct Precomputable_source {
     double ratio_vTN_vTe = 1. / ratio_vTe_vTN;
 
     // first, the grid in lambda_sd
-    m_lambda_sd_grid =
-        create_lambda_sd_grid<N_pt_vpll, N_pt_vperp, lambda_precision>(
+    create_lambda_sd_grid<N_pt_vpll, N_pt_vperp, lambda_precision>(m_lambda_sd_grid,
             v_pll_arr, v_perp_arr, normalisation);
 
     // compute G_N(v_pll, v_perp, lambda_sd)
