@@ -10,6 +10,7 @@
 #include "ion_terms.hpp"
 #include "normalisation.hpp"
 #include "numpy_like.hpp"
+#include "sigma_v.hpp"
 
 int main() {
 
@@ -137,18 +138,25 @@ int main() {
       GyroDistrFct<N_pt_v_pll, N_pt_v_perp> S_CX =
           (neg_density / pos_density) * S_CX_pos - S_CX_neg;
 
-      kin_density[i_temp][i_vel] = density(S_CX, v_pll, v_perp);
+      kin_density[i_temp][i_vel] = density(S_CX_neg, v_pll, v_perp);
       kin_flux[i_temp][i_vel] = pll_flux(S_CX, v_pll, v_perp);
       kin_energy[i_temp][i_vel] = energy_density(S_CX, v_pll, v_perp);
       std::cout << "kin energy = " << kin_energy[i_temp][i_vel] << std::endl;
 
-      // fluid_density[i_temp][i_vel] =
-      //     normalised_sigma_v_iz(sigma_I_beb, temperature, norm_infos);
-      // fluid_velocity[i_temp][i_vel] = 0.;
-      // fluid_energy[i_temp][i_vel] =
-      //     (-normalised_sigma_v_iz(sigma_I_beb, temperature, norm_infos) * E_I
-      //     /
-      //      norm_infos.T_0);
+      double ratio_vTN_vTi = std::sqrt(neutrals.temperature / norm_infos.T_0);
+      double ratio_vTi_vTN = 1. / ratio_vTN_vTi;
+      fluid_density[i_temp][i_vel] =
+          normalised_sigma_v_cx(sigma_I_beb, temperature, norm_infos);
+      fluid_flux[i_temp][i_vel] =
+          normalised_sigma_v_cx(sigma_I_beb, temperature, norm_infos) *
+          (neutrals.v_fluid_pll - velocity);
+      double E_N = 1.5 * neutrals.temperature / norm_infos.T_0 +
+                   0.5 * ratio_vTi_vTN * ratio_vTi_vTN * neutrals.v_fluid_pll *
+                       neutrals.v_fluid_pll;
+      double E_i = 1.5 * temperature + 0.5 * velocity * velocity;
+      fluid_energy[i_temp][i_vel] =
+          -normalised_sigma_v_iz(sigma_I_beb, temperature, norm_infos) *
+          (E_N - E_i);
       // std::cout << "fluid energy = " << fluid_energy[i_temp][i_vel]
       //           << std::endl;
     }
