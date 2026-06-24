@@ -13,6 +13,10 @@ location = "/home/mp281228/Documents/scripts/gyro_terms/bin/IZ"
 v_pll = np.fromfile(f"{location}/v_pll.bin", dtype=np.float64)
 v_perp = np.fromfile(f"{location}/v_perp.bin", dtype=np.float64)
 
+normalisation_arr = np.fromfile(
+    f"{location}/normalisation.bin", dtype=np.float64)
+B_0, T_0, n_0, sqrt_mi_me = normalisation_arr
+
 nvpll = np.size(v_pll)
 nvperp = np.size(v_perp)
 
@@ -29,17 +33,16 @@ S_source_e = np.fromfile(f"{location}/S_source_e.bin",
 S_ejec_e = np.fromfile(f"{location}/S_ejec_e.bin",
                        dtype=np.float64).reshape((nvpll, nvperp))
 
-T0 = 20
 E_I = 13.6
-# 0.5 v^2 = E_I / T0
-# v^2 = 2E_I / T0
-energy_cutoff = 2 * E_I / T0
+# 0.5 v^2 = E_I / T_0
+# v^2 = 2E_I / T_0
+energy_cutoff = 2 * E_I / T_0
 vpll_curve_EI = np.linspace(-np.sqrt(energy_cutoff),
                             np.sqrt(energy_cutoff), 400)
 vperp_curve_EI = np.sqrt(energy_cutoff - vpll_curve_EI**2)
 
 E_max = 13.6 * 4.
-energy_max = 2 * E_max / T0
+energy_max = 2 * E_max / T_0
 vpll_curve_Emax = np.linspace(-np.sqrt(energy_max), np.sqrt(energy_max), 400)
 vperp_curve_Emax = np.sqrt(energy_max - vpll_curve_Emax**2)
 

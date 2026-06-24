@@ -99,7 +99,7 @@ def plot_only_heatmaps(f, f_N, Source_term, v_pll, v_perp,
               cmap='viridis',
               # norm=LogNorm()
               )
-    ax.set_title(title)
+    # ax.set_title(title)
 
     # labels
     ax.set_xlabel(r'$v_\perp$')
@@ -199,6 +199,21 @@ def compare_fluid_kinetic(kin, fluid, T_arr, u_arr, T_0, title):
                     cmap='plasma',
                     )
     fig2.colorbar(im)
-    plt.title(f"{title} error [%]")
+    plt.title(f"{title} discrepancy [%]")
     plt.ylabel(r"$T_e[eV]$")
     plt.xlabel(r"$v_e[v_{T_e}]$")
+    plt.savefig(f"{title}_error.pdf")
+
+    fig3 = plt.figure(dpi=400, layout="constrained",
+                      figsize=(6.5, 6.5))
+    im3 = plt.imshow(kin,
+                     origin='lower',
+                     extent=extent,
+                     aspect='auto',
+                     cmap='plasma',
+                     )
+    fig3.colorbar(im3)
+    plt.title(f"{title}")
+    plt.ylabel(r"$T_e[eV]$")
+    plt.xlabel(r"$v_e[v_{T_e}]$")
+    plt.savefig(f"{title}_kin.pdf")

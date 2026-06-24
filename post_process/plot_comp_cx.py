@@ -59,7 +59,7 @@ plt_tools.compare_fluid_kinetic(
 kin_flux = -kin_flux
 fluid_flux = -fluid_flux
 plt_tools.compare_fluid_kinetic(
-    kin_flux, fluid_flux, T_arr, u_arr, T_0, "Flux sink")
+    kin_flux, fluid_flux, T_arr, u_arr, T_0, "Momentum sink")
 
 kin_energy = -kin_energy
 fluid_energy = -fluid_energy

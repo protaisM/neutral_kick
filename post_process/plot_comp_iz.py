@@ -42,8 +42,8 @@ fluid_energy = np.fromfile(f"{location}/fluid_energy.bin",
 
 # param plotting
 SMALL_SIZE = 13   # tiks
-MEDIUM_SIZE = 20  # labels
-BIGGER_SIZE = 22  # title
+MEDIUM_SIZE = 16  # labels
+BIGGER_SIZE = 18  # title
 
 plt.rc('font', size=SMALL_SIZE)          # controls default text sizes
 plt.rc('axes', titlesize=MEDIUM_SIZE)    # fontsize of the axes title
@@ -59,7 +59,7 @@ plt_tools.compare_fluid_kinetic(
 kin_flux = -kin_flux
 fluid_flux = -fluid_flux
 plt_tools.compare_fluid_kinetic(
-    kin_flux, fluid_flux, T_arr, u_arr, T_0, "Flux sink")
+    kin_flux, fluid_flux, T_arr, u_arr, T_0, "Momentum sink")
 
 kin_energy = -kin_energy
 fluid_energy = -fluid_energy
