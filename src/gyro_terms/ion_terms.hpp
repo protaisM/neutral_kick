@@ -50,64 +50,81 @@ void compute_CX_ion(GyroDistrFct<N_pt_vpll, N_pt_vperp> &out_pos,
   double ratio_vTi_vTN = 1. / ratio_vTN_vTi;
 
   for (std::size_t i_vpll = 0; i_vpll < N_pt_vpll; i_vpll++) {
-    double v_pll = v_pll_arr[i_vpll];
+    double v_pll = v_pll_arr[i_vpll]; // normalised to vTi
 
     for (std::size_t i_vperp = 0; i_vperp < N_pt_vperp; i_vperp++) {
-      double v_perp = v_perp_arr[i_vperp];
+      double v_perp = v_perp_arr[i_vperp]; // normalised to vTi
 
       double f_i_v = f_i[i_vpll][i_vperp];
       double f_N_v = normalised_drifting_maxwellian_gyro(
-          ratio_vTN_vTi * v_pll, ratio_vTN_vTi * v_perp, 1.,
+          ratio_vTN_vTi * v_pll,  // normalised to vTN
+          ratio_vTN_vTi * v_perp, // normalised to vTN
+          1.,                     // = T_N / T_N
           neutrals.v_fluid_pll);
 
       // double integration in delta_v_pll and w_perp
       std::array<double, N_pt_vpll> outer_integrand_pos{};
       std::array<double, N_pt_vpll> outer_integrand_neg{};
-      for (unsigned int i_deltavpll = 0; i_deltavpll < N_pt_vpll;
-           i_deltavpll++) {
+
+      for (unsigned int i_wpll = 0; i_wpll < N_pt_vpll; i_wpll++) {
         std::array<double, N_pt_vperp> inner_integrand_pos{};
+        double w_pll = v_pll_arr[i_wpll];  // normalised to vTi
+        double delta_vpll = v_pll - w_pll; // normalised to vTi
+
+        for (unsigned int i_wperp = 0; i_wperp < N_pt_vperp; i_wperp++) {
+          double w_perp = v_perp_arr[i_wperp]; // normalised to vTi
+
+          // interpolation of the distr fct at the point we want
+          double f_i_w = interp2D_uniform(f_i, v_pll_arr, v_perp_arr,
+                                          w_pll, // normalised to vTi
+                                          w_perp // normalised to vTi
+          );
+          double G_CX = compute_G_CX<16>(delta_vpll, // normalised to vTi
+                                         v_perp,     // normalised to vTi
+                                         w_perp,     // normalised to vTi
+                                         normalisation);
+          // difference of distribution functions
+          double f_pos = f_N_v * f_i_w;
+          inner_integrand_pos[i_wperp] = w_perp * f_pos * G_CX;
+        }
+        // integrate once
+        outer_integrand_pos[i_wpll] =
+            ratio_vTN_vTi * integrate(inner_integrand_pos, v_perp_arr);
+      }
+
+      for (unsigned int i_wpll = 0; i_wpll < N_pt_vpll; i_wpll++) {
         std::array<double, N_pt_vperp> inner_integrand_neg{};
-        double w_pll = v_pll_arr[i_deltavpll];             // normalised to vTN
+        double w_pll = v_pll_arr[i_wpll];                  // normalised to vTN
         double delta_vpll = v_pll - ratio_vTN_vTi * w_pll; // normalised to vTi
 
         for (unsigned int i_wperp = 0; i_wperp < N_pt_vperp; i_wperp++) {
-          double w_perp = v_perp_arr[i_wperp];
+          double w_perp = v_perp_arr[i_wperp]; // normalised to vTN
           double f_N_w =
               normalised_drifting_maxwellian_gyro(w_pll,  // normalised to vTN
                                                   w_perp, // normalised to vTN
                                                   1.,     // = T_N / T_N
                                                   neutrals.v_fluid_pll);
-
-          // interpolation of the distr fct at the point we want
-          double f_i_w =
-              interp2D_uniform(f_i, v_pll_arr, v_perp_arr,
-                               ratio_vTi_vTN * w_pll, // normalised to vTi
-                               ratio_vTi_vTN * w_perp // normalised to vTi
-              );
-
           double G_CX =
-              compute_G_CX<8>(delta_vpll, v_perp,
-                              ratio_vTi_vTN * w_perp, // normalised to vTi
-                              normalisation);
+              compute_G_CX<16>(delta_vpll,             // normalised to vTi
+                               v_perp,                 // normalised to vTi
+                               ratio_vTi_vTN * w_perp, // normalised to vTi
+                               normalisation);
 
           // difference of distribution functions
-          double f_pos = f_N_v * f_i_w;
           double f_neg = f_i_v * f_N_w;
-          inner_integrand_pos[i_wperp] = w_perp * f_pos * G_CX;
           inner_integrand_neg[i_wperp] = w_perp * f_neg * G_CX;
         }
         // integrate once
-        outer_integrand_pos[i_deltavpll] =
-            integrate(inner_integrand_pos, v_perp_arr);
-        outer_integrand_neg[i_deltavpll] =
-            integrate(inner_integrand_neg, v_perp_arr);
+        outer_integrand_neg[i_wpll] =
+            ratio_vTi_vTN * integrate(inner_integrand_neg, v_perp_arr);
       }
+
       // integrate a second time,
       // and store the result
-      out_pos[i_vpll][i_vperp] =
-          ratio_nN_ne * integrate(outer_integrand_pos, v_pll_arr);
-      out_neg[i_vpll][i_vperp] =
-          ratio_nN_ne * integrate(outer_integrand_neg, v_pll_arr);
+      out_pos[i_vpll][i_vperp] = ratio_vTN_vTi * ratio_nN_ne *
+                                 integrate(outer_integrand_pos, v_pll_arr);
+      out_neg[i_vpll][i_vperp] = ratio_vTi_vTN * ratio_nN_ne *
+                                 integrate(outer_integrand_neg, v_pll_arr);
     }
   }
 }
