@@ -57,9 +57,8 @@ struct Precomputable_sink {
         // computations of G_N
         // double integration in delta_v_pll and w_perp
         std::array<double, N_pt_vpll> integrand_deltavpll{};
-        for (std::size_t i_deltavpll = 0; i_deltavpll < N_pt_vpll;
-             i_deltavpll++) {
-          double w_pll = v_pll_arr[i_deltavpll]; // normalised to vTN
+        for (std::size_t i_wpll = 0; i_wpll < N_pt_vpll; i_wpll++) {
+          double w_pll = v_pll_arr[i_wpll]; // normalised to vTN
           double delta_vpll =
               v_pll - ratio_vTN_vTe * w_pll; // normalised to vTe
 
@@ -78,8 +77,7 @@ struct Precomputable_sink {
             integrand_wperp[i_wperp] = w_perp * f_N_w * G_sink;
           }
           // integrate once
-          integrand_deltavpll[i_deltavpll] =
-              integrate(integrand_wperp, v_perp_arr);
+          integrand_deltavpll[i_wpll] = integrate(integrand_wperp, v_perp_arr);
         }
 
         // integrate twice

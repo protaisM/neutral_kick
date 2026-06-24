@@ -45,23 +45,23 @@ inline double compute_G_source(double delta_v_pll, double v_perp, double w_perp,
 template <std::size_t N_pt_vpll, std::size_t N_pt_vperp,
           std::size_t lambda_sd_precision>
 void create_lambda_sd_grid(
-LambdaGrid<N_pt_vpll, N_pt_vperp, lambda_sd_precision>& grid,
-        std::array<double, N_pt_vpll> const &v_pll_arr,
-                      std::array<double, N_pt_vperp> const &v_perp_arr,
-                      Normalisation_infos const norm) {
+    LambdaGrid<N_pt_vpll, N_pt_vperp, lambda_sd_precision> &grid,
+    std::array<double, N_pt_vpll> const &v_pll_arr,
+    std::array<double, N_pt_vperp> const &v_perp_arr,
+    Normalisation_infos const normalisation) {
   for (unsigned int i_vpll = 0; i_vpll < N_pt_vpll; i_vpll++) {
     for (unsigned int i_vperp = 0; i_vperp < N_pt_vperp; i_vperp++) {
       double v_pll = v_pll_arr[i_vpll];
       double v_perp = v_perp_arr[i_vperp];
 
       // best lambda values, according to v_pll and v_perp
-      double E_v = 0.5 * (v_pll * v_pll + v_perp * v_perp) * norm.T_0;
+      double E_v = 0.5 * (v_pll * v_pll + v_perp * v_perp) * normalisation.T_0;
       double lambda_min = 1.;
       double lambda_max = 1.;
       // lambda_min = std::sqrt((E_v + E_I) / E_v);
 
       // security to not miss the effect of neutrals at low velocity
-      double security = 1 + 1. / norm.sqrt_mi_me;
+      double security = 1 + 1. / normalisation.sqrt_mi_me;
       if (E_v > 0) {
         lambda_max = security * std::sqrt((2 * E_v + E_I) / E_v);
       }
@@ -97,8 +97,8 @@ struct Precomputable_source {
     double ratio_vTN_vTe = 1. / ratio_vTe_vTN;
 
     // first, the grid in lambda_sd
-    create_lambda_sd_grid<N_pt_vpll, N_pt_vperp, lambda_precision>(m_lambda_sd_grid,
-            v_pll_arr, v_perp_arr, normalisation);
+    create_lambda_sd_grid<N_pt_vpll, N_pt_vperp, lambda_precision>(
+        m_lambda_sd_grid, v_pll_arr, v_perp_arr, normalisation);
 
     // compute G_N(v_pll, v_perp, lambda_sd)
     for (std::size_t i_vpll = 0; i_vpll < N_pt_vpll; i_vpll++) {
@@ -114,9 +114,8 @@ struct Precomputable_source {
           // computations of G_N
           // double integration in delta_v_pll and w_perp
           std::array<double, N_pt_vpll> integrand_deltavpll{};
-          for (std::size_t i_deltavpll = 0; i_deltavpll < N_pt_vpll;
-               i_deltavpll++) {
-            double w_pll = v_pll_arr[i_deltavpll]; // normalised to vTN
+          for (std::size_t i_wpll = 0; i_wpll < N_pt_vpll; i_wpll++) {
+            double w_pll = v_pll_arr[i_wpll]; // normalised to vTN
             double delta_vpll =
                 v_pll - ratio_vTN_vTe * w_pll; // normalised to vTe
 
@@ -136,7 +135,7 @@ struct Precomputable_source {
               integrand_wperp[i_wperp] = w_perp * f_N_w * G_source;
             }
             // integrate once
-            integrand_deltavpll[i_deltavpll] =
+            integrand_deltavpll[i_wpll] =
                 integrate(integrand_wperp, v_perp_arr);
           }
 

@@ -74,9 +74,8 @@ struct Precomputable_ejec {
           // computations of G_N
           // double integration in delta_v_pll and w_perp
           std::array<double, N_pt_vpll> integrand_deltavpll{};
-          for (unsigned int i_deltavpll = 0; i_deltavpll < N_pt_vpll;
-               i_deltavpll++) {
-            double w_pll = v_pll_arr[i_deltavpll]; // normalised to vTN
+          for (unsigned int i_wpll = 0; i_wpll < N_pt_vpll; i_wpll++) {
+            double w_pll = v_pll_arr[i_wpll]; // normalised to vTN
             double delta_vpll =
                 v_pll - ratio_vTN_vTe * w_pll; // normalised to vTe
 
@@ -86,7 +85,7 @@ struct Precomputable_ejec {
 
               double G_ejec =
                   compute_G_ejec<16>(delta_vpll, v_perp, ratio_vTN_vTe * w_perp,
-                                    norm_u, normalisation);
+                                     norm_u, normalisation);
 
               double f_N_w =
                   normalised_drifting_maxwellian_gyro(w_pll, w_perp,
@@ -96,7 +95,7 @@ struct Precomputable_ejec {
               integrand_wperp[i_wperp] = w_perp * f_N_w * G_ejec;
             }
             // integrate once
-            integrand_deltavpll[i_deltavpll] =
+            integrand_deltavpll[i_wpll] =
                 integrate(integrand_wperp, v_perp_arr);
           }
 
