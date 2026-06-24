@@ -163,7 +163,7 @@ int main() {
 
       fluid_density[i_temp][i_vel] =
           normalised_sigma_v_iz(sigma_I_beb, temperature, norm_infos);
-      fluid_flux[i_temp][i_vel] = 0.;
+      fluid_flux[i_temp][i_vel] = -0.5 * velocity * normalised_sigma_v_iz(sigma_I_beb, temperature, norm_infos);
       fluid_energy[i_temp][i_vel] =
           (-normalised_sigma_v_iz(sigma_I_beb, temperature, norm_infos) * E_I /
            norm_infos.T_0);
