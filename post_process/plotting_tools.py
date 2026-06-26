@@ -201,7 +201,7 @@ def compare_fluid_kinetic(kin, fluid, T_arr, u_arr, T_0, title):
     fig2.colorbar(im)
     plt.title(f"{title} discrepancy [%]")
     plt.ylabel(r"$T_e[eV]$")
-    plt.xlabel(r"$v_e[v_{T_e}]$")
+    plt.xlabel(r"$u_e[v_{T_e}]$")
     plt.savefig(f"{title}_error.pdf")
 
     fig3 = plt.figure(dpi=400, layout="constrained",
@@ -215,5 +215,5 @@ def compare_fluid_kinetic(kin, fluid, T_arr, u_arr, T_0, title):
     fig3.colorbar(im3)
     plt.title(f"{title}")
     plt.ylabel(r"$T_e[eV]$")
-    plt.xlabel(r"$v_e[v_{T_e}]$")
+    plt.xlabel(r"$u_e[v_{T_e}]$")
     plt.savefig(f"{title}_kin.pdf")
