@@ -1,72 +1,243 @@
 import matplotlib.pyplot as plt
 import numpy as np
+from matplotlib.colors import LogNorm, Normalize, SymLogNorm, TwoSlopeNorm
 
-from matplotlib.colors import LogNorm, Normalize
+SMALL_SIZE = 9
+MEDIUM_SIZE = 11
+TITLE_SIZE = 11
+
+PLOT_STYLE = {
+    "font.size": SMALL_SIZE,
+    "axes.titlesize": MEDIUM_SIZE,
+    "axes.labelsize": MEDIUM_SIZE,
+    "xtick.labelsize": SMALL_SIZE,
+    "ytick.labelsize": SMALL_SIZE,
+    "legend.fontsize": SMALL_SIZE,
+    "figure.titlesize": TITLE_SIZE,
+
+    "font.family": "STIXGeneral",
+    "mathtext.fontset": "stix",
+
+    "axes.linewidth": 0.8,
+
+    "xtick.direction": "in",
+    "ytick.direction": "in",
+    "xtick.top": True,
+    "ytick.right": True,
+
+    "savefig.bbox": "tight",
+}
 
 
-def plot_heatmaps(f, f_N, Source_term, v_pll, v_perp,
-                  species_in, title, show_legend=True):
-    # param plotting
-    SMALL_SIZE = 13   # tiks
-    MEDIUM_SIZE = 20  # labels
-    BIGGER_SIZE = 22  # title
+# SMALL_SIZE = 13
+# MEDIUM_SIZE = 20
+# TITLE_SIZE = 22
+#
+# PLOT_STYLE = {
+#     "font.size": SMALL_SIZE,
+#     "axes.titlesize": MEDIUM_SIZE,
+#     "axes.labelsize": MEDIUM_SIZE,
+#     "xtick.labelsize": SMALL_SIZE,
+#     "ytick.labelsize": SMALL_SIZE,
+#     "legend.fontsize": SMALL_SIZE,
+#     "figure.titlesize": TITLE_SIZE,
+# }
 
-    plt.rc('font', size=SMALL_SIZE)          # controls default text sizes
-    plt.rc('axes', titlesize=MEDIUM_SIZE)    # fontsize of the axes title
-    plt.rc('axes', labelsize=MEDIUM_SIZE)    # fontsize of the x and y labels
-    plt.rc('xtick', labelsize=SMALL_SIZE)    # fontsize of the tick labels
-    plt.rc('ytick', labelsize=SMALL_SIZE)    # fontsize of the tick labels
-    plt.rc('legend', fontsize=SMALL_SIZE)    # legend fontsize
-    plt.rc('figure', titlesize=BIGGER_SIZE)  # fontsize of the figure title
 
-    fig = plt.figure(figsize=(6.5, 3.5), layout='constrained', dpi=400)
-    if show_legend:
-        gs = fig.add_gridspec(2, 3, width_ratios=[1, 0.08, 2])
-    else:
-        gs = fig.add_gridspec(2, 3, width_ratios=[1, 0.01, 2])
+def _set_plot_style():
+    plt.rcParams.update(PLOT_STYLE)
+
+
+def _get_norm(
+    norm="lin",
+    vmin=None,
+    vmax=None,
+    linthresh=1e-6,
+    data=None,
+):
+    """Return a matplotlib normalization from a simple string selector."""
+    norm = norm.lower()
+
+    if norm == "lin":
+        return Normalize(vmin=vmin, vmax=vmax)
+
+    if norm == "lin_centered":
+        if data is None:
+            raise ValueError(
+                "'lin_centered' requires data."
+            )
+
+        vmax_abs = np.nanmax(np.abs(data))
+
+        return TwoSlopeNorm(
+            vmin=-vmax_abs,
+            vcenter=0,
+            vmax=vmax_abs,
+        )
+
+    if norm == "log":
+        if vmin is not None and vmin <= 0:
+            raise ValueError(
+                "Log normalization requires vmin > 0."
+            )
+
+        return LogNorm(
+            vmin=vmin,
+            vmax=vmax,
+        )
+
+    if norm == "symlog":
+        return SymLogNorm(
+            linthresh=linthresh,
+            vmin=vmin,
+            vmax=vmax,
+        )
+
+    if norm == "symlog_centered":
+        if data is None:
+            raise ValueError(
+                "'symlog_centered' requires data."
+            )
+
+        vmax_abs = np.nanmax(np.abs(data))
+
+        return SymLogNorm(
+            linthresh=linthresh,
+            vmin=-vmax_abs,
+            vmax=vmax_abs,
+        )
+
+    raise ValueError(
+        f"Unknown normalization '{norm}'. "
+        "Choose from: 'lin', 'lin_centered', "
+        "'log', 'symlog', 'symlog_centered'."
+    )
+
+
+def _heatmap_extent(v_pll, v_perp):
+    return [v_perp[0], v_perp[-1], v_pll[0], v_pll[-1]]
+
+
+def _plot_heatmap(
+    ax,
+    data,
+    v_pll,
+    v_perp,
+    cmap="viridis",
+    norm="lin",
+    vmin=None,
+    vmax=None,
+    linthresh=1e-6,
+):
+    color_norm = _get_norm(
+        norm=norm,
+        vmin=vmin,
+        vmax=vmax,
+        linthresh=linthresh,
+        data=data
+    )
+
+    return ax.imshow(
+        data,
+        origin="lower",
+        extent=_heatmap_extent(v_pll, v_perp),
+        aspect="auto",
+        cmap=cmap,
+        norm=color_norm,
+        interpolation="nearest",
+        rasterized=True,
+    )
+
+
+def _add_zero_line(ax, v_perp):
+    ax.plot(
+        v_perp,
+        np.zeros_like(v_perp),
+        color="red",
+        lw=1,
+    )
+
+
+def plot_heatmaps(
+    f,
+    f_N,
+    Source_term,
+    v_pll,
+    v_perp,
+    species_in,
+    title,
+    show_legend=True,
+    norm="lin",
+    cmap="RdBu_r",
+    linthresh=1e-6,
+):
+    _set_plot_style()
+
+    fig = plt.figure(
+        figsize=(6.5, 3.5),
+        layout="constrained",
+        dpi=400,
+    )
+
+    colorbar_width = 0.08 if show_legend else 0.01
+
+    gs = fig.add_gridspec(
+        2,
+        3,
+        width_ratios=[1, colorbar_width, 2],
+    )
 
     ax1 = fig.add_subplot(gs[0, 0])
     ax2 = fig.add_subplot(gs[1, 0])
-    if show_legend:
-        ax_colorbar = fig.add_subplot(gs[:, 1])
     ax3 = fig.add_subplot(gs[:, 2])
 
-    # plots
-    im1 = ax1.imshow(f, origin='lower',
-                     extent=[v_perp[0], v_perp[-1], v_pll[0], v_pll[-1]],
-                     aspect='auto',
-                     cmap='viridis')
-    ax1.set_title(rf'$f_{species_in}$')
-    ax1.plot(v_perp, np.zeros_like(v_perp),
-             color='red', lw=1)
+    if show_legend:
+        ax_colorbar = fig.add_subplot(gs[:, 1])
 
-    ax2.imshow(f_N, origin='lower',
-               extent=[v_perp[0], v_perp[-1], v_pll[0], v_pll[-1]],
-               aspect='auto',
-               cmap='viridis')
-    ax2.set_title(r'$f_N$')
-    ax2.plot(v_perp, np.zeros_like(v_perp),
-             color='red', lw=1)
+    im1 = _plot_heatmap(
+        ax1,
+        f,
+        v_pll,
+        v_perp,
+        cmap,
+        norm="lin",
+        linthresh=linthresh,
+    )
 
-    im3 = ax3.imshow(Source_term, origin='lower',
-                     extent=[v_perp[0], v_perp[-1], v_pll[0], v_pll[-1]],
-                     aspect='auto',
-                     cmap='viridis',
-                     # norm=LogNorm()
-                     )
+    im2 = _plot_heatmap(
+        ax2,
+        f_N,
+        v_pll,
+        v_perp,
+        cmap,
+        norm="lin",
+        linthresh=linthresh,
+    )
+
+    im3 = _plot_heatmap(
+        ax3,
+        Source_term,
+        v_pll,
+        v_perp,
+        cmap,
+        norm=norm,
+        linthresh=linthresh,
+    )
+
+    ax1.set_title(rf"$f_{species_in}$")
+    ax2.set_title(r"$f_N$")
     ax3.set_title(title)
 
-    # labels
-    ax2.set_xlabel(r'$v_\perp$')
-    ax3.set_xlabel(r'$v_\perp$')
+    _add_zero_line(ax1, v_perp)
+    _add_zero_line(ax2, v_perp)
 
-    ax1.set_ylabel(r'$v_\parallel$')
-    ax2.set_ylabel(r'$v_\parallel$')
+    ax1.set_ylabel(r"$v_\parallel$")
+    ax2.set_ylabel(r"$v_\parallel$")
+    ax2.set_xlabel(r"$v_\perp$")
+    ax3.set_xlabel(r"$v_\perp$")
 
-    # remove duplicate x labels
-    ax1.set_xticklabels([])
+    ax1.tick_params(labelbottom=False)
 
-    # colorbars
     if show_legend:
         fig.colorbar(im1, cax=ax_colorbar)
         fig.colorbar(im3, ax=ax3, fraction=0.05, pad=0.02)
@@ -74,146 +245,274 @@ def plot_heatmaps(f, f_N, Source_term, v_pll, v_perp,
     return ax3
 
 
-def plot_only_heatmaps(f, f_N, Source_term, v_pll, v_perp,
-                       species_in, title):
-    # param plotting
-    SMALL_SIZE = 13   # tiks
-    MEDIUM_SIZE = 20  # labels
-    BIGGER_SIZE = 22  # title
+def plot_only_heatmaps(
+    f,
+    f_N,
+    Source_term,
+    v_pll,
+    v_perp,
+    species_in,
+    title,
+    norm="lin",
+    linthresh=1e-6,
+):
+    _set_plot_style()
 
-    plt.rc('font', size=SMALL_SIZE)          # controls default text sizes
-    plt.rc('axes', titlesize=BIGGER_SIZE)    # fontsize of the axes title
-    plt.rc('axes', labelsize=MEDIUM_SIZE)    # fontsize of the x and y labels
-    plt.rc('xtick', labelsize=SMALL_SIZE)    # fontsize of the tick labels
-    plt.rc('ytick', labelsize=SMALL_SIZE)    # fontsize of the tick labels
-    plt.rc('legend', fontsize=SMALL_SIZE)    # legend fontsize
-    plt.rc('figure', titlesize=BIGGER_SIZE)  # fontsize of the figure title
+    fig, ax = plt.subplots(
+        figsize=(6.5, 6.5),
+        layout="constrained",
+        dpi=400,
+    )
 
-    plt.figure(figsize=(6.5, 6.5), layout='constrained', dpi=400)
-    ax = plt.gca()
+    _plot_heatmap(
+        ax,
+        Source_term,
+        v_pll,
+        v_perp,
+        norm=norm,
+        linthresh=linthresh,
+    )
 
-    # plot
-    ax.imshow(Source_term, origin='lower',
-              extent=[v_perp[0], v_perp[-1], v_pll[0], v_pll[-1]],
-              aspect='auto',
-              cmap='viridis',
-              # norm=LogNorm()
-              )
-    # ax.set_title(title)
-
-    # labels
-    ax.set_xlabel(r'$v_\perp$')
-    ax.set_ylabel(r'$v_\parallel$')
+    ax.set_xlabel(r"$v_\perp$")
+    ax.set_ylabel(r"$v_\parallel$")
 
     return ax
 
 
-def plot_graphs(f, f_N, Source_term, v_arr, species_in, title):
+def plot_graphs(
+    f,
+    f_N,
+    Source_term,
+    v_arr,
+    species_in,
+    title,
+):
+    _set_plot_style()
 
-    fig2 = plt.figure(figsize=(6.5, 3.0), layout='constrained')
-    gs2 = fig2.add_gridspec(2, 2, width_ratios=[1, 2])
+    fig = plt.figure(
+        figsize=(6.5, 3.0),
+        layout="constrained",
+    )
 
-    ax1 = fig2.add_subplot(gs2[0, 0])
-    ax2 = fig2.add_subplot(gs2[1, 0])
-    ax3 = fig2.add_subplot(gs2[:, 1])
+    gs = fig.add_gridspec(
+        2,
+        2,
+        width_ratios=[1, 2],
+    )
 
-    ax1.plot(v_arr, f)
-    ax1.set_title(rf'$f_{species_in}(v_\parallel, v_\perp=0)$', fontsize=16)
-    ax1.axvline(x=0, color='red', lw=1)
+    ax1 = fig.add_subplot(gs[0, 0])
+    ax2 = fig.add_subplot(gs[1, 0])
+    ax3 = fig.add_subplot(gs[:, 1])
 
-    ax2.plot(v_arr, f_N)
-    ax2.set_title(r'$f_N(v_\parallel, v_\perp=0)$', fontsize=16)
-    ax2.axvline(x=0, color='red', lw=1)
+    plots = [
+        (ax1, f, rf"$f_{species_in}(v_\parallel, v_\perp=0)$"),
+        (ax2, f_N, r"$f_N(v_\parallel, v_\perp=0)$"),
+        (ax3, Source_term, title),
+    ]
 
-    ax3.plot(v_arr, Source_term)
-    ax3.set_title(title, fontsize=16)
-    plt.grid(visible=True, which='both', linewidth=0.5)
+    for ax, data, plot_title in plots:
+        ax.plot(v_arr, data)
+        ax.set_title(plot_title, fontsize=16)
+        ax.set_xlabel(r"$v_\parallel$", fontsize=16)
+        ax.axvline(x=0, color="red", lw=1)
 
-    for ax in [ax1, ax2, ax3]:
-        ax.set_xlabel(r'$v_\parallel$', fontsize=16)
+    ax3.grid(
+        visible=True,
+        which="both",
+        linewidth=0.5,
+    )
+
+    return fig
 
 
-def compare_fluid_kinetic(kin, fluid, T_arr, u_arr, T_0, title):
+def _comparison_extent(T_arr, u_arr, T_0):
+    return [
+        u_arr[0],
+        u_arr[-1],
+        T_0 * T_arr[0],
+        T_0 * T_arr[-1],
+    ]
+
+
+def _plot_comparison_heatmaps(
+    kin,
+    fluid,
+    extent,
+    title,
+    norm="lin",
+    linthresh=1e-6,
+):
     fig, axs = plt.subplots(
-        1, 2,
+        1,
+        2,
         figsize=(8, 3.5),
         constrained_layout=True,
         dpi=400,
         sharex=True,
-        sharey=True
+        sharey=True,
     )
 
-    extent = [
-        u_arr[0], u_arr[-1],
-        T_0 * T_arr[0], T_0 * T_arr[-1]
-    ]
-
-    # Common color scale
     vmin = min(np.min(kin), np.min(fluid))
     vmax = max(np.max(kin), np.max(fluid))
 
-    norm = Normalize(vmin=vmin, vmax=vmax)
-    # norm = LogNorm(vmin=max(vmin, 1e-30), vmax=vmax)
-
-    im0 = axs[0].imshow(
-        kin,
-        origin='lower',
-        extent=extent,
-        aspect='auto',
-        cmap='plasma',
-        norm=norm
+    color_norm = _get_norm(
+        norm=norm,
+        vmin=vmin,
+        vmax=vmax,
+        linthresh=linthresh,
     )
 
-    im1 = axs[1].imshow(
-        fluid,
-        origin='lower',
-        extent=extent,
-        aspect='auto',
-        cmap='plasma',
-        norm=norm
-    )
+    for ax, data, label in zip(
+        axs,
+        (kin, fluid),
+        ("Kinetic", "Fluid"),
+    ):
+        im = ax.imshow(
+            data,
+            origin="lower",
+            extent=extent,
+            aspect="auto",
+            cmap="plasma",
+            norm=color_norm,
+            interpolation="nearest",
+            rasterized=True,
+        )
 
-    axs[0].set_title("Kinetic")
-    axs[1].set_title("Fluid")
+        ax.set_title(label)
+        ax.set_xlabel(r"$u_e[v_{T_e}]$")
+        ax.tick_params(
+            direction="in",
+            top=True,
+            right=True,
+        )
 
     axs[0].set_ylabel(r"$T_e[eV]$")
-    for ax in axs:
-        ax.set_xlabel(r"$u_e[v_{T_e}]$")
-        ax.tick_params(direction="in", top=True, right=True)
 
-    # One shared colorbar
     cbar = fig.colorbar(
-        im0,
+        im,
         ax=axs,
         location="right",
-        pad=0.02
+        pad=0.02,
     )
     cbar.set_label(title)
 
-    fig2 = plt.figure(dpi=400, layout="constrained",
-                      figsize=(6.5, 6.5))
-    im = plt.imshow(100 * (kin - fluid) / kin,
-                    origin='lower',
-                    extent=extent,
-                    aspect='auto',
-                    cmap='plasma',
-                    )
-    fig2.colorbar(im)
-    plt.title(f"{title} discrepancy [%]")
-    plt.ylabel(r"$T_e[eV]$")
-    plt.xlabel(r"$u_e[v_{T_e}]$")
-    plt.savefig(f"{title}_error.pdf")
+    return fig
 
-    fig3 = plt.figure(dpi=400, layout="constrained",
-                      figsize=(6.5, 6.5))
-    im3 = plt.imshow(kin,
-                     origin='lower',
-                     extent=extent,
-                     aspect='auto',
-                     cmap='plasma',
-                     )
-    fig3.colorbar(im3)
-    plt.title(f"{title}")
-    plt.ylabel(r"$T_e[eV]$")
-    plt.xlabel(r"$u_e[v_{T_e}]$")
-    plt.savefig(f"{title}_kin.pdf")
+
+def _plot_error(kin, fluid, extent, title, norm="lin", linthresh=1e-6):
+    fig, ax = plt.subplots(
+        dpi=400,
+        layout="constrained",
+        figsize=(6.5, 6.5),
+    )
+
+    error = 100 * (kin - fluid) / kin
+
+    color_norm = _get_norm(
+        norm=norm,
+        vmin=np.nanmin(error),
+        vmax=np.nanmax(error),
+        linthresh=linthresh,
+    )
+
+    im = ax.imshow(
+        error,
+        origin="lower",
+        extent=extent,
+        aspect="auto",
+        cmap="plasma",
+        norm=color_norm,
+        interpolation="nearest",
+        rasterized=True,
+    )
+
+    fig.colorbar(im, ax=ax)
+    ax.set_title(f"{title} discrepancy [%]")
+    ax.set_ylabel(r"$T_e[eV]$")
+    ax.set_xlabel(r"$u_e[v_{T_e}]$")
+
+    fig.savefig(f"{title}_error.pdf")
+
+    return fig
+
+
+def _plot_kinetic(kin, extent, title, norm="lin", linthresh=1e-6):
+    fig, ax = plt.subplots(
+        dpi=400,
+        layout="constrained",
+        figsize=(6.5, 6.5),
+    )
+
+    color_norm = _get_norm(
+        norm=norm,
+        vmin=np.min(kin),
+        vmax=np.max(kin),
+        linthresh=linthresh,
+    )
+
+    im = ax.imshow(
+        kin,
+        origin="lower",
+        extent=extent,
+        aspect="auto",
+        cmap="plasma",
+        norm=color_norm,
+        interpolation="nearest",
+        rasterized=True,
+    )
+
+    fig.colorbar(im, ax=ax)
+    ax.set_title(title)
+    ax.set_ylabel(r"$T_e[eV]$")
+    ax.set_xlabel(r"$u_e[v_{T_e}]$")
+
+    fig.savefig(f"{title}_kin.pdf")
+
+    return fig
+
+
+def compare_fluid_kinetic(
+    kin,
+    fluid,
+    T_arr,
+    u_arr,
+    T_0,
+    title,
+    norm="lin",
+    linthresh=1e-6,
+):
+    _set_plot_style()
+
+    extent = _comparison_extent(
+        T_arr,
+        u_arr,
+        T_0,
+    )
+
+    comparison_fig = _plot_comparison_heatmaps(
+        kin,
+        fluid,
+        extent,
+        title,
+        norm=norm,
+        linthresh=linthresh,
+    )
+
+    error_fig = _plot_error(
+        kin,
+        fluid,
+        extent,
+        title,
+        norm=norm,
+        linthresh=linthresh,
+    )
+
+    kinetic_fig = _plot_kinetic(
+        kin,
+        extent,
+        title,
+        norm=norm,
+        linthresh=linthresh,
+    )
+
+    return comparison_fig, error_fig, kinetic_fig
