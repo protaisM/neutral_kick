@@ -53,21 +53,21 @@ plt.rc('ytick', labelsize=SMALL_SIZE)    # fontsize of the tick labels
 plt.rc('legend', fontsize=SMALL_SIZE)    # legend fontsize
 plt.rc('figure', titlesize=BIGGER_SIZE)  # fontsize of the figure title
 
-plt_tools.compare_fluid_kinetic(
+plt_tools.discrepency_fluid_kinetic(
     kin_density, fluid_density, T_arr, u_arr, T_0, "Density source")
 
 kin_flux = -kin_flux
 fluid_flux = -fluid_flux
-plt_tools.compare_fluid_kinetic(
+plt_tools.discrepency_fluid_kinetic(
     kin_flux, fluid_flux, T_arr, u_arr, T_0, "Momentum sink")
 
 kin_energy = -kin_energy
 fluid_energy = -fluid_energy
-plt_tools.compare_fluid_kinetic(
+plt_tools.discrepency_fluid_kinetic(
     kin_energy, fluid_energy, T_arr, u_arr, T_0, "Energy sink")
 
 kin_mean_en = kin_energy / kin_density
 fluid_mean_en = fluid_energy / fluid_density
-plt_tools.compare_fluid_kinetic(
+plt_tools.discrepency_fluid_kinetic(
     kin_mean_en, fluid_mean_en, T_arr, u_arr, T_0, "Mean energy sink")
 plt.show()
