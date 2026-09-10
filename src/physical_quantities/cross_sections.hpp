@@ -1,9 +1,12 @@
 #pragma once
 
+#include <algorithm>
 #include <cmath>
+#include <vector>
 
 constexpr double SIGMA_B = 0.88e-20;
 constexpr double E_I = 13.6;
+constexpr double Delta_E_1_3 = 13.6 - 13.6 / 9;
 
 inline double sigma_cx(double E) {
   // fit from FJ
@@ -31,7 +34,44 @@ inline double sigma_I_beb(double E) {
   return sigma;
 }
 
+const std::vector<double> temp_nist = {
+    12,  13,  14,  14.5, 15,  15.6, 16,  17,   18,   19,   20,  21,
+    22,  23,  24,  26,   28,  30,   32,  34,   36,   38,   40,  45,
+    50,  55,  60,  65,   70,  75,   80,  85,   90,   95,   100, 110,
+    120, 130, 140, 150,  160, 170,  180, 190,  200,  250,  300, 350,
+    400, 450, 500, 600,  700, 800,  900, 1000, 1500, 2000, 3000};
+
+const std::vector<double> values_nist_sigma13 = {
+    0.0,     0.03033, 0.04382, 0.04908, 0.05372, 0.0598,  0.06166, 0.06827,
+    0.07387, 0.07867, 0.08282, 0.08642, 0.08957, 0.09231, 0.09472, 0.09867,
+    0.10169, 0.10398, 0.10569, 0.10695, 0.10782, 0.1084,  0.10872, 0.1087,
+    0.10787, 0.10654, 0.1049,  0.10308, 0.10116, 0.09919, 0.09721, 0.09524,
+    0.09331, 0.09142, 0.08959, 0.08607, 0.08278, 0.07972, 0.07686, 0.0742,
+    0.07171, 0.0694,  0.06723, 0.0652,  0.0633,  0.05533, 0.04926, 0.04447,
+    0.0406,  0.03741, 0.03471, 0.03042, 0.02715, 0.02456, 0.02246, 0.02071,
+    0.01508, 0.01198, 0.00862};
+
+inline double sigma_exc_1_3(double energy) {
+  // /!\ not normalised
+  if (energy < Delta_E_1_3)
+    return 0.0;
+
+  // Find the interval [temp_nist[i], temp_nist[i+1]]
+  auto it = std::upper_bound(temp_nist.begin(), temp_nist.end(), energy);
+  if (it == temp_nist.end())
+    return values_nist_sigma13.back() * 1e-20;
+
+  // Linear interpolation
+  std::size_t i = std::distance(temp_nist.begin(), it) - 1;
+  const double x0 = temp_nist[i];
+  const double x1 = temp_nist[i + 1];
+  const double y0 = values_nist_sigma13[i];
+  const double y1 = values_nist_sigma13[i + 1];
+  return (y0 + (energy - x0) * (y1 - y0) / (x1 - x0))*1e-20;
+}
+
 inline double dsde_beb(double E0, double Esc) {
+  // /!\ not normalised
   if (E0 <= Esc + E_I || 2 * Esc <= E0 - E_I) {
     return 0.;
   }

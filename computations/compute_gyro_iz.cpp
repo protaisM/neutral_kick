@@ -1,10 +1,12 @@
 #include <array>
 #include <cmath>
+#include <filesystem>
 #include <fstream>
 #include <iostream>
 #include <memory>
 #include <string>
 
+#include "S_rad.hpp"
 #include "distr_fct.hpp"
 #include "ejec.hpp"
 #include "gyroaverage.hpp"
@@ -43,17 +45,25 @@ int main() {
   std::array<double, N_pt_v_perp> v_perp =
       deserialize<N_pt_v_perp>("IZ/v_perp");
 
+  // filesystem
+  std::string dir =
+      "IZ/Te_" + std::to_string(norm_Te) + "_ue_" + std::to_string(v_0);
+  std::filesystem::create_directories(dir);
+  std::ofstream file(dir + "/input.yaml");
+  file << "T_e: " << norm_Te << " # normalized to T_0" << "\n";
+  file << "u_e: " << v_0 << " # normalized to v_{T_0}" << "\n";
+
   // electrons
   GyroDistrFct<N_pt_v_pll, N_pt_v_perp> f_e =
       fill_drifting_maxwellian<N_pt_v_pll, N_pt_v_perp>(v_pll, v_perp, norm_Te,
                                                         v_0);
-  serialize(f_e, "IZ/f_e");
+  serialize(f_e, dir + "/f_e");
 
   // *******************************************************
   // ****************** Precomputations ********************
   // *******************************************************
 
-  std::cout << std::endl << "### Precomputations ###" << std::endl;
+  std::cout << std::endl << "### Deserialization ###" << std::endl;
 
   // sd_sink for electrons
   std::unique_ptr<Precomputable_sink<N_pt_v_pll, N_pt_v_perp>>
@@ -86,7 +96,7 @@ int main() {
   std::cout << "Computation of (df_e/dt)_sink: "
             << float(clock() - begin_time) / CLOCKS_PER_SEC << " seconds"
             << std::endl;
-  serialize(S_sink_e, "IZ/S_sink_e");
+  serialize(S_sink_e, dir + "/S_sink_e");
 
   // sd_source for electrons
   begin_time = clock();
@@ -96,7 +106,7 @@ int main() {
   std::cout << "Computation of (df_e/dt)_source: "
             << float(clock() - begin_time) / CLOCKS_PER_SEC << " seconds"
             << std::endl;
-  serialize(S_source_e, "IZ/S_source_e");
+  serialize(S_source_e, dir + "/S_source_e");
 
   // ejec for electrons
   begin_time = clock();
@@ -106,7 +116,16 @@ int main() {
   std::cout << "Computation of (df_e/dt)_ejec: "
             << float(clock() - begin_time) / CLOCKS_PER_SEC << " seconds"
             << std::endl;
-  serialize(S_ejec_e, "IZ/S_ejec_e");
+  serialize(S_ejec_e, dir + "/S_ejec_e");
+
+  // radiation
+  begin_time = clock();
+  GyroDistrFct<N_pt_v_pll, N_pt_v_perp> S_rad;
+  compute_S_rad(S_rad, f_e, v_pll, v_perp, ratio_nN_ne, norm_infos);
+  std::cout << "Computation of S_rad: "
+            << float(clock() - begin_time) / CLOCKS_PER_SEC << " seconds"
+            << std::endl;
+  serialize(S_rad, dir + "/S_rad");
 
   // *******************************************************
   // ******************* Verifications *********************

@@ -16,20 +16,22 @@ def plot_kin_terms_iz(common, simulation,
     S_sink = simulation["S_sink_e"]
     S_source = simulation["S_source_e"]
     S_ejec = simulation["S_ejec_e"]
+    S_rad = simulation["S_rad"]
     f = simulation["f_e"]
 
     tools._set_plot_style()
 
-    fig, axd = plt.subplot_mosaic([["f_e", "sink", "source", "ejec"],
-                                   ["f_N", "sink", "source", "ejec"]],
-                                  figsize=(8.5, 4.5),
+    fig, axd = plt.subplot_mosaic([["f_e", "sink", "source", "ejec", "rad"],
+                                   ["f_N", "sink", "source", "ejec", "rad"]],
+                                  figsize=(10.5, 4.5),
                                   layout="constrained", dpi=400,
-                                  gridspec_kw={"width_ratios": [0.8, 1, 1, 1]})
+                                  gridspec_kw={"width_ratios": [0.8, 1, 1, 1, 1]})
     ax_fe = axd["f_e"]
     ax_fN = axd["f_N"]
     ax_sink = axd["sink"]
     ax_source = axd["source"]
     ax_ejec = axd["ejec"]
+    ax_rad = axd["rad"]
 
     axs = (ax_fe, ax_fN, ax_sink, ax_source, ax_ejec)
     for ax in axs:
@@ -47,6 +49,8 @@ def plot_kin_terms_iz(common, simulation,
                                     cmap=cmap, norm="lin")
     im_ejec = tools._plot_heatmap(ax_ejec, S_ejec, v_pll, v_perp,
                                   cmap=cmap, norm="symlog", linthresh=1e-6)
+    im_rad = tools._plot_heatmap(ax_rad, S_rad, v_pll, v_perp,
+                                 cmap=cmap, norm="symlog_centered", linthresh=1e-6)
 
     # Titles
     ax_fe.set_title(r"$f_e$")
@@ -54,6 +58,7 @@ def plot_kin_terms_iz(common, simulation,
     ax_sink.set_title(r"$(\partial f_e/\partial t)_{\mathrm{sink}}$")
     ax_source.set_title(r"$(\partial f_e/\partial t)_{\mathrm{source}}$")
     ax_ejec.set_title(r"$(\partial f_e/\partial t)_{\mathrm{ejec}}$")
+    ax_rad.set_title(r"$(\partial f_e/\partial t)_{\mathrm{rad}}$")
 
     # Labels
     ax_fe.set_ylabel(r"$v_\parallel[v_{T_0}]$")
@@ -62,6 +67,7 @@ def plot_kin_terms_iz(common, simulation,
     ax_sink.set_xlabel(r"$v_\perp[v_{T_0}]$")
     ax_source.set_xlabel(r"$v_\perp[v_{T_0}]$")
     ax_ejec.set_xlabel(r"$v_\perp[v_{T_0}]$")
+    ax_rad.set_xlabel(r"$v_\perp[v_{T_0}]$")
 
     # Zero velocity
     tools._add_zero_line(ax_fe, v_perp)
@@ -75,6 +81,8 @@ def plot_kin_terms_iz(common, simulation,
     fig.colorbar(im_source, ax=ax_source,
                  orientation="horizontal", pad=0.02, fraction=0.03)
     fig.colorbar(im_ejec, ax=ax_ejec, orientation="horizontal",
+                 pad=0.02, fraction=0.03)
+    fig.colorbar(im_rad, ax=ax_rad, orientation="horizontal",
                  pad=0.02, fraction=0.03)
     if title is not None:
         fig.suptitle(title)

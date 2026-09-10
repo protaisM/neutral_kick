@@ -56,6 +56,7 @@ for sim in simulations:
     S_sink_e = sim["S_sink_e"]
     S_source_e = sim["S_source_e"]
     S_ejec_e = sim["S_ejec_e"]
+    S_rad = sim["S_rad"]
 
     # error
     density_sink = dft.density(S_sink_e, v_pll, v_perp)

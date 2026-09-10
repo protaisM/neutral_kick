@@ -14,6 +14,11 @@ template <std::size_t theta_precision>
 inline double compute_G_source(double delta_v_pll, double v_perp, double w_perp,
                                double lambda_sd,
                                Normalisation_infos const &normalisation) {
+  /**
+   * Compute the velocity averaged $v \sigma_I(v)$,
+   * denoted $G_source$ by integrating over
+   * the angle theta
+   */
 
   double normalisation_factor = normalisation.n_0 *
                                 normalisation.elec_thermal_velocity_T0() /

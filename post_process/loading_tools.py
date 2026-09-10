@@ -53,9 +53,12 @@ def get_simulation_data(location, nvpll, nvperp):
                              dtype=np.float64).reshape((nvpll, nvperp))
     S_ejec_e = np.fromfile(location / "S_ejec_e.bin",
                            dtype=np.float64).reshape((nvpll, nvperp))
+    S_rad = np.fromfile(location / "S_rad.bin",
+                        dtype=np.float64).reshape((nvpll, nvperp))
     return {"T_e": T_e,
             "u_e": u_e,
             "f_e": f_e,
             "S_sink_e": S_sink_e,
             "S_source_e": S_source_e,
-            "S_ejec_e": S_ejec_e}
+            "S_ejec_e": S_ejec_e,
+            "S_rad": S_rad}
