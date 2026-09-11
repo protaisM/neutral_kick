@@ -45,11 +45,10 @@ comparison_sim = []
 
 for sim in simulations:
 
-    # to be changed
     norm_T = sim["T_e"]
     norm_u = sim["u_e"]
 
-    paper.plot_kin_terms_iz(common, sim)
+    paper.plot_all_kin_terms_iz(common, sim)
     plt.savefig(f"all_kin_terms_{norm_T * T_0}.pdf")
 
     f_e = sim["f_e"]
@@ -69,7 +68,7 @@ for sim in simulations:
     print(f"Ejec: {100 * density_err_ejec / density_sink}%")
 
     # kinetic
-    S_I = -S_sink_e+S_source_e+S_ejec_e
+    S_I = -S_sink_e+S_source_e+S_ejec_e+S_rad
 
     # fluid
     sigma_v = sv.norm_sigma_beb(norm_T, T_0, n_0, B_0, sqrt_mi_me)
@@ -87,25 +86,29 @@ for sim in simulations:
                            "S_I": S_I,
                            "fluid": fluid_source_term})
 
-    paper.compare_kin_fluid_log(common, S_I, fluid_source_term,
-                                linthresh=1e-7)
+    paper.compare_kin_fluid_2plots(common, S_I, fluid_source_term,
+                                   linthresh=1e-7)
     plt.savefig(f"comp_fluid_kin_{norm_T * T_0}.pdf")
 
     # otherwise the colorbar has large range of cst colors
     cmap = plt.get_cmap("RdBu_r", 4096)
-    # to showcase the v=0 behaviour
-    threshold_0 = np.max(fluid_source_term) / 2
-    paper.compare_kin_fluid_linear_lin_log_4plots(common, S_I, fluid_source_term,
-                                                  linthresh=1e-7,
-                                                  linthresh_0=threshold_0,
-                                                  cmap=cmap)
+    paper.compare_kin_fluid_4plots(common, S_I, fluid_source_term,
+                                   linthresh=1e-7, cmap=cmap)
     plt.savefig(f"comp_fluid_kin_4plots_{norm_T * T_0}.pdf")
+
+    paper.plot_3_regions_vperp(common, S_I, fluid_source_term, linthresh=1e-7)
+    plt.savefig(f"comp_vperp_slices_{norm_T * T_0}.pdf")
+    paper.plot_3_regions_vpll(common, S_I, fluid_source_term, linthresh=1e-7)
+    plt.savefig(f"comp_vpll_slices_{norm_T * T_0}.pdf")
 
 
 # compare simulations
 paper.compare_two_simulations(common, comparison_sim[0], comparison_sim[1],
-                              cmap='RdBu_r', linthresh=1e-7)
-plt.savefig("comp_temp.pdf")
+                              cmap='RdBu_r', linthresh=1e-7, depletion=True)
+plt.savefig("comp_temp_depl.pdf")
+paper.compare_two_simulations(common, comparison_sim[0], comparison_sim[1],
+                              cmap='RdBu_r', linthresh=1e-7, depletion=False)
+plt.savefig("comp_temp_compl.pdf")
 
 if SHOW_FIG:
     plt.show()
