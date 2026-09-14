@@ -10,6 +10,8 @@ import tools.distr_fct as dft
 import tools.plotting_tools_paper as paper
 import tools.sigma_v as sv
 import tools.loading_tools as load
+import ADAS.dressing_cs as dcs
+import ADAS.ADAS_reaction_rates as ADAS
 
 
 parser = argparse.ArgumentParser(
@@ -57,6 +59,20 @@ for sim in simulations:
     S_ejec_e = sim["S_ejec_e"]
     S_rad = sim["S_rad"]
 
+    # dressing of the cross sections
+    dressing_iz = dcs.iz_dressing(0.1, norm_T,
+                                  T_0=T_0, n_0=n_0,
+                                  B_0=B_0, sqrt_mi_me=sqrt_mi_me)
+    dressing_rad = dcs.rad_dressing(0.1, norm_T,
+                                    T_0=T_0, n_0=n_0,
+                                    B_0=B_0, sqrt_mi_me=sqrt_mi_me)
+    print(f"Dressing for ionization: {dressing_iz}")
+    print(f"Dressing for radiation: {dressing_rad}")
+    S_sink_e *= dressing_iz
+    S_source_e *= dressing_iz
+    S_ejec_e *= dressing_iz
+    S_rad *= dressing_rad
+
     # error
     density_sink = dft.density(S_sink_e, v_pll, v_perp)
     density_err_source = abs(
@@ -71,6 +87,9 @@ for sim in simulations:
     S_I = -S_sink_e+S_source_e+S_ejec_e+S_rad
 
     # fluid
+    sigma_v = dcs.normalized_ADAS_iz(norm_density=1,
+                                     norm_temperature=norm_T,
+                                     T_0=T_0, n_0=n_0, B_0=B_0)
     sigma_v = sv.norm_sigma_beb(norm_T, T_0, n_0, B_0, sqrt_mi_me)
     S_n = sigma_v
     S_u = 0
@@ -104,10 +123,10 @@ for sim in simulations:
 
 # compare simulations
 paper.compare_two_simulations(common, comparison_sim[0], comparison_sim[1],
-                              cmap='RdBu_r', linthresh=1e-7, depletion=True)
+                              cmap='RdBu_r', linthresh=1e-7, disagree=True)
 plt.savefig("comp_temp_depl.pdf")
 paper.compare_two_simulations(common, comparison_sim[0], comparison_sim[1],
-                              cmap='RdBu_r', linthresh=1e-7, depletion=False)
+                              cmap='RdBu_r', linthresh=1e-7, disagree=False)
 plt.savefig("comp_temp_compl.pdf")
 
 if SHOW_FIG:

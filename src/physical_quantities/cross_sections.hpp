@@ -26,7 +26,7 @@ inline double sigma_I_beb(double E) {
     return 0.;
   }
   const double t = E / E_I;
-  constexpr double u = 0.5;
+  constexpr double u = 1.;
   const double logt = std::log(t);
 
   double factor = 0.5 * logt * (1 - 1 / (t * t)) + 1 - 1 / t - logt / (t + 1);
@@ -67,7 +67,7 @@ inline double sigma_exc_1_3(double energy) {
   const double x1 = temp_nist[i + 1];
   const double y0 = values_nist_sigma13[i];
   const double y1 = values_nist_sigma13[i + 1];
-  return (y0 + (energy - x0) * (y1 - y0) / (x1 - x0))*1e-20;
+  return (y0 + (energy - x0) * (y1 - y0) / (x1 - x0)) * 1e-20;
 }
 
 inline double dsde_beb(double E0, double Esc) {
@@ -78,7 +78,7 @@ inline double dsde_beb(double E0, double Esc) {
 
   double w = Esc / E_I;
   double t = E0 / E_I;
-  double u = 0.5;
+  double u = 1.;
 
   double F2 = 1 / (1 + u + t);
   double F1 = -F2 / (1 + t);
