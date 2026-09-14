@@ -466,25 +466,16 @@ def _find_zero_crossings(data_1d, v):
 
 
 def compare_two_simulations(common, sim1, sim2, title=None,
-                            linthresh=1e-6, cmap="RdBu_r",
-                            disagree=True):
+                            linthresh=1e-6, cmap="RdBu_r"):
     """Compare two simulations for the source term"""
 
     v_pll = common["v_pll"]
     v_perp = common["v_perp"]
 
     tools._set_plot_style()
-
     extent = tools._heatmap_extent(v_pll, v_perp)
 
-    # data1 = np.abs(sim1["S_I"]) - np.abs(sim1["fluid"]) / \
-    #     np.abs(sim1["S_I"]) + np.abs(sim1["fluid"])
-    # data2 = np.abs(sim2["S_I"]) - np.abs(sim2["fluid"]) / \
-    #     np.abs(sim2["S_I"]) + np.abs(sim2["fluid"])
-    # vmax = max(np.nanmax(np.abs(data1)), np.nanmax(np.abs(data2)))
-    # color_norm = SymLogNorm(linthresh=linthresh, vmin=-vmax, vmax=vmax)
     color_norm = Normalize(vmin=-1, vmax=1)
-
     fig, axd = plt.subplot_mosaic([["f_e_pll", "data1", "data2"],
                                    ["f_e_perp", "data1", "data2"], ],
                                   figsize=(8.5, 5.5),
@@ -497,14 +488,12 @@ def compare_two_simulations(common, sim1, sim2, title=None,
 
     # Heatmaps
     for ax, sim in ((ax1, sim1), (ax2, sim2)):
-        if disagree:
-            mask = (sim["S_I"] * sim["fluid"] < 0)
-        else:
-            mask = (sim["S_I"] * sim["fluid"] > 0)
-        data = np.where(mask, (np.abs(sim["S_I"] - sim["fluid"]))
-                        / (np.abs(sim["S_I"]) + np.abs(sim["fluid"])), 0)
+        mask_agree = (sim["S_I"] * sim["fluid"] > 0)
+        data = np.abs(sim["S_I"] - sim["fluid"]) / \
+            (np.abs(sim["S_I"]) + np.abs(sim["fluid"]))
+        signed_data = np.where(mask_agree, data, -data)
 
-        im = ax.imshow(data, origin="lower", extent=extent, aspect="auto",
+        im = ax.imshow(signed_data, origin="lower", extent=extent, aspect="auto",
                        cmap=cmap, norm=color_norm, interpolation="bicubic",
                        rasterized=True)
         ax.set_title(rf"$T_e=${sim['T_e']}eV")

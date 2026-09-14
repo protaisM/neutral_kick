@@ -123,11 +123,8 @@ for sim in simulations:
 
 # compare simulations
 paper.compare_two_simulations(common, comparison_sim[0], comparison_sim[1],
-                              cmap='RdBu_r', linthresh=1e-7, disagree=True)
-plt.savefig("comp_temp_depl.pdf")
-paper.compare_two_simulations(common, comparison_sim[0], comparison_sim[1],
-                              cmap='RdBu_r', linthresh=1e-7, disagree=False)
-plt.savefig("comp_temp_compl.pdf")
+                              cmap='RdBu_r', linthresh=1e-7)
+plt.savefig("comp_temp.pdf")
 
 if SHOW_FIG:
     plt.show()
