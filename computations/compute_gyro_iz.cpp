@@ -18,8 +18,10 @@
 
 int main() {
 
-  constexpr std::size_t N_pt_v_pll = 64 / 2;
-  constexpr std::size_t N_pt_v_perp = 32 / 2;
+  // careful: these should match the discretization
+  // of the computation of G_N
+  constexpr std::size_t N_pt_v_pll = 48;
+  constexpr std::size_t N_pt_v_perp = 24;
 
   double ratio_nN_ne = 1.;
 
@@ -36,7 +38,7 @@ int main() {
             << std::endl;
 
   double v_0, norm_Te;
-  std::cout << "Normalised temperature for electrons: ";
+  std::cout << "Normalised (T_0) temperature for electrons: ";
   std::cin >> norm_Te;
   std::cout << "Any fluid velocity in the parallel direction? ";
   std::cin >> v_0;

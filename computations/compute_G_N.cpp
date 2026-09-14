@@ -2,6 +2,7 @@
 #include <chrono>
 #include <cmath>
 #include <ctime>
+#include <filesystem>
 #include <fstream>
 #include <iostream>
 #include <memory>
@@ -22,16 +23,17 @@ int main() {
   // ******************* Initialization ********************
   // *******************************************************
 
+  std::filesystem::create_directories("./IZ");
   std::ofstream out;
-  out.open("log.log");
+  out.open("IZ/log.log");
 
   auto now = std::chrono::system_clock::now();
   std::time_t now_time = std::chrono::system_clock::to_time_t(now);
   out << "####### New simulation #######" << std::endl;
   out << std::ctime(&now_time) << std::endl;
 
-  constexpr std::size_t N_pt_v_pll = 64 / 2;
-  constexpr std::size_t N_pt_v_perp = 32 / 2;
+  constexpr std::size_t N_pt_v_pll = 48;
+  constexpr std::size_t N_pt_v_perp = 24;
   constexpr double v_max = 4;
   constexpr std::size_t precision = 128;
 
@@ -84,6 +86,24 @@ int main() {
   serialize(f_N, "IZ/f_N");
   norm_infos.serialize("IZ/normalisation");
   neutrals.serialize("IZ/neutrals");
+
+  // output the simulation params
+  std::ofstream param_file("IZ/input.yaml");
+  param_file << "# Normalization\n";
+  param_file << "T_0: " << norm_infos.T_0 << "\n";
+  param_file << "n_0: " << norm_infos.n_0 << "\n";
+  param_file << "B_0: " << norm_infos.B_0 << "\n";
+  param_file << "sqrt_mi_me: " << norm_infos.sqrt_mi_me << "\n";
+
+  param_file << "\n# Neutrals\n";
+  param_file << "T_N: " << neutrals.temperature << "\n";
+  param_file << "u_N: " << neutrals.v_fluid_pll << " # normalized to v_{T_N}"
+             << "\n";
+
+  param_file << "\n# Resolution\n";
+  param_file << "v_max: " << v_max << "\n";
+  param_file << "N_vpll: " << N_pt_v_pll << "\n";
+  param_file << "N_vperp: " << N_pt_v_perp << "\n";
 
   // *******************************************************
   // ****************** Precomputations ********************
