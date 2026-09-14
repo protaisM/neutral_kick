@@ -6,10 +6,10 @@ import matplotlib.pyplot as plt
 from pathlib import Path
 import argparse
 
-import distr_fct as dft
-import plotting_tools_paper as paper
-import sigma_v as sv
-import loading_tools as load
+import tools.distr_fct as dft
+import tools.plotting_tools_paper as paper
+import tools.sigma_v as sv
+import tools.loading_tools as load
 
 
 parser = argparse.ArgumentParser(

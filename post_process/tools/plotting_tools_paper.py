@@ -2,8 +2,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 from matplotlib.colors import LogNorm, Normalize, SymLogNorm, TwoSlopeNorm
 
-import plotting_tools as tools
-from linear_log_norm import LinearLogNorm
+import tools.plotting_tools as tools
 
 
 def plot_all_kin_terms_iz(common, simulation,
