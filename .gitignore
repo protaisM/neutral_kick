@@ -9,5 +9,8 @@
 **/*.png
 **/*.pdf
 **/*.jpg
-data
+data*
+**/*.bin
+**/*.log
+**/*.yaml
 

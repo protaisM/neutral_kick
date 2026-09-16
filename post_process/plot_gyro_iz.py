@@ -54,28 +54,28 @@ if __name__ == '__main__':
         norm_T = sim["T_e"]
         norm_u = sim["u_e"]
 
+        # dressing of the cross sections
+        dressing_iz = dcs.iz_dressing(1., norm_T,
+                                      T_0=T_0, n_0=n_0,
+                                      B_0=B_0, sqrt_mi_me=sqrt_mi_me)
+        dressing_rad = dcs.rad_dressing(1., norm_T,
+                                        T_0=T_0, n_0=n_0,
+                                        B_0=B_0, sqrt_mi_me=sqrt_mi_me)
+        print(f"Dressing for ionization: {dressing_iz}")
+        print(f"Dressing for radiation: {dressing_rad}")
+        sim["S_sink_e"] *= dressing_iz
+        sim["S_source_e"] *= dressing_iz
+        sim["S_ejec_e"] *= dressing_iz
+        sim["S_rad"] *= dressing_rad
+
         paper.plot_all_kin_terms_iz(common, sim)
-        plt.savefig(f"pdf_plots/all_kin_terms_{norm_T * T_0}.pdf")
+        plt.savefig(f"pdf_plots/all_kin_terms_Te{norm_T * T_0}_ue{norm_u}.pdf")
 
         f_e = sim["f_e"]
         S_sink_e = sim["S_sink_e"]
         S_source_e = sim["S_source_e"]
         S_ejec_e = sim["S_ejec_e"]
         S_rad = sim["S_rad"]
-
-        # dressing of the cross sections
-        dressing_iz = dcs.iz_dressing(0.1, norm_T,
-                                      T_0=T_0, n_0=n_0,
-                                      B_0=B_0, sqrt_mi_me=sqrt_mi_me)
-        dressing_rad = dcs.rad_dressing(0.1, norm_T,
-                                        T_0=T_0, n_0=n_0,
-                                        B_0=B_0, sqrt_mi_me=sqrt_mi_me)
-        print(f"Dressing for ionization: {dressing_iz}")
-        print(f"Dressing for radiation: {dressing_rad}")
-        S_sink_e *= dressing_iz
-        S_source_e *= dressing_iz
-        S_ejec_e *= dressing_iz
-        S_rad *= dressing_rad
 
         # error
         density_sink = dft.density(S_sink_e, v_pll, v_perp)
@@ -107,29 +107,32 @@ if __name__ == '__main__':
                                                                   norm_T + S_t,
                                                                   norm_u + S_u)
         fluid_source_term = f_e_maxw_after - f_e_maxw
-        comparison_sim.append({"T_e": norm_T * T_0,
-                               "f_e": f_e,
-                               "S_I": S_I,
-                               "fluid": fluid_source_term})
 
-        paper.compare_kin_fluid_2plots(common, S_I, fluid_source_term,
-                                       linthresh=1e-7)
-        plt.savefig(f"pdf_plots/comp_fluid_kin_{norm_T * T_0}.pdf")
+        sim = {"T_e": norm_T * T_0,
+               "u_e": norm_u,
+               "f_e": f_e,
+               "S_I": S_I,
+               "fluid": fluid_source_term}
+        comparison_sim.append(sim)
+
+        paper.compare_kin_fluid_2plots(common, sim, linthresh=1e-7)
+        plt.savefig(
+            f"pdf_plots/comp_fluid_kin_Te{norm_T * T_0}_ue{norm_u}.pdf")
 
         # otherwise the colorbar has large range of cst colors
         cmap = plt.get_cmap("RdBu_r", 4096)
-        paper.compare_kin_fluid_4plots(common, S_I, fluid_source_term,
-                                       linthresh=1e-7, cmap=cmap)
-        plt.savefig(f"pdf_plots/comp_fluid_kin_4plots_{norm_T * T_0}.pdf")
+        paper.compare_kin_fluid_4plots(common, sim, linthresh=1e-7, cmap=cmap)
+        plt.savefig(
+            f"pdf_plots/comp_fluid_kin_4plots_Te{norm_T * T_0}_ue{norm_u}.pdf")
 
-        paper.plot_3_regions_vperp(
-            common, S_I, fluid_source_term, linthresh=1e-7)
-        plt.savefig(f"pdf_plots/comp_vperp_slices_{norm_T * T_0}.pdf")
-        paper.plot_3_regions_vpll(
-            common, S_I, fluid_source_term, linthresh=1e-7)
-        plt.savefig(f"pdf_plots/comp_vpll_slices_{norm_T * T_0}.pdf")
+        paper.plot_3_regions_vperp(common, sim, linthresh=1e-7)
+        plt.savefig(
+            f"pdf_plots/comp_vperp_slices_Te{norm_T * T_0}_ue{norm_u}.pdf")
+        paper.plot_3_regions_vpll(common, sim, linthresh=1e-7)
+        plt.savefig(
+            f"pdf_plots/comp_vpll_slices_Te{norm_T * T_0}_ue{norm_u}.pdf")
 
-    if len(comparison_sim) > 1:
+    if len(comparison_sim) == 2:
         paper.compare_two_simulations(common, comparison_sim[0], comparison_sim[1],
                                       cmap='RdBu_r', linthresh=1e-7)
         plt.savefig("pdf_plots/comp_temp.pdf")

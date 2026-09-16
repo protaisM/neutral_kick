@@ -68,7 +68,8 @@ def _get_norm(norm="lin", vmin=None, vmax=None, linthresh=1e-6, data=None):
 
 
 def _heatmap_extent(v_pll, v_perp):
-    return [v_perp[0], v_perp[-1], v_pll[0], v_pll[-1]]
+    return [v_perp[0], min(v_perp[-1], 4),
+            max(v_pll[0], -4), min(v_pll[-1], 4)]
 
 
 def _plot_heatmap(ax, data, v_pll, v_perp, cmap="viridis", norm="lin",
@@ -81,8 +82,8 @@ def _plot_heatmap(ax, data, v_pll, v_perp, cmap="viridis", norm="lin",
                      rasterized=True)
 
 
-def _add_zero_line(ax, v_perp):
-    ax.plot(v_perp, np.zeros_like(v_perp), color="red", lw=1)
+def _add_zero_line(ax):
+    ax.axhline(0, color="red", lw=1)
 
 
 def plot_heatmaps(f, f_N, Source_term, v_pll, v_perp,
@@ -109,8 +110,8 @@ def plot_heatmaps(f, f_N, Source_term, v_pll, v_perp,
     ax2.set_title(r"$f_N$")
     ax3.set_title(title)
 
-    _add_zero_line(ax1, v_perp)
-    _add_zero_line(ax2, v_perp)
+    _add_zero_line(ax1)
+    _add_zero_line(ax2)
 
     ax1.set_ylabel(r"$v_\parallel$")
     ax2.set_ylabel(r"$v_\parallel$")

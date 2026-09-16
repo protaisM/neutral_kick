@@ -74,7 +74,7 @@ def plot_all_kin_terms_iz(common, simulation,
     # Colorbars
     for im, ax in zip(ims, axs):
         ax.set_xlabel(r"$v_\perp[v_{T_0}]$")
-        tools._add_zero_line(ax, v_perp)
+        tools._add_zero_line(ax)
         cbar = fig.colorbar(im, ax=ax, fraction=0.03,
                             pad=0.1, shrink=0.9,
                             orientation="horizontal")
@@ -86,12 +86,14 @@ def plot_all_kin_terms_iz(common, simulation,
     return fig
 
 
-def compare_kin_fluid_2plots(common, kin, fluid,
+def compare_kin_fluid_2plots(common, sim,
                              title=None, linthresh=1e-6, cmap="RdBu_r",):
     """Compare two signed kinetic/fluid source terms in symlog scale"""
 
     v_pll = common["v_pll"]
     v_perp = common["v_perp"]
+    kin = sim["S_I"]
+    fluid = sim["fluid"]
 
     tools._set_plot_style()
     extent = tools._heatmap_extent(v_pll, v_perp)
@@ -113,7 +115,8 @@ def compare_kin_fluid_2plots(common, kin, fluid,
     for ax, data, label in ((ax_kin, kin, "Kinetic"),
                             (ax_fluid, fluid, "Fluid")):
         im = ax.imshow(data, origin="lower", extent=extent, aspect="auto",
-                       cmap=cmap, norm=color_norm, rasterized=True)
+                       cmap=cmap, norm=color_norm, rasterized=True,
+                       interpolation="nearest")
         ax.set_title(label)
         ax.set_xlabel(r"$v_\perp[v_{T_0}]$")
         ax.tick_params(direction="in", top=True, right=True)
@@ -155,13 +158,15 @@ def compare_kin_fluid_2plots(common, kin, fluid,
     return fig
 
 
-def compare_kin_fluid_4plots(common, kin, fluid,
+def compare_kin_fluid_4plots(common, sim,
                              title=None, linthresh=1e-6,
                              cmap="RdBu_r"):
     """Compare signed kinetic/fluid terms using two different scales."""
 
     v_pll = common["v_pll"]
     v_perp = common["v_perp"]
+    kin = sim["S_I"]
+    fluid = sim["fluid"]
 
     tools._set_plot_style()
     extent = tools._heatmap_extent(v_pll, v_perp)
@@ -173,10 +178,10 @@ def compare_kin_fluid_4plots(common, kin, fluid,
 
     # Figure layout
     fig, axd = plt.subplot_mosaic(
-        [["kin_log", "fluid_log", "cbar_log", "perp"],
-         ["kin_around0", "fluid_around0", "cbar_around0", "pll"]],
-        figsize=(7, 7), layout="constrained", dpi=400,
-        gridspec_kw={"width_ratios": [1, 1, 0.05, 1.2]})
+        [["kin_log", "fluid_log", "cbar_log", "perp", "diff_ratio"],
+         ["kin_around0", "fluid_around0", "cbar_around0", "pll", "diff_ratio"]],
+        figsize=(9.5, 7), layout="constrained", dpi=400,
+        gridspec_kw={"width_ratios": [1, 1, 0.05, 1.2, 1]})
     ax_kin_around0 = axd["kin_around0"]
     ax_fluid_around0 = axd["fluid_around0"]
     ax_kin_log = axd["kin_log"]
@@ -185,6 +190,7 @@ def compare_kin_fluid_4plots(common, kin, fluid,
     ax_cbar_log = axd["cbar_log"]
     ax_perp = axd["perp"]
     ax_pll = axd["pll"]
+    ax_diff = axd["diff_ratio"]
 
     axs = (ax_kin_around0, ax_fluid_around0, ax_kin_log, ax_fluid_log)
 
@@ -232,8 +238,15 @@ def compare_kin_fluid_4plots(common, kin, fluid,
 
     _plot_slices_removed_zero(
         ax_perp, kin[i_pll0, :], fluid[i_pll0, :], v_perp)
+    ax_perp.set_title(r"$\partial f/\partial t(v_\parallel = 0)$")
     _plot_slices_removed_zero(
         ax_pll, kin[:, i_perp0], fluid[:, i_perp0], v_pll)
+    ax_pll.set_xlabel(r"$v_\parallel[v_{T_0}]$")
+    ax_pll.set_title(r"$\partial f/\partial t(v_\perp = 0)$")
+
+    im = _plot_diff_ratio(ax_diff, common, sim)
+    ax_diff.set_title("Discrepancy")
+    cbar = fig.colorbar(im, ax=ax_diff, pad=0.02, fraction=0.05, shrink=0.5)
 
     return fig
 
@@ -265,7 +278,6 @@ def _plot_slices_removed_zero(ax, data_kin, data_fluid, v, linthresh=1e-7,
     ax.axhline(0, color="black", lw=0.7, alpha=0.6, zorder=2)
     ax.set_yscale("symlog", linthresh=linthresh, linscale=0.01)
     ax.set_yticks([-1e-4, -1e-5, -1e-6, 0, 1e-6, 1e-5, 1e-4, 1e-3, 1e-2])
-    ax.set_title(r"$\partial f/\partial t(v_\parallel = 0)$")
     ax.set_xlabel(r"$v_\perp[v_{T_0}]$")
     ax.axhspan(-linthresh, linthresh, color="0.85", alpha=0.5, zorder=2)
     if show_legend:
@@ -273,10 +285,12 @@ def _plot_slices_removed_zero(ax, data_kin, data_fluid, v, linthresh=1e-7,
     ax.set_box_aspect(1)
 
 
-def plot_3_regions_vperp(common, kin, fluid, linthresh=1e-6,  cmap="RdBu_r"):
+def plot_3_regions_vperp(common, sim, linthresh=1e-6,  cmap="RdBu_r"):
     """Plot all the regions for the vperp slice"""
     v_pll = common["v_pll"]
     v_perp = common["v_perp"]
+    kin = sim["S_I"]
+    fluid = sim["fluid"]
     tools._set_plot_style()
 
     # Figure layout
@@ -362,10 +376,12 @@ def plot_3_regions_vperp(common, kin, fluid, linthresh=1e-6,  cmap="RdBu_r"):
                        linestyle="--", lw=0.7)
 
 
-def plot_3_regions_vpll(common, kin, fluid, linthresh=1e-6,  cmap="RdBu_r"):
+def plot_3_regions_vpll(common, sim, linthresh=1e-6,  cmap="RdBu_r"):
     """Plot the three main regions for the vpll slice"""
     v_pll = common["v_pll"]
     v_perp = common["v_perp"]
+    kin = sim["S_I"]
+    fluid = sim["fluid"]
     tools._set_plot_style()
 
     # Figure layout
@@ -385,6 +401,7 @@ def plot_3_regions_vpll(common, kin, fluid, linthresh=1e-6,  cmap="RdBu_r"):
     data_fluid = fluid[:, i_perp0]
     _plot_slices_removed_zero(ax_term, data_kin, data_fluid, v_pll,
                               show_legend=False)
+    ax_term.set_xlabel(r"$v_\parallel[v_{T_0}]$")
 
     # regions plotting
     zeros_kin = _find_zero_crossings(data_kin, v_pll)
@@ -465,6 +482,27 @@ def _find_zero_crossings(data_1d, v):
     return np.asarray(crossings)
 
 
+def _plot_diff_ratio(ax, common, sim, cmap="RdBu_r"):
+    v_pll = common["v_pll"]
+    v_perp = common["v_perp"]
+    extent = tools._heatmap_extent(v_pll, v_perp)
+    color_norm = Normalize(vmin=-1, vmax=1)
+
+    mask_agree = (sim["S_I"] * sim["fluid"] > 0)
+    data = np.abs(sim["S_I"] - sim["fluid"]) / \
+        (np.abs(sim["S_I"]) + np.abs(sim["fluid"]))
+    signed_data = np.where(mask_agree, data, -data)
+
+    im = ax.imshow(signed_data, origin="lower", extent=extent, aspect="auto",
+                   cmap=cmap, norm=color_norm, interpolation="bicubic",
+                   rasterized=True)
+    ax.set_title(rf"$T_e={sim['T_e']}eV, u_e={sim['u_e']}$" r"$[v_{T_0}]$")
+    ax.set_xlabel(r"$v_\perp[v_{T_0}]$")
+    ax.tick_params(direction="in", top=True, right=True)
+    ax.set_box_aspect(2)
+    return im
+
+
 def compare_two_simulations(common, sim1, sim2, title=None,
                             linthresh=1e-6, cmap="RdBu_r"):
     """Compare two simulations for the source term"""
@@ -473,9 +511,7 @@ def compare_two_simulations(common, sim1, sim2, title=None,
     v_perp = common["v_perp"]
 
     tools._set_plot_style()
-    extent = tools._heatmap_extent(v_pll, v_perp)
 
-    color_norm = Normalize(vmin=-1, vmax=1)
     fig, axd = plt.subplot_mosaic([["f_e_pll", "data1", "data2"],
                                    ["f_e_perp", "data1", "data2"], ],
                                   figsize=(8.5, 5.5),
@@ -487,19 +523,8 @@ def compare_two_simulations(common, sim1, sim2, title=None,
     ax_pll = axd["f_e_pll"]
 
     # Heatmaps
-    for ax, sim in ((ax1, sim1), (ax2, sim2)):
-        mask_agree = (sim["S_I"] * sim["fluid"] > 0)
-        data = np.abs(sim["S_I"] - sim["fluid"]) / \
-            (np.abs(sim["S_I"]) + np.abs(sim["fluid"]))
-        signed_data = np.where(mask_agree, data, -data)
-
-        im = ax.imshow(signed_data, origin="lower", extent=extent, aspect="auto",
-                       cmap=cmap, norm=color_norm, interpolation="bicubic",
-                       rasterized=True)
-        ax.set_title(rf"$T_e=${sim['T_e']}eV")
-        ax.set_xlabel(r"$v_\perp[v_{T_0}]$")
-        ax.tick_params(direction="in", top=True, right=True)
-        ax.set_box_aspect(2)
+    _plot_diff_ratio(ax1, common, sim1)
+    im = _plot_diff_ratio(ax2, common, sim2)
 
     ax1.set_ylabel(r"$v_\parallel[v_{T_0}]$")
 
