@@ -228,6 +228,18 @@ void serialize(GyroDistrFct<N_pt_vpll, N_pt_vperp> const &stored_array,
   // we are already contiguous in memory
   out.write(reinterpret_cast<const char *>(stored_array.data()),
             sizeof(stored_array));
+  out.close();
+}
+
+template <std::size_t N_pt_vpll, std::size_t N_pt_vperp>
+void deserialize(GyroDistrFct<N_pt_vpll, N_pt_vperp> &stored_array,
+                 std::string filename) {
+  std::ifstream in(filename + ".bin", std::ios::binary);
+  if (!in) {
+    throw std::runtime_error("Failed to open file for reading");
+  }
+  in.read(reinterpret_cast<char *>(stored_array.data()), sizeof(stored_array));
+  in.close();
 }
 
 template <std::size_t N_pt_vpll, std::size_t N_pt_vperp>
