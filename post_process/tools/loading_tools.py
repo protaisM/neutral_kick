@@ -20,6 +20,10 @@ def get_common_data(parent_dir):
     u_N, T_N = neutrals_arr
     f_N = np.fromfile(parent_dir / "f_N.bin",
                       dtype=np.float64).reshape((nvpll, nvperp))
+
+    print("Loading common data:")
+    print(f"T_0 = {T_0}, T_N = {T_N}, v_N_pll = {u_N}")
+
     return {"v_pll": v_pll,
             "v_perp": v_perp,
             "nvpll": nvpll,

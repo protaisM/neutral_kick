@@ -1,38 +1,50 @@
 import matplotlib.pyplot as plt
 import numpy as np
 from matplotlib.colors import LogNorm, Normalize, SymLogNorm, TwoSlopeNorm
+from math import pi
 
 import tools.plotting_tools as tools
 
 
 def plot_all_kin_terms_iz(common, simulation,
-                          title=None, cmap="RdBu_r"):
+                          title=None, cmap="RdBu_r", save=True):
     """Plot distribution functions and kinetic source terms."""
     f_N = common["f_N"]
     v_pll = common["v_pll"]
     v_perp = common["v_perp"]
+    T_0 = common["T_0"]
 
     S_sink = simulation["S_sink_e"]
     S_source = simulation["S_source_e"]
     S_ejec = simulation["S_ejec_e"]
     S_rad = simulation["S_rad"]
     f = simulation["f_e"]
+    norm_T = simulation["T_e"]
+    norm_u = simulation["u_e"]
 
     tools._set_plot_style()
 
     fig, axd = plt.subplot_mosaic([["f_e", "f_N", "sink", "source", "ejec", "rad"],
-                                   ["f_e", "f_N", "sink", "source", "ejec", "rad"]],
-                                  figsize=(10, 5),
+                                   ["f_e_1d", "f_N_1d", "sink_1d", "source_1d", "ejec_1d", "rad_1d"]],
+                                  figsize=(10, 8),
                                   layout=None, dpi=400,
                                   gridspec_kw={"width_ratios": [1, 1, 1, 1, 1, 1],
+                                               "height_ratios": [4, 1],
                                                "wspace": 0.05,
-                                               "hspace": 0})
+                                               "hspace": 0.1})
     ax_fe = axd["f_e"]
     ax_fN = axd["f_N"]
     ax_sink = axd["sink"]
     ax_source = axd["source"]
     ax_ejec = axd["ejec"]
     ax_rad = axd["rad"]
+
+    ax_fe_1d = axd["f_e_1d"]
+    ax_fN_1d = axd["f_N_1d"]
+    ax_sink_1d = axd["sink_1d"]
+    ax_source_1d = axd["source_1d"]
+    ax_ejec_1d = axd["ejec_1d"]
+    ax_rad_1d = axd["rad_1d"]
 
     axs = (ax_fe, ax_fN, ax_sink, ax_source, ax_ejec, ax_rad)
     for ax in axs:
@@ -41,59 +53,79 @@ def plot_all_kin_terms_iz(common, simulation,
     # Distribution functions
     im_fe = tools._plot_heatmap(ax_fe, f, v_pll, v_perp,
                                 cmap=cmap, norm="lin")
+    ax_fe.set_title(r"$f_e$")
+    ax_fe.set_ylabel(r"$v_\parallel[v_{T_0}]$")
     im_fN = tools._plot_heatmap(ax_fN, f_N, v_pll, v_perp,
                                 cmap=cmap, norm="lin")
+    ax_fN.set_title(r"$f_N$")
     # Kinetic terms
     im_sink = tools._plot_heatmap(ax_sink, S_sink, v_pll, v_perp,
                                   cmap=cmap, norm="lin")
+    ax_sink.set_title(r"$(\partial f_e/\partial t)_{\mathrm{sink}}$")
     im_source = tools._plot_heatmap(ax_source, S_source, v_pll, v_perp,
                                     cmap=cmap, norm="lin")
+    ax_source.set_title(r"$(\partial f_e/\partial t)_{\mathrm{source}}$")
     im_ejec = tools._plot_heatmap(ax_ejec, S_ejec, v_pll, v_perp,
                                   cmap=cmap, norm="symlog", linthresh=1e-6)
+    ax_ejec.set_title(r"$(\partial f_e/\partial t)_{\mathrm{ejec}}$")
     im_rad = tools._plot_heatmap(ax_rad, S_rad, v_pll, v_perp,
                                  cmap=cmap, norm="symlog_centered",
                                  linthresh=1e-6)
-
-    ims = (im_fe, im_fN, im_sink, im_source, im_ejec, im_rad)
-
-    # Titles
-    ax_fe.set_title(r"$f_e$")
-    ax_fN.set_title(r"$f_N$")
-    ax_sink.set_title(r"$(\partial f_e/\partial t)_{\mathrm{sink}}$")
-    ax_source.set_title(r"$(\partial f_e/\partial t)_{\mathrm{source}}$")
-    ax_ejec.set_title(r"$(\partial f_e/\partial t)_{\mathrm{ejec}}$")
     ax_rad.set_title(r"$(\partial f_e/\partial t)_{\mathrm{rad}}$")
 
-    ax_fe.set_ylabel(r"$v_\parallel[v_{T_0}]$")
-
-    # Remove y ticks/labels from all but the first plot
+    # Remove y ticks/labels from all but the and the first plot
     for ax in axs[1:]:
         ax.set_xticks([1, 2, 3])
         ax.set_yticks([])
 
     # Colorbars
+    ims = (im_fe, im_fN, im_sink, im_source, im_ejec, im_rad)
     for im, ax in zip(ims, axs):
         ax.set_xlabel(r"$v_\perp[v_{T_0}]$")
         tools._add_zero_line(ax)
         cbar = fig.colorbar(im, ax=ax, fraction=0.03,
-                            pad=0.1, shrink=0.9,
+                            pad=0.09, shrink=0.9,
                             orientation="horizontal")
         cbar.ax.tick_params(labelsize=7)
 
-    if title is not None:
-        fig.suptitle(title)
+    axs_1d = (ax_fe_1d, ax_fN_1d, ax_sink_1d,
+              ax_source_1d, ax_ejec_1d, ax_rad_1d)
+    datas = (f, f_N, S_sink, S_source, S_ejec, S_rad)
+    i_perp0 = np.argmin(np.abs(v_perp))
+    i_perp_th = np.argmin(np.abs(v_perp - 1))
+    for ax, data in zip(axs_1d, datas):
+        ax.set_box_aspect(1)
+        ax.axhline(0, color="black", linewidth=0.5, alpha=0.5)
+
+        norm = np.max(np.abs(data))
+        ax.plot(v_pll, data[:, i_perp0] / norm,
+                color="tab:blue", linewidth=1.0,
+                label=r"$v_\perp=0$")
+        ax.plot(v_pll, data[:, i_perp_th] / norm,
+                color="tab:red", linewidth=1.0,
+                label=r"$v_\perp=v_{T_0}$")
+        ax.set_xlabel(r"$v_\parallel[v_{T_0}]$")
+    for ax in axs_1d[1:-1]:
+        ax.set_yticks([])
+    ax_fN_1d.legend(frameon=True, fontsize=8, loc="upper left")
+    ax_rad_1d.yaxis.tick_right()
+
+    if save:
+        plt.savefig(f"pdf_plots/all_kin_terms_Te{norm_T * T_0}_ue{norm_u}.pdf")
 
     return fig
 
 
-def compare_kin_fluid_2plots(common, sim,
-                             title=None, linthresh=1e-6, cmap="RdBu_r",):
+def compare_kin_fluid_2plots(common, terms, title=None,
+                             linthresh=1e-6, cmap="RdBu_r", save=True):
     """Compare two signed kinetic/fluid source terms in symlog scale"""
 
     v_pll = common["v_pll"]
     v_perp = common["v_perp"]
-    kin = sim["S_I"]
-    fluid = sim["fluid"]
+    kin = terms["kin"]
+    fluid = terms["fluid"]
+    T_e = terms["T_e"]
+    u_e = terms["u_e"]
 
     tools._set_plot_style()
     extent = tools._heatmap_extent(v_pll, v_perp)
@@ -151,22 +183,24 @@ def compare_kin_fluid_2plots(common, sim,
     ax_pll.set_ylabel(r"$\partial f/\partial t$")
     ax_pll.axhspan(-linthresh, linthresh, color="0.85", alpha=0.5, zorder=0)
 
-    cbar = fig.colorbar(im, ax=[ax_kin, ax_fluid], location="bottom", pad=0.02)
-    if title is not None:
-        cbar.set_label(title)
+    fig.colorbar(im, ax=[ax_kin, ax_fluid], location="bottom", pad=0.02)
 
+    if save:
+        plt.savefig(
+            f"pdf_plots/comp_fluid_kin_Te{T_e}_ue{u_e}.pdf")
     return fig
 
 
-def compare_kin_fluid_4plots(common, sim,
-                             title=None, linthresh=1e-6,
-                             cmap="RdBu_r"):
+def compare_kin_fluid_4plots(common, terms, linthresh=1e-6,
+                             cmap="RdBu_r", save=True):
     """Compare signed kinetic/fluid terms using two different scales."""
 
     v_pll = common["v_pll"]
     v_perp = common["v_perp"]
-    kin = sim["S_I"]
-    fluid = sim["fluid"]
+    kin = terms["kin"]
+    fluid = terms["fluid"]
+    T_e = terms["T_e"]
+    u_e = terms["u_e"]
 
     tools._set_plot_style()
     extent = tools._heatmap_extent(v_pll, v_perp)
@@ -224,13 +258,8 @@ def compare_kin_fluid_4plots(common, sim,
         ax.set_ylim(-2, 2)
 
     # Colorbars
-    cbar_around0 = fig.colorbar(fl_around0, cax=ax_cbar_around0,
-                                orientation="vertical")
-    cbar_log = fig.colorbar(fl_log, cax=ax_cbar_log,
-                            orientation="vertical")
-    if title is not None:
-        cbar_around0.set_label(title, rotation=90)
-        cbar_log.set_label(title, rotation=90)
+    fig.colorbar(fl_around0, cax=ax_cbar_around0, orientation="vertical")
+    fig.colorbar(fl_log, cax=ax_cbar_log, orientation="vertical")
 
     # Find slices
     i_pll0 = np.argmin(np.abs(v_pll))
@@ -244,9 +273,13 @@ def compare_kin_fluid_4plots(common, sim,
     ax_pll.set_xlabel(r"$v_\parallel[v_{T_0}]$")
     ax_pll.set_title(r"$\partial f/\partial t(v_\perp = 0)$")
 
-    im = _plot_diff_ratio(ax_diff, common, sim)
+    im = _plot_diff_ratio(ax_diff, common, terms)
     ax_diff.set_title("Discrepancy")
-    cbar = fig.colorbar(im, ax=ax_diff, pad=0.02, fraction=0.05, shrink=0.5)
+    fig.colorbar(im, ax=ax_diff, pad=0.02, fraction=0.05, shrink=0.5)
+
+    if save:
+        plt.savefig(
+            f"pdf_plots/comp_fluid_kin_4plots_Te{T_e}_ue{u_e}.pdf")
 
     return fig
 
@@ -285,12 +318,15 @@ def _plot_slices_removed_zero(ax, data_kin, data_fluid, v, linthresh=1e-7,
     ax.set_box_aspect(1)
 
 
-def plot_3_regions_vperp(common, sim, linthresh=1e-6,  cmap="RdBu_r"):
+def plot_3_regions_vperp(common, terms, linthresh=1e-6,
+                         cmap="RdBu_r", save=True):
     """Plot all the regions for the vperp slice"""
     v_pll = common["v_pll"]
     v_perp = common["v_perp"]
-    kin = sim["S_I"]
-    fluid = sim["fluid"]
+    kin = terms["kin"]
+    fluid = terms["fluid"]
+    T_e = terms["T_e"]
+    u_e = terms["u_e"]
     tools._set_plot_style()
 
     # Figure layout
@@ -374,14 +410,21 @@ def plot_3_regions_vperp(common, sim, linthresh=1e-6,  cmap="RdBu_r"):
                        linestyle="--", lw=0.7)
     ax_region2.axvline(v_perp[indices[1]], color="tab:red",
                        linestyle="--", lw=0.7)
+    if save:
+        plt.savefig(f"pdf_plots/comp_vperp_slices_Te{T_e}_ue{u_e}.pdf")
+
+    return
 
 
-def plot_3_regions_vpll(common, sim, linthresh=1e-6,  cmap="RdBu_r"):
+def plot_3_regions_vpll(common, terms, linthresh=1e-6,
+                        cmap="RdBu_r", save=True):
     """Plot the three main regions for the vpll slice"""
     v_pll = common["v_pll"]
     v_perp = common["v_perp"]
-    kin = sim["S_I"]
-    fluid = sim["fluid"]
+    kin = terms["kin"]
+    fluid = terms["fluid"]
+    T_e = terms["T_e"]
+    u_e = terms["u_e"]
     tools._set_plot_style()
 
     # Figure layout
@@ -468,6 +511,11 @@ def plot_3_regions_vpll(common, sim, linthresh=1e-6,  cmap="RdBu_r"):
     ax_region2.axvline(v_pll[indices[3]], color="tab:red",
                        linestyle="--", lw=0.7)
 
+    if save:
+        plt.savefig(f"pdf_plots/comp_vpll_slices_Te{T_e}_ue{u_e}.pdf")
+
+    return
+
 
 def _find_zero_crossings(data_1d, v):
     crossings = []
@@ -488,9 +536,9 @@ def _plot_diff_ratio(ax, common, sim, cmap="RdBu_r"):
     extent = tools._heatmap_extent(v_pll, v_perp)
     color_norm = Normalize(vmin=-1, vmax=1)
 
-    mask_agree = (sim["S_I"] * sim["fluid"] > 0)
-    data = np.abs(sim["S_I"] - sim["fluid"]) / \
-        (np.abs(sim["S_I"]) + np.abs(sim["fluid"]))
+    mask_agree = (sim["kin"] * sim["fluid"] > 0)
+    data = np.abs(sim["kin"] - sim["fluid"]) / \
+        (np.abs(sim["kin"]) + np.abs(sim["fluid"]))
     signed_data = np.where(mask_agree, data, -data)
 
     im = ax.imshow(signed_data, origin="lower", extent=extent, aspect="auto",
@@ -503,56 +551,55 @@ def _plot_diff_ratio(ax, common, sim, cmap="RdBu_r"):
     return im
 
 
-def compare_two_simulations(common, sim1, sim2, title=None,
-                            linthresh=1e-6, cmap="RdBu_r"):
-    """Compare two simulations for the source term"""
-
+def plot_discrepancy_w_temp(common, terms_arr, save=True):
     v_pll = common["v_pll"]
     v_perp = common["v_perp"]
-
     tools._set_plot_style()
 
-    fig, axd = plt.subplot_mosaic([["f_e_pll", "data1", "data2"],
-                                   ["f_e_perp", "data1", "data2"], ],
-                                  figsize=(8.5, 5.5),
-                                  layout="constrained", dpi=400,
-                                  gridspec_kw={"width_ratios": [0.9, 1, 1]})
-    ax1 = axd["data1"]
-    ax2 = axd["data2"]
-    ax_perp = axd["f_e_perp"]
-    ax_pll = axd["f_e_pll"]
+    discrepancy = []
+    temperatures = []
+    for terms in terms_arr:
+        kin = terms["kin"]
+        fluid = terms["fluid"]
+        mask_disagree = (kin * fluid < 0)
+        kin_masked = np.where(mask_disagree, kin, 0)
+        fluid_masked = np.where(mask_disagree, fluid, 0)
+        kin_integral = 2 * pi * np.trapz(
+            np.trapz(kin_masked * v_perp, v_perp, axis=1), v_pll)
+        fluid_integral = 2 * pi * np.trapz(
+            np.trapz(fluid_masked * v_perp, v_perp, axis=1), v_pll)
+        discrepancy.append(kin_integral - fluid_integral)
+        temperatures.append(terms["T_e"])
+    plt.figure()
+    plt.scatter(temperatures, discrepancy,
+                color="tab:blue", s=10)
 
-    # Heatmaps
-    _plot_diff_ratio(ax1, common, sim1)
-    im = _plot_diff_ratio(ax2, common, sim2)
+    plt.savefig("pdf_plots/increase_discr.pdf")
+    return
 
-    ax1.set_ylabel(r"$v_\parallel[v_{T_0}]$")
 
-    # find slices
-    i_pll0 = np.argmin(np.abs(v_pll))
-    i_perp0 = np.argmin(np.abs(v_perp))
+def plot_ej_discrepancy_w_temp(common, terms_arr, save=True):
+    v_pll = common["v_pll"]
+    v_perp = common["v_perp"]
+    tools._set_plot_style()
 
-    # graphs
-    for sim, color in ((sim1, "tab:blue"), (sim2, "tab:red")):
-        f_e = sim["f_e"]
-        ax_pll.plot(v_pll, f_e[:, i_perp0],
-                    label=f"{sim['T_e']}eV", color=color,
-                    lw=1.5, zorder=0)
-        ax_perp.plot(v_perp, f_e[i_pll0, :],
-                     color=color, lw=1.5,  zorder=0)
+    ej_discrepancy = []
+    temperatures = []
+    for terms in terms_arr:
+        kin = terms["kin"]
+        fluid = terms["fluid"]
+        mask_ej = (kin > 0)
+        kin_masked = np.where(mask_ej, kin, 0)
+        fluid_masked = np.where(mask_ej, fluid, 0)
+        kin_integral = 2 * pi * np.trapz(
+            np.trapz(kin_masked * v_perp, v_perp, axis=1), v_pll)
+        fluid_integral = 2 * pi * np.trapz(
+            np.trapz(fluid_masked * v_perp, v_perp, axis=1), v_pll)
+        ej_discrepancy.append(kin_integral - fluid_integral)
+        temperatures.append(terms["T_e"])
+    plt.figure()
+    plt.scatter(temperatures, ej_discrepancy,
+                color="tab:blue", s=10)
 
-    ax_pll.axhline(0, color="black", lw=0.7, alpha=0.6, zorder=2)
-    ax_pll.set_title(r"$f_e(v_\perp = 0)$")
-    ax_pll.set_xlabel(r"$v_\parallel[v_{T_0}]$")
-    ax_pll.legend(frameon=False, fontsize=8)
-
-    ax_perp.axhline(0, color="black", lw=0.7, alpha=0.6, zorder=2)
-    ax_perp.set_title(r"$f_e(v_\parallel = 0)$")
-    ax_perp.set_xlabel(r"$v_\perp[v_{T_0}]$")
-
-    # Colorbar
-    cbar = fig.colorbar(im, ax=[ax1, ax2], location="bottom", pad=0.02)
-    if title is not None:
-        cbar.set_label(title)
-
-    return fig
+    plt.savefig("pdf_plots/ej_discr.pdf")
+    return
