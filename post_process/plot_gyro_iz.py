@@ -37,8 +37,10 @@ if __name__ == '__main__':
                                             common["nvperp"])
                    for location in locations]
     dressed_simulations = term.dress_kin_terms(common, simulations)
+    checked_simulations = term.check_density_kin_terms(
+        common, dressed_simulations)
 
-    for sim in dressed_simulations:
+    for sim in checked_simulations:
         norm_T = sim["T_e"]
         norm_u = sim["u_e"]
         f_e = sim["f_e"]

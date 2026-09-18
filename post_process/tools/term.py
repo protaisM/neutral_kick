@@ -34,6 +34,41 @@ def dress_kin_terms(common, simulations):
     return dressed_sim
 
 
+def check_density_kin_terms(common, simulations):
+    v_pll = common["v_pll"]
+    v_perp = common["v_perp"]
+    T_0 = common["T_0"]
+
+    checked_sim = []
+    for sim in simulations:
+        norm_T = sim["T_e"]
+        S_sink_e = sim["S_sink_e"]
+        S_source_e = sim["S_source_e"]
+        S_ejec_e = sim["S_ejec_e"]
+        S_rad = sim["S_rad"]
+        density_sink = dft.density(S_sink_e, v_pll, v_perp)
+        density_source = dft.density(S_source_e, v_pll, v_perp)
+        density_ej = dft.density(S_ejec_e, v_pll, v_perp)
+        density_rad = dft.density(S_rad, v_pll, v_perp)
+
+        density_err_source = abs(density_sink - density_source)
+        density_err_ejec = abs(density_sink - density_ej)
+        print(f"Error in density for T_e={norm_T * T_0}:")
+        print(f"Source: {100 * density_err_source / density_sink}%")
+        print(f"Ejec: {100 * density_err_ejec / density_sink}%")
+        print(f"Rad: {100 * density_rad / density_sink}%")
+
+        new_sim = {"T_e": sim["T_e"],
+                   "u_e": sim["u_e"],
+                   "f_e": sim["f_e"],
+                   "S_sink_e": sim["S_sink_e"],
+                   "S_source_e": sim["S_source_e"] * density_sink / density_source,
+                   "S_ejec_e": sim["S_ejec_e"] * density_sink / density_ej,
+                   "S_rad": sim["S_rad"]}
+        checked_sim.append(new_sim)
+    return checked_sim
+
+
 def get_kin_term(common, simulation):
     # careful, simulation should be dressed
     v_pll = common["v_pll"]
@@ -53,11 +88,10 @@ def get_kin_term(common, simulation):
     density_err_ejec = abs(
         density_sink - dft.density(S_ejec_e, v_pll, v_perp))
 
-    print(f"Error in density for T_e={norm_T * T_0}:")
+    print(f"Error in density (after checking) for T_e={norm_T * T_0}:")
     print(f"Source: {100 * density_err_source / density_sink}%")
     print(f"Ejec: {100 * density_err_ejec / density_sink}%")
 
-    # TODO: mult
     S_I = -S_sink_e+S_source_e+S_ejec_e+S_rad
     return S_I
 
