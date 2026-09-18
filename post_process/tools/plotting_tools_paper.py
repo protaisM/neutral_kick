@@ -570,10 +570,17 @@ def plot_discrepancy_w_temp(common, terms_arr, save=True):
             np.trapz(fluid_masked * v_perp, v_perp, axis=1), v_pll)
         discrepancy.append(kin_integral - fluid_integral)
         temperatures.append(terms["T_e"])
+    np.save("temp_incr", temperatures)
+    np.save("discr", discrepancy)
     plt.figure()
-    plt.scatter(temperatures, discrepancy,
-                color="tab:blue", s=10)
-
+    plt.plot(temperatures, discrepancy,
+             color="tab:blue", linestyle="-", linewidth=1.5,
+             marker="o", markersize=5, mfc="white", mec="tab:blue",
+             markeredgewidth=1.2)
+    plt.axhline(0, color="tab:red", linewidth=1, linestyle="-")
+    plt.grid(visible=True, which='both', linewidth=0.5)
+    plt.xlabel(r"$T_e$")
+    plt.ylabel("Discrepancy")
     plt.savefig("pdf_plots/increase_discr.pdf")
     return
 
@@ -597,9 +604,15 @@ def plot_ej_discrepancy_w_temp(common, terms_arr, save=True):
             np.trapz(fluid_masked * v_perp, v_perp, axis=1), v_pll)
         ej_discrepancy.append(kin_integral - fluid_integral)
         temperatures.append(terms["T_e"])
+    np.save("temp_ej", temperatures)
+    np.save("ej_discr", ej_discrepancy)
     plt.figure()
-    plt.scatter(temperatures, ej_discrepancy,
-                color="tab:blue", s=10)
-
+    plt.plot(temperatures, ej_discrepancy,
+             color="tab:blue", linestyle="-", linewidth=1.5,
+             marker="o", markersize=5, mfc="white", mec="tab:blue",
+             markeredgewidth=1.2)
+    plt.grid(visible=True, which='both', linewidth=0.5)
+    plt.xlabel(r"$T_e$")
+    plt.ylabel("Ejection discrepancy")
     plt.savefig("pdf_plots/ej_discr.pdf")
     return
