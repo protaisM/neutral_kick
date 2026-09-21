@@ -570,8 +570,8 @@ def plot_discrepancy_w_temp(common, terms_arr, save=True):
             np.trapz(fluid_masked * v_perp, v_perp, axis=1), v_pll)
         discrepancy.append(kin_integral - fluid_integral)
         temperatures.append(terms["T_e"])
-    np.save("temp_incr", temperatures)
-    np.save("discr", discrepancy)
+    np.save(f"temp_{common['T_0']}", temperatures)
+    np.save(f"discr_{common['T_0']}", discrepancy)
     plt.figure()
     plt.plot(temperatures, discrepancy,
              color="tab:blue", linestyle="-", linewidth=1.5,
@@ -604,8 +604,7 @@ def plot_ej_discrepancy_w_temp(common, terms_arr, save=True):
             np.trapz(fluid_masked * v_perp, v_perp, axis=1), v_pll)
         ej_discrepancy.append(kin_integral - fluid_integral)
         temperatures.append(terms["T_e"])
-    np.save("temp_ej", temperatures)
-    np.save("ej_discr", ej_discrepancy)
+    np.save(f"ej_discr_{common['T_0']}", ej_discrepancy)
     plt.figure()
     plt.plot(temperatures, ej_discrepancy,
              color="tab:blue", linestyle="-", linewidth=1.5,
