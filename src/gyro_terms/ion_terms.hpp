@@ -47,6 +47,7 @@ void compute_CX_ion(GyroDistrFct<N_pt_vpll, N_pt_vperp> &out_pos,
   double ratio_vTN_vTi = std::sqrt(neutrals.temperature / normalisation.T_0);
   double ratio_vTi_vTN = 1. / ratio_vTN_vTi;
 
+  // precomputation of f_N on the ion grid
   GyroDistrFct<N_pt_vpll, N_pt_vperp> f_N_i;
   for (std::size_t iwpll = 0; iwpll < N_pt_vpll; ++iwpll) {
     for (std::size_t iwperp = 0; iwperp < N_pt_vperp; ++iwperp) {
@@ -58,35 +59,40 @@ void compute_CX_ion(GyroDistrFct<N_pt_vpll, N_pt_vperp> &out_pos,
     }
   }
 
-  for (std::size_t i_vpll = 0; i_vpll < N_pt_vpll; i_vpll++) {
-    double v_pll = v_pll_arr[i_vpll]; // normalised to vTi
-    for (std::size_t i_vperp = 0; i_vperp < N_pt_vperp; i_vperp++) {
-      double v_perp = v_perp_arr[i_vperp]; // normalised to vTi
+  // precomputation of G_CX
+  std::array<std::array<std::array<double, N_pt_vperp>, N_pt_vperp>, N_pt_vpll>
+      G_CX{};
+  const double dvpll = v_pll_arr[1] - v_pll_arr[0];
+  for (std::size_t i_delta = 0; i_delta < N_pt_vpll; ++i_delta) {
+    const double delta_vpll = i_delta * dvpll;
+    for (std::size_t i_vperp = 0; i_vperp < N_pt_vperp; ++i_vperp) {
+      for (std::size_t i_wperp = 0; i_wperp < N_pt_vperp; ++i_wperp) {
+        G_CX[i_delta][i_vperp][i_wperp] =
+            compute_G_CX<8>(delta_vpll, v_perp_arr[i_vperp],
+                            v_perp_arr[i_wperp], normalisation);
+      }
+    }
+  }
 
+  // computation of the terms
+  for (std::size_t i_vpll = 0; i_vpll < N_pt_vpll; i_vpll++) {
+    for (std::size_t i_vperp = 0; i_vperp < N_pt_vperp; i_vperp++) {
       // double integration in delta_v_pll and w_perp
       std::array<double, N_pt_vpll> outer_integrand_pos{};
       std::array<double, N_pt_vpll> outer_integrand_neg{};
-
       for (std::size_t i_wpll = 0; i_wpll < N_pt_vpll; i_wpll++) {
         std::array<double, N_pt_vperp> inner_integrand_pos{};
         std::array<double, N_pt_vperp> inner_integrand_neg{};
-        double w_pll = v_pll_arr[i_wpll];
-        double delta_vpll = std::abs(v_pll - w_pll);
 
         for (std::size_t i_wperp = 0; i_wperp < N_pt_vperp; i_wperp++) {
-          double w_perp = v_perp_arr[i_wperp];
           double f_i_w = f_i[i_wpll][i_wperp];
-
           double f_N_w = f_N_i[i_wpll][i_wperp];
-          // double f_N_w = std::pow(ratio_vTi_vTN, 3) * // normalised to vTN
-          //                normalised_drifting_maxwellian_gyro(
-          //                    w_pll * ratio_vTi_vTN,  // normalised to vTN
-          //                    w_perp * ratio_vTi_vTN, // normalised to vTN
-          //                    1.0, neutrals.v_fluid_pll);
-          double G_CX =
-              compute_G_CX<8>(delta_vpll, v_perp, w_perp, normalisation);
-          inner_integrand_pos[i_wperp] = w_perp * f_i_w * G_CX;
-          inner_integrand_neg[i_wperp] = w_perp * f_N_w * G_CX;
+          std::size_t delta_idx =
+              std::abs(static_cast<int>(i_vpll) - static_cast<int>(i_wpll));
+          double G = G_CX[delta_idx][i_vperp][i_wperp];
+          double w_perp = v_perp_arr[i_wperp];
+          inner_integrand_pos[i_wperp] = w_perp * f_i_w * G;
+          inner_integrand_neg[i_wperp] = w_perp * f_N_w * G;
         }
         // integrate once
         outer_integrand_pos[i_wpll] =
@@ -96,10 +102,6 @@ void compute_CX_ion(GyroDistrFct<N_pt_vpll, N_pt_vperp> &out_pos,
       }
       double f_i_v = f_i[i_vpll][i_vperp];
       double f_N_v = f_N_i[i_vpll][i_vperp];
-      // double f_N_v = normalised_drifting_maxwellian_gyro(
-      //     v_pll, v_perp, neutrals.temperature / normalisation.T_0,
-      //     ratio_vTi_vTN * neutrals.v_fluid_pll);
-
       // integrate a second time,
       out_pos[i_vpll][i_vperp] =
           f_N_v * integrate(outer_integrand_pos, v_pll_arr);
