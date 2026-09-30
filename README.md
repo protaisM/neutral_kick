@@ -21,9 +21,13 @@ make
 
 The executables will be in the bin directory.
 ```
-mkdir IZ
+# ionization
 ./compute_G_N # for the precomputations
-./compute_gyro_iz # for the source term computation
+./compute_gyro_iz # for the source terms
+# OR
+./scan_gyro_iz # to do a scan
+# charge exchange
+./compute_gyro_CX # for charge exchange
 ```
 For the post-process
 ```

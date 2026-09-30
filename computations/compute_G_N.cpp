@@ -69,8 +69,8 @@ int main() {
 
   std::array<double, N_pt_v_pll> v_pll = linspace<N_pt_v_pll>(-v_max, v_max);
   std::array<double, N_pt_v_perp> v_perp = linspace<N_pt_v_perp>(0, v_max);
-  serialize(v_pll, "IZ/v_pll");
-  serialize(v_perp, "IZ/v_perp");
+  serialize(v_pll, "IZ/v_pll.bin");
+  serialize(v_perp, "IZ/v_perp.bin");
 
   // store f_N
   GyroDistrFct<N_pt_v_pll, N_pt_v_perp> f_N{};
@@ -81,9 +81,9 @@ int main() {
           neutrals.v_fluid_pll);
     }
   }
-  serialize(f_N, "IZ/f_N");
-  norm_infos.serialize("IZ/normalisation");
-  neutrals.serialize("IZ/neutrals");
+  serialize(f_N, "IZ/f_N.bin");
+  norm_infos.serialize("IZ/normalisation.bin");
+  neutrals.serialize("IZ/neutrals.bin");
 
   // output the simulation params
   std::ofstream param_file("IZ/input.yaml");
@@ -115,7 +115,7 @@ int main() {
       precomputed_sink =
           std::make_unique<Precomputable_sink<N_pt_v_pll, N_pt_v_perp>>();
   precomputed_sink->operator()(neutrals, v_pll, v_perp, norm_infos);
-  precomputed_sink->serialize("IZ/G_N_sink");
+  precomputed_sink->serialize("IZ/G_N_sink.bin");
   out << "Precomputation of G_N_sink: "
       << float(clock() - begin_time) / CLOCKS_PER_SEC << " seconds"
       << std::endl;
@@ -126,7 +126,7 @@ int main() {
       precomputed_source = std::make_unique<
           Precomputable_source<N_pt_v_pll, N_pt_v_perp, precision>>();
   precomputed_source->operator()(neutrals, v_pll, v_perp, norm_infos);
-  precomputed_source->serialize("IZ/G_N_source");
+  precomputed_source->serialize("IZ/G_N_source.bin");
   out << "Precomputation of G_N_source: "
       << float(clock() - begin_time) / CLOCKS_PER_SEC << " seconds"
       << std::endl;
@@ -137,7 +137,7 @@ int main() {
       precomputed_ejec = std::make_unique<
           Precomputable_ejec<N_pt_v_pll, N_pt_v_perp, precision>>();
   precomputed_ejec->operator()(neutrals, v_pll, v_perp, norm_infos);
-  precomputed_ejec->serialize("IZ/G_N_ejec");
+  precomputed_ejec->serialize("IZ/G_N_ejec.bin");
   out << "Precomputation of G_N_ejec: "
       << float(clock() - begin_time) / CLOCKS_PER_SEC << " seconds"
       << std::endl;

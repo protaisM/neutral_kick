@@ -30,11 +30,11 @@ int main() {
   std::cout << std::endl << "### Deserialization ###" << std::endl;
 
   Normalisation_infos norm_infos;
-  norm_infos.deserialize("IZ/normalisation");
-  norm_infos.serialize("COMP/normalisation");
+  norm_infos.deserialize("IZ/normalisation.bin");
+  norm_infos.serialize("COMP/normalisation.bin");
   Neutrals_Infos neutrals;
-  neutrals.deserialize("IZ/neutrals");
-  neutrals.serialize("COMP/neutrals");
+  neutrals.deserialize("IZ/neutrals.bin");
+  neutrals.serialize("COMP/neutrals.bin");
 
   std::cout << "You are currently using neutrals with temperature "
             << neutrals.temperature << " and parallel fluid velocity "
@@ -43,27 +43,27 @@ int main() {
             << " and the mass ratio is " << std::pow(norm_infos.sqrt_mi_me, 2)
             << std::endl;
 
-  std::array<double, N_pt_v_pll> v_pll = deserialize<N_pt_v_pll>("IZ/v_pll");
+  std::array<double, N_pt_v_pll> v_pll = deserialize<N_pt_v_pll>("IZ/v_pll.bin");
   std::array<double, N_pt_v_perp> v_perp =
-      deserialize<N_pt_v_perp>("IZ/v_perp");
+      deserialize<N_pt_v_perp>("IZ/v_perp.bin");
 
   // sd_sink for electrons
   std::unique_ptr<Precomputable_sink<N_pt_v_pll, N_pt_v_perp>>
       precomputed_sink =
           std::make_unique<Precomputable_sink<N_pt_v_pll, N_pt_v_perp>>();
-  precomputed_sink->deserialize("IZ/G_N_sink");
+  precomputed_sink->deserialize("IZ/G_N_sink.bin");
 
   // sd_source for electrons
   std::unique_ptr<Precomputable_source<N_pt_v_pll, N_pt_v_perp, precision>>
       precomputed_source = std::make_unique<
           Precomputable_source<N_pt_v_pll, N_pt_v_perp, precision>>();
-  precomputed_source->deserialize("IZ/G_N_source");
+  precomputed_source->deserialize("IZ/G_N_source.bin");
 
   // ejec for electrons
   std::unique_ptr<Precomputable_ejec<N_pt_v_pll, N_pt_v_perp, precision>>
       precomputed_ejec = std::make_unique<
           Precomputable_ejec<N_pt_v_pll, N_pt_v_perp, precision>>();
-  precomputed_ejec->deserialize("IZ/G_N_ejec");
+  precomputed_ejec->deserialize("IZ/G_N_ejec.bin");
 
   // *******************************************************
   // ***************** Input for the scan ******************
@@ -88,8 +88,8 @@ int main() {
 
   std::array<double, N_temp> temp_arr = linspace<N_temp>(T_e_min, T_e_max);
   std::array<double, N_vel> vel_arr = linspace<N_vel>(v_e_min, v_e_max);
-  serialize(temp_arr, "COMP/T_arr");
-  serialize(vel_arr, "COMP/u_arr");
+  serialize(temp_arr, "COMP/T_arr.bin");
+  serialize(vel_arr, "COMP/u_arr.bin");
 
   // *******************************************************
   // ***************** Terms computations ******************

@@ -35,7 +35,7 @@ struct Normalisation_infos {
   }
 
   void serialize(std::string const &filename) const {
-    std::ofstream out(filename + ".bin", std::ios::binary);
+    std::ofstream out(filename, std::ios::binary);
     if (!out) {
       throw std::runtime_error("Failed to open file for writing");
     }
@@ -46,7 +46,7 @@ struct Normalisation_infos {
   }
 
   void deserialize(const std::string &filename) {
-    std::ifstream in(filename + ".bin", std::ios::binary);
+    std::ifstream in(filename, std::ios::binary);
     if (!in) {
       throw std::runtime_error("Failed to open file for reading");
     }
