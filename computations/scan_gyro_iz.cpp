@@ -119,7 +119,7 @@ int main() {
     begin_time = clock();
     GyroDistrFct<N_pt_v_pll, N_pt_v_perp> S_source_e;
     compute_source_elec(S_source_e, *precomputed_source, f_e, v_pll, v_perp,
-                        ratio_nN_ne);
+                        ratio_nN_ne, norm_infos);
     std::cout << "Computation of (df_e/dt)_source: "
               << float(clock() - begin_time) / CLOCKS_PER_SEC << " seconds"
               << std::endl;

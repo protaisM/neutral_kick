@@ -63,8 +63,8 @@ int main() {
 
   // ejec for electrons
   std::unique_ptr<Precomputable_ejec<N_pt_v_pll, N_pt_v_perp, precision>>
-      precomputed_ejec =
-          std::make_unique<Precomputable_ejec<N_pt_v_pll, N_pt_v_perp, precision>>();
+      precomputed_ejec = std::make_unique<
+          Precomputable_ejec<N_pt_v_pll, N_pt_v_perp, precision>>();
   precomputed_ejec->deserialize("IZ/G_N_ejec");
 
   // *******************************************************
@@ -128,7 +128,7 @@ int main() {
       // sd_source for electrons
       GyroDistrFct<N_pt_v_pll, N_pt_v_perp> S_source_e;
       compute_source_elec(S_source_e, *precomputed_source, f_e, v_pll, v_perp,
-                          ratio_nN_ne);
+                          ratio_nN_ne, norm_infos);
 
       // ejec for electrons
       GyroDistrFct<N_pt_v_pll, N_pt_v_perp> S_ejec_e;
@@ -164,7 +164,9 @@ int main() {
 
       fluid_density[i_temp][i_vel] =
           normalised_sigma_v_iz(sigma_I_beb, temperature, norm_infos);
-      fluid_flux[i_temp][i_vel] = -0.5 * velocity * normalised_sigma_v_iz(sigma_I_beb, temperature, norm_infos);
+      fluid_flux[i_temp][i_vel] =
+          -0.5 * velocity *
+          normalised_sigma_v_iz(sigma_I_beb, temperature, norm_infos);
       fluid_energy[i_temp][i_vel] =
           (-normalised_sigma_v_iz(sigma_I_beb, temperature, norm_infos) * E_I /
            norm_infos.T_0);

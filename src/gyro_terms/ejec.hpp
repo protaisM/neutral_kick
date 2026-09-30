@@ -34,9 +34,8 @@ inline double compute_G_ejec(double delta_v_pll, double v_perp, double w_perp,
     double velocity_theta = std::sqrt(2 * E_theta);
 
     // ionization differential cross section
-    double dsigma =
-        normalisation.T_0 * dsde_beb(normalisation.T_0 * E_u,
-                                     normalisation.T_0 * (E_u - E_theta) - E_I);
+    double Eej = std::max(0., normalisation.T_0 * (E_u - E_theta) - E_I);
+    double dsigma = normalisation.T_0 * dsde_beb(normalisation.T_0 * E_u, Eej);
     integrand[i_theta] = dsigma / velocity_theta;
   }
   return 2 * normalisation_factor * integrate(integrand, theta_arr);

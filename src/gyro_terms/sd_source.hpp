@@ -58,14 +58,23 @@ struct Precomputable_source {
                            std::sqrt(normalisation.T_0 / neutrals.temperature);
     double ratio_vTN_vTe = 1. / ratio_vTe_vTN;
 
-    std::array<double, norm_u_precision> norm_u_arr =
-        linspace<norm_u_precision>(0, v_pll_arr[N_pt_vpll - 1]);
-
     for (unsigned int i_vpll = 0; i_vpll < N_pt_vpll; i_vpll++) {
       double v_pll = v_pll_arr[i_vpll];
 
       for (unsigned int i_vperp = 0; i_vperp < N_pt_vperp; i_vperp++) {
         double v_perp = v_perp_arr[i_vperp];
+        double E_min =
+            0.5 * (v_pll * v_pll + v_perp * v_perp); // take some margin
+        double E_max =
+            2 * (0.5 * (v_pll * v_pll + v_perp * v_perp) +
+                 E_I / normalisation.T_0); // no margin : problematic?
+        double u_max = std::min(
+            std::sqrt(2 * E_max),
+            std::sqrt(v_pll_arr[N_pt_vpll - 1] * v_pll_arr[N_pt_vpll - 1] +
+                      v_perp_arr[N_pt_vperp - 1] * v_perp_arr[N_pt_vperp - 1]));
+        double u_min = std::min(std::sqrt(2 * E_min), u_max);
+        std::array<double, norm_u_precision> norm_u_arr =
+            linspace<norm_u_precision>(u_min, u_max);
 
         for (unsigned int i_norm_u = 0; i_norm_u < norm_u_precision;
              i_norm_u++) {
@@ -83,9 +92,9 @@ struct Precomputable_source {
             for (unsigned int i_wperp = 0; i_wperp < N_pt_vperp; i_wperp++) {
               double w_perp = v_perp_arr[i_wperp]; // normalised to vTN
 
-              double G_source = compute_G_source<16>(delta_vpll, v_perp,
-                                                     ratio_vTN_vTe * w_perp,
-                                                     norm_u, normalisation);
+              double G_source = compute_G_source<8>(delta_vpll, v_perp,
+                                                    ratio_vTN_vTe * w_perp,
+                                                    norm_u, normalisation);
 
               double f_N_w =
                   normalised_drifting_maxwellian_gyro(w_pll, w_perp,
@@ -134,10 +143,9 @@ void compute_source_elec(
         &precomputed_values,
     GyroDistrFct<N_pt_vpll, N_pt_vperp> const &f_e,
     std::array<double, N_pt_vpll> const &v_pll_arr,
-    std::array<double, N_pt_vperp> const &v_perp_arr, double neutral_density) {
+    std::array<double, N_pt_vperp> const &v_perp_arr, double neutral_density,
+    Normalisation_infos normalisation) {
 
-  std::array<double, u_precision> norm_u_arr =
-      linspace<u_precision>(0, v_pll_arr[N_pt_vpll - 1]);
   // at every point in (vpll, vperp)
   for (unsigned int i_vpll = 0; i_vpll < N_pt_vpll; i_vpll++) {
     for (unsigned int i_vperp = 0; i_vperp < N_pt_vperp; i_vperp++) {
@@ -147,6 +155,17 @@ void compute_source_elec(
       double norm_v = std::sqrt(v_pll * v_pll + v_perp * v_perp);
       // compute the integral in norm_u
       std::array<double, u_precision> integrand_norm_u{};
+      double E_min =
+          0.5 * (v_pll * v_pll + v_perp * v_perp); // take some margin
+      double E_max = 2 * (0.5 * (v_pll * v_pll + v_perp * v_perp) +
+                          E_I / normalisation.T_0); // no margin : problematic?
+      double u_max = std::min(
+          std::sqrt(2 * E_max),
+          std::sqrt(v_pll_arr[N_pt_vpll - 1] * v_pll_arr[N_pt_vpll - 1] +
+                    v_perp_arr[N_pt_vperp - 1] * v_perp_arr[N_pt_vperp - 1]));
+      double u_min = std::min(std::sqrt(2 * E_min), u_max);
+      std::array<double, u_precision> norm_u_arr =
+          linspace<u_precision>(u_min, u_max);
       for (unsigned int i_norm_u = 0; i_norm_u < u_precision; i_norm_u++) {
         double norm_u = norm_u_arr[i_norm_u];
         double norm_u_3 = norm_u * norm_u * norm_u;
