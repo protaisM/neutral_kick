@@ -551,12 +551,12 @@ def _plot_diff_ratio(ax, common, sim, cmap="RdBu_r"):
     return im
 
 
-def plot_discrepancy_w_temp(common, terms_arr, save=True):
+def plot_ratio_w_temp(common, terms_arr, save=True):
     v_pll = common["v_pll"]
     v_perp = common["v_perp"]
     tools._set_plot_style()
 
-    discrepancy = []
+    ratio = []
     temperatures = []
     for terms in terms_arr:
         kin = terms["kin"]
@@ -568,29 +568,29 @@ def plot_discrepancy_w_temp(common, terms_arr, save=True):
             np.trapz(kin_masked * v_perp, v_perp, axis=1), v_pll)
         fluid_integral = 2 * pi * np.trapz(
             np.trapz(fluid_masked * v_perp, v_perp, axis=1), v_pll)
-        discrepancy.append(kin_integral - fluid_integral)
+        ratio.append((kin_integral - fluid_integral) / abs(fluid_integral))
         temperatures.append(terms["T_e"])
     np.save(f"temp_{common['T_0']}", temperatures)
-    np.save(f"discr_{common['T_0']}", discrepancy)
+    np.save(f"ratio_{common['T_0']}", ratio)
     plt.figure()
-    plt.plot(temperatures, discrepancy,
+    plt.plot(temperatures, ratio,
              color="tab:blue", linestyle="-", linewidth=1.5,
              marker="o", markersize=5, mfc="white", mec="tab:blue",
              markeredgewidth=1.2)
     plt.axhline(0, color="tab:red", linewidth=1, linestyle="-")
     plt.grid(visible=True, which='both', linewidth=0.5)
-    plt.xlabel(r"$T_e$")
-    plt.ylabel("Discrepancy")
-    plt.savefig("pdf_plots/increase_discr.pdf")
+    plt.xlabel(r"$T_e[eV]$")
+    plt.ylabel("Ratio")
+    plt.savefig("pdf_plots/ratio.pdf")
     return
 
 
-def plot_ej_discrepancy_w_temp(common, terms_arr, save=True):
+def plot_ej_ratio_w_temp(common, terms_arr, save=True):
     v_pll = common["v_pll"]
     v_perp = common["v_perp"]
     tools._set_plot_style()
 
-    ej_discrepancy = []
+    ej_ratio = []
     temperatures = []
     for terms in terms_arr:
         kin = terms["kin"]
@@ -602,16 +602,16 @@ def plot_ej_discrepancy_w_temp(common, terms_arr, save=True):
             np.trapz(kin_masked * v_perp, v_perp, axis=1), v_pll)
         fluid_integral = 2 * pi * np.trapz(
             np.trapz(fluid_masked * v_perp, v_perp, axis=1), v_pll)
-        ej_discrepancy.append(kin_integral - fluid_integral)
+        ej_ratio.append((kin_integral - fluid_integral) / abs(fluid_integral))
         temperatures.append(terms["T_e"])
-    np.save(f"ej_discr_{common['T_0']}", ej_discrepancy)
+    np.save(f"ej_ratio_{common['T_0']}", ej_ratio)
     plt.figure()
-    plt.plot(temperatures, ej_discrepancy,
+    plt.plot(temperatures, ej_ratio,
              color="tab:blue", linestyle="-", linewidth=1.5,
              marker="o", markersize=5, mfc="white", mec="tab:blue",
              markeredgewidth=1.2)
     plt.grid(visible=True, which='both', linewidth=0.5)
-    plt.xlabel(r"$T_e$")
-    plt.ylabel("Ejection discrepancy")
-    plt.savefig("pdf_plots/ej_discr.pdf")
+    plt.xlabel(r"$T_e[eV]$")
+    plt.ylabel("Ejection ratio")
+    plt.savefig("pdf_plots/ej_ratio.pdf")
     return

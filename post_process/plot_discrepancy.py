@@ -1,18 +1,12 @@
 #!/usr/bin/env python3
 
 from pathlib import Path
-import numpy as np
 import matplotlib.pyplot as plt
-from pathlib import Path
 import argparse
 import os
 
-import tools.distr_fct as dft
 import tools.plotting_tools_paper as paper
-import tools.sigma_v as sv
 import tools.loading_tools as load
-import ADAS.dressing_cs as dcs
-import ADAS.ADAS_reaction_rates as ADAS
 import tools.term as term
 
 if __name__ == '__main__':
@@ -56,8 +50,8 @@ if __name__ == '__main__':
                  "fluid": fluid_source_term}
         comparison_terms.append(terms)
 
-    paper.plot_discrepancy_w_temp(common, comparison_terms)
-    paper.plot_ej_discrepancy_w_temp(common, comparison_terms)
+    paper.plot_ratio_w_temp(common, comparison_terms)
+    paper.plot_ej_ratio_w_temp(common, comparison_terms)
 
     if SHOW_FIG:
         plt.show()
