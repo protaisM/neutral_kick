@@ -1,5 +1,6 @@
 #include <array>
 #include <cmath>
+#include <cstdlib>
 #include <fstream>
 #include <iostream>
 #include <memory>
@@ -16,8 +17,8 @@
 
 int main() {
 
-  constexpr std::size_t N_pt_v_pll = 128;
-  constexpr std::size_t N_pt_v_perp = 64;
+  constexpr std::size_t N_pt_v_pll = 64;
+  constexpr std::size_t N_pt_v_perp = 32;
   constexpr double v_max = 6;
 
   double ratio_nN_ne = 1.;
@@ -58,14 +59,10 @@ int main() {
   serialize(f_i, "CX/f_i");
 
   // store f_N
-  GyroDistrFct<N_pt_v_pll, N_pt_v_perp> f_N{};
-  for (unsigned int i = 0; i < N_pt_v_pll; i++) {
-    for (unsigned int j = 0; j < N_pt_v_perp; j++) {
-      f_N[i][j] = normalised_drifting_maxwellian_gyro(
-          v_pll[i], v_perp[j], neutrals.temperature / norm_infos.T_0,
+  GyroDistrFct<N_pt_v_pll, N_pt_v_perp> f_N =
+      fill_drifting_maxwellian<N_pt_v_pll, N_pt_v_perp>(
+          v_pll, v_perp, neutrals.temperature / norm_infos.T_0,
           neutrals.v_fluid_pll);
-    }
-  }
   serialize(f_N, "CX/f_N");
 
   // *******************************************************
@@ -78,8 +75,7 @@ int main() {
   double begin_time = clock();
   GyroDistrFct<N_pt_v_pll, N_pt_v_perp> S_CX_pos;
   GyroDistrFct<N_pt_v_pll, N_pt_v_perp> S_CX_neg;
-  compute_CX_ion(S_CX_pos, S_CX_neg, f_i, v_pll, v_perp, neutrals, norm_infos,
-                 ratio_nN_ne);
+  compute_CX_ion(S_CX_pos, S_CX_neg, f_i, v_pll, v_perp, neutrals, norm_infos);
   std::cout << "Computation of (df_i/dt)_cx: "
             << float(clock() - begin_time) / CLOCKS_PER_SEC << " seconds"
             << std::endl;
@@ -89,17 +85,15 @@ int main() {
   // *******************************************************
 
   std::cout << std::endl << "### Verification ###" << std::endl;
+  double n_pos = std::abs(density(S_CX_pos, v_pll, v_perp));
+  double n_neg = std::abs(density(S_CX_neg, v_pll, v_perp));
   std::cout << "Error in the density: "
-            << 200 * density(S_CX_pos - S_CX_neg, v_pll, v_perp) /
-                   density(S_CX_pos + S_CX_neg, v_pll, v_perp)
-            << "%" << std::endl;
-  std::cout << "Pos: " << density(S_CX_pos, v_pll, v_perp) << std::endl;
-  std::cout << "Neg: " << density(S_CX_neg, v_pll, v_perp) << std::endl;
+            << 200 * (n_neg - n_pos) / (n_pos + n_neg) << "%" << std::endl;
+  std::cout << "Pos: " << n_pos << std::endl;
+  std::cout << "Neg: " << n_neg << std::endl;
 
   serialize(S_CX_neg, "CX/S_CX_neg");
-  serialize(density(S_CX_neg, v_pll, v_perp) /
-                density(S_CX_pos, v_pll, v_perp) * S_CX_pos,
-            "CX/S_CX_pos");
+  serialize((n_neg / n_pos) * S_CX_pos, "CX/S_CX_pos");
 
   return 0;
 }

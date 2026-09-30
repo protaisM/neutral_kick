@@ -3,7 +3,7 @@
 import numpy as np
 import matplotlib.pyplot as plt
 
-import plotting_tools as plt_tools
+import tools.plotting_tools as plt_tools
 
 # ------------------ data ------------------
 location = "/home/mp281228/Documents/scripts/gyro_terms/bin/CX"
