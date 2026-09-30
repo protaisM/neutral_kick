@@ -6,15 +6,14 @@
 #include <memory>
 #include <string>
 
-#include "S_rad.hpp"
 #include "distr_fct.hpp"
-#include "ejec.hpp"
+#include "elec_iz_ej.hpp"
+#include "elec_iz_in.hpp"
+#include "elec_iz_rad.hpp"
+#include "elec_iz_sc.hpp"
 #include "gyroaverage.hpp"
-#include "ion_terms.hpp"
 #include "normalisation.hpp"
 #include "numpy_like.hpp"
-#include "sd_sink.hpp"
-#include "sd_source.hpp"
 
 int main() {
 

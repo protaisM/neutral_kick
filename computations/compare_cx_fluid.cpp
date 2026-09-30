@@ -1,13 +1,10 @@
 #include <array>
 #include <cmath>
-#include <fstream>
 #include <iostream>
-#include <memory>
-#include <string>
 
 #include "distr_fct.hpp"
 #include "gyroaverage.hpp"
-#include "ion_terms.hpp"
+#include "ion_cx.hpp"
 #include "normalisation.hpp"
 #include "numpy_like.hpp"
 #include "sigma_v.hpp"

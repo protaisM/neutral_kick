@@ -1,19 +1,13 @@
 #include <array>
 #include <cmath>
 #include <cstdlib>
-#include <fstream>
 #include <iostream>
-#include <memory>
-#include <string>
 
 #include "distr_fct.hpp"
-#include "ejec.hpp"
 #include "gyroaverage.hpp"
-#include "ion_terms.hpp"
+#include "ion_cx.hpp"
 #include "normalisation.hpp"
 #include "numpy_like.hpp"
-#include "sd_sink.hpp"
-#include "sd_source.hpp"
 
 int main() {
 
@@ -79,6 +73,8 @@ int main() {
   std::cout << "Computation of (df_i/dt)_cx: "
             << float(clock() - begin_time) / CLOCKS_PER_SEC << " seconds"
             << std::endl;
+  S_CX_pos = ratio_nN_ne * S_CX_pos;
+  S_CX_neg = ratio_nN_ne * S_CX_neg;
 
   // *******************************************************
   // ******************* Verifications *********************

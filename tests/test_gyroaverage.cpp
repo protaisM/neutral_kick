@@ -3,7 +3,7 @@
 #include <memory>
 
 #include "gyroaverage.hpp"
-#include "ion_terms.hpp"
+#include "ion_cx.hpp"
 #include "numpy_like.hpp"
 
 int main() {
