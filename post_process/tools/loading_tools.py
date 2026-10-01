@@ -51,18 +51,18 @@ def get_simulation_data(location, nvpll, nvperp):
 
     f_e = np.fromfile(location / "f_e.bin",
                       dtype=np.float64).reshape((nvpll, nvperp))
-    S_sink_e = np.fromfile(location / "S_sink_e.bin",
-                           dtype=np.float64).reshape((nvpll, nvperp))
-    S_source_e = np.fromfile(location / "S_source_e.bin",
-                             dtype=np.float64).reshape((nvpll, nvperp))
-    S_ejec_e = np.fromfile(location / "S_ejec_e.bin",
-                           dtype=np.float64).reshape((nvpll, nvperp))
+    S_in_e = np.fromfile(location / "S_in_e.bin",
+                         dtype=np.float64).reshape((nvpll, nvperp))
+    S_sc_e = np.fromfile(location / "S_sc_e.bin",
+                         dtype=np.float64).reshape((nvpll, nvperp))
+    S_ej_e = np.fromfile(location / "S_ej_e.bin",
+                         dtype=np.float64).reshape((nvpll, nvperp))
     S_rad = np.fromfile(location / "S_rad.bin",
                         dtype=np.float64).reshape((nvpll, nvperp))
     return {"T_e": T_e,
             "u_e": u_e,
             "f_e": f_e,
-            "S_sink_e": S_sink_e,
-            "S_source_e": S_source_e,
-            "S_ejec_e": S_ejec_e,
+            "S_in_e": S_in_e,
+            "S_sc_e": S_sc_e,
+            "S_ej_e": S_ej_e,
             "S_rad": S_rad}

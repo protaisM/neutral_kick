@@ -20,22 +20,24 @@ int main(int argc, char *argv[]) {
   // of the computation of G_N
   constexpr std::size_t N_pt_v_pll = 48;
   constexpr std::size_t N_pt_v_perp = 24;
-  double ratio_nN_ne = 1.;
+  constexpr std::size_t precision = 128;
+  double normalised_n_N = 1.;
 
-  std::array<double, N_pt_v_pll> v_pll = deserialize<N_pt_v_pll>("IZ/v_pll.bin");
+  std::array<double, N_pt_v_pll> v_pll =
+      deserialize<N_pt_v_pll>("IZ/v_pll.bin");
   std::array<double, N_pt_v_perp> v_perp =
       deserialize<N_pt_v_perp>("IZ/v_perp.bin");
 
-  Normalisation_infos norm_infos;
-  norm_infos.deserialize("IZ/normalisation.bin");
+  Normalisation_infos normalisation;
+  normalisation.deserialize("IZ/normalisation.bin");
   Neutrals_Infos neutrals;
   neutrals.deserialize("IZ/neutrals.bin");
   std::cout << "You are currently using neutrals with temperature "
             << neutrals.temperature << " and parallel fluid velocity "
             << neutrals.v_fluid_pll << std::endl;
-  std::cout << "The normalisation for the plasma is T_0 = " << norm_infos.T_0
-            << " and the mass ratio is " << std::pow(norm_infos.sqrt_mi_me, 2)
-            << std::endl;
+  std::cout << "The normalisation for the plasma is T_0 = " << normalisation.T_0
+            << " and the mass ratio is "
+            << std::pow(normalisation.sqrt_mi_me, 2) << std::endl;
 
   std::string dir{};
   GyroDistrFct<N_pt_v_pll, N_pt_v_perp> f_e{};
@@ -72,25 +74,22 @@ int main(int argc, char *argv[]) {
   serialize(f_e, dir + "/f_e.bin");
 
   // *******************************************************
-  // ****************** Precomputations ********************
+  // ****************** Deserialization ********************
   // *******************************************************
 
   std::cout << std::endl << "### Deserialization ###" << std::endl;
 
-  std::unique_ptr<Precomputable_sink<N_pt_v_pll, N_pt_v_perp>>
-      precomputed_sink =
-          std::make_unique<Precomputable_sink<N_pt_v_pll, N_pt_v_perp>>();
-  precomputed_sink->deserialize("IZ/G_N_sink.bin");
+  std::unique_ptr<Elec_IZ_in<N_pt_v_pll, N_pt_v_perp>> iz_in =
+      std::make_unique<Elec_IZ_in<N_pt_v_pll, N_pt_v_perp>>();
+  iz_in->deserialize("IZ/G_N_in.bin");
 
-  std::unique_ptr<Precomputable_source<N_pt_v_pll, N_pt_v_perp, 128>>
-      precomputed_source = std::make_unique<
-          Precomputable_source<N_pt_v_pll, N_pt_v_perp, 128>>();
-  precomputed_source->deserialize("IZ/G_N_source.bin");
+  std::unique_ptr<Elec_IZ_sc<N_pt_v_pll, N_pt_v_perp, precision>> iz_sc =
+      std::make_unique<Elec_IZ_sc<N_pt_v_pll, N_pt_v_perp, precision>>();
+  iz_sc->deserialize("IZ/G_N_sc.bin");
 
-  std::unique_ptr<Precomputable_ejec<N_pt_v_pll, N_pt_v_perp, 128>>
-      precomputed_ejec =
-          std::make_unique<Precomputable_ejec<N_pt_v_pll, N_pt_v_perp, 128>>();
-  precomputed_ejec->deserialize("IZ/G_N_ejec.bin");
+  std::unique_ptr<Elec_IZ_ej<N_pt_v_pll, N_pt_v_perp, precision>> iz_ej =
+      std::make_unique<Elec_IZ_ej<N_pt_v_pll, N_pt_v_perp, precision>>();
+  iz_ej->deserialize("IZ/G_N_ej.bin");
 
   // *******************************************************
   // ***************** Terms computations ******************
@@ -99,34 +98,36 @@ int main(int argc, char *argv[]) {
   std::cout << std::endl << "### Computation of the terms ###" << std::endl;
 
   double begin_time = clock();
-  GyroDistrFct<N_pt_v_pll, N_pt_v_perp> S_sink_e{};
-  compute_sink_elec(S_sink_e, *precomputed_sink, f_e, ratio_nN_ne);
+  GyroDistrFct<N_pt_v_pll, N_pt_v_perp> S_in_e{};
+  iz_in->compute_term(S_in_e, f_e);
+  S_in_e = normalised_n_N * S_in_e;
   std::cout << "Computation of (df_e/dt)_in: "
             << float(clock() - begin_time) / CLOCKS_PER_SEC << " seconds"
             << std::endl;
-  serialize(S_sink_e, dir + "/S_sink_e.bin");
+  serialize(S_in_e, dir + "/S_in_e.bin");
 
   begin_time = clock();
-  GyroDistrFct<N_pt_v_pll, N_pt_v_perp> S_source_e{};
-  compute_source_elec(S_source_e, *precomputed_source, f_e, v_pll, v_perp,
-                      ratio_nN_ne, norm_infos);
+  GyroDistrFct<N_pt_v_pll, N_pt_v_perp> S_sc_e{};
+  iz_sc->compute_term(S_sc_e, f_e, v_pll, v_perp, normalisation);
+  S_sc_e = normalised_n_N * S_sc_e;
   std::cout << "Computation of (df_e/dt)_sc: "
             << float(clock() - begin_time) / CLOCKS_PER_SEC << " seconds"
             << std::endl;
-  serialize(S_source_e, dir + "/S_source_e.bin");
+  serialize(S_sc_e, dir + "/S_sc_e.bin");
 
   begin_time = clock();
-  GyroDistrFct<N_pt_v_pll, N_pt_v_perp> S_ejec_e{};
-  compute_ejec_elec(S_ejec_e, *precomputed_ejec, f_e, v_pll, v_perp,
-                    ratio_nN_ne);
+  GyroDistrFct<N_pt_v_pll, N_pt_v_perp> S_ej_e{};
+  iz_ej->compute_term(S_ej_e, f_e, v_pll, v_perp);
+  S_ej_e = normalised_n_N * S_ej_e;
   std::cout << "Computation of (df_e/dt)_ej: "
             << float(clock() - begin_time) / CLOCKS_PER_SEC << " seconds"
             << std::endl;
-  serialize(S_ejec_e, dir + "/S_ejec_e.bin");
+  serialize(S_ej_e, dir + "/S_ej_e.bin");
 
   begin_time = clock();
   GyroDistrFct<N_pt_v_pll, N_pt_v_perp> S_rad{};
-  compute_S_rad(S_rad, f_e, v_pll, v_perp, ratio_nN_ne, norm_infos);
+  elec_iz_rad(S_rad, f_e, v_pll, v_perp, normalisation);
+  S_rad = normalised_n_N * S_rad;
   std::cout << "Computation of S_rad: "
             << float(clock() - begin_time) / CLOCKS_PER_SEC << " seconds"
             << std::endl;
@@ -137,9 +138,9 @@ int main(int argc, char *argv[]) {
   // *******************************************************
 
   std::cout << std::endl << "### Verification ###" << std::endl;
-  double n_in = density(S_sink_e, v_pll, v_perp);
-  double n_sc = density(S_source_e, v_pll, v_perp);
-  double n_ej = density(S_ejec_e, v_pll, v_perp);
+  double n_in = density(S_in_e, v_pll, v_perp);
+  double n_sc = density(S_sc_e, v_pll, v_perp);
+  double n_ej = density(S_ej_e, v_pll, v_perp);
   std::cout << "Sink density: " << n_in << std::endl;
   std::cout << "Source density: " << n_sc << std::endl;
   std::cout << "Ejec density: " << n_ej << std::endl;

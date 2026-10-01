@@ -1,20 +1,17 @@
 #pragma once
 
 #include <cmath>
-#include <functional>
 
 #include "cross_sections.hpp"
 #include "distr_fct.hpp"
 #include "normalisation.hpp"
-#include "numpy_like.hpp"
 
 template <std::size_t N_pt_vpll, std::size_t N_pt_vperp>
-void compute_S_rad(GyroDistrFct<N_pt_vpll, N_pt_vperp> &out,
-                   GyroDistrFct<N_pt_vpll, N_pt_vperp> const &f_e,
-                   std::array<double, N_pt_vpll> const &v_pll_arr,
-                   std::array<double, N_pt_vperp> const &v_perp_arr,
-                   double const neutral_density,
-                   Normalisation_infos const normalisation) {
+void elec_iz_rad(GyroDistrFct<N_pt_vpll, N_pt_vperp> &out,
+                 GyroDistrFct<N_pt_vpll, N_pt_vperp> const &f_e,
+                 std::array<double, N_pt_vpll> const &v_pll_arr,
+                 std::array<double, N_pt_vperp> const &v_perp_arr,
+                 Normalisation_infos const normalisation) {
 
   // TODO: change C_E
   double C_E = 1; // correction wrt the CRM, doesn't depend on v
@@ -44,9 +41,8 @@ void compute_S_rad(GyroDistrFct<N_pt_vpll, N_pt_vperp> &out,
       double shifting_factor = v + 2 * normalized_delta_E / v;
 
       out[i_vpll][i_vperp] =
-          C_E * neutral_density *
-          (shifting_factor * normalized_sigma_E_shifted * f_e_shifted -
-           v * normalized_sigma_E_v * f_e_v);
+          C_E * (shifting_factor * normalized_sigma_E_shifted * f_e_shifted -
+                 v * normalized_sigma_E_v * f_e_v);
     }
   }
 }

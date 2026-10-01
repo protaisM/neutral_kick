@@ -111,34 +111,31 @@ int main() {
 
   // sd_sink for electrons
   double begin_time = clock();
-  std::unique_ptr<Precomputable_sink<N_pt_v_pll, N_pt_v_perp>>
-      precomputed_sink =
-          std::make_unique<Precomputable_sink<N_pt_v_pll, N_pt_v_perp>>();
-  precomputed_sink->operator()(neutrals, v_pll, v_perp, norm_infos);
-  precomputed_sink->serialize("IZ/G_N_sink.bin");
-  out << "Precomputation of G_N_sink: "
+  std::unique_ptr<Elec_IZ_in<N_pt_v_pll, N_pt_v_perp>> iz_in =
+      std::make_unique<Elec_IZ_in<N_pt_v_pll, N_pt_v_perp>>();
+  iz_in->precompute_neutrals(neutrals, v_pll, v_perp, norm_infos);
+  iz_in->serialize("IZ/G_N_in.bin");
+  out << "Precomputation of G_N_in: "
       << float(clock() - begin_time) / CLOCKS_PER_SEC << " seconds"
       << std::endl;
 
   // sd_source for electrons
   begin_time = clock();
-  std::unique_ptr<Precomputable_source<N_pt_v_pll, N_pt_v_perp, precision>>
-      precomputed_source = std::make_unique<
-          Precomputable_source<N_pt_v_pll, N_pt_v_perp, precision>>();
-  precomputed_source->operator()(neutrals, v_pll, v_perp, norm_infos);
-  precomputed_source->serialize("IZ/G_N_source.bin");
-  out << "Precomputation of G_N_source: "
+  std::unique_ptr<Elec_IZ_sc<N_pt_v_pll, N_pt_v_perp, precision>> iz_sc =
+      std::make_unique<Elec_IZ_sc<N_pt_v_pll, N_pt_v_perp, precision>>();
+  iz_sc->precompute_neutrals(neutrals, v_pll, v_perp, norm_infos);
+  iz_sc->serialize("IZ/G_N_sc.bin");
+  out << "Precomputation of G_N_sc: "
       << float(clock() - begin_time) / CLOCKS_PER_SEC << " seconds"
       << std::endl;
 
   // ejec for electrons
   begin_time = clock();
-  std::unique_ptr<Precomputable_ejec<N_pt_v_pll, N_pt_v_perp, precision>>
-      precomputed_ejec = std::make_unique<
-          Precomputable_ejec<N_pt_v_pll, N_pt_v_perp, precision>>();
-  precomputed_ejec->operator()(neutrals, v_pll, v_perp, norm_infos);
-  precomputed_ejec->serialize("IZ/G_N_ejec.bin");
-  out << "Precomputation of G_N_ejec: "
+  std::unique_ptr<Elec_IZ_ej<N_pt_v_pll, N_pt_v_perp, precision>> iz_ej =
+      std::make_unique<Elec_IZ_ej<N_pt_v_pll, N_pt_v_perp, precision>>();
+  iz_ej->precompute_neutrals(neutrals, v_pll, v_perp, norm_infos);
+  iz_ej->serialize("IZ/G_N_ej.bin");
+  out << "Precomputation of G_N_ej: "
       << float(clock() - begin_time) / CLOCKS_PER_SEC << " seconds"
       << std::endl;
   out.close();

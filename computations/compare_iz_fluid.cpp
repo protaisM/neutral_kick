@@ -6,6 +6,7 @@
 #include "distr_fct.hpp"
 #include "elec_iz_ej.hpp"
 #include "elec_iz_in.hpp"
+#include "elec_iz_rad.hpp"
 #include "elec_iz_sc.hpp"
 #include "gyroaverage.hpp"
 #include "normalisation.hpp"
@@ -29,9 +30,9 @@ int main() {
 
   std::cout << std::endl << "### Deserialization ###" << std::endl;
 
-  Normalisation_infos norm_infos;
-  norm_infos.deserialize("IZ/normalisation.bin");
-  norm_infos.serialize("COMP/normalisation.bin");
+  Normalisation_infos normalisation;
+  normalisation.deserialize("IZ/normalisation.bin");
+  normalisation.serialize("COMP/normalisation.bin");
   Neutrals_Infos neutrals;
   neutrals.deserialize("IZ/neutrals.bin");
   neutrals.serialize("COMP/neutrals.bin");
@@ -39,31 +40,26 @@ int main() {
   std::cout << "You are currently using neutrals with temperature "
             << neutrals.temperature << " and parallel fluid velocity "
             << neutrals.v_fluid_pll << std::endl;
-  std::cout << "The normalisation for the plasma is T_0 = " << norm_infos.T_0
-            << " and the mass ratio is " << std::pow(norm_infos.sqrt_mi_me, 2)
-            << std::endl;
+  std::cout << "The normalisation for the plasma is T_0 = " << normalisation.T_0
+            << " and the mass ratio is "
+            << std::pow(normalisation.sqrt_mi_me, 2) << std::endl;
 
-  std::array<double, N_pt_v_pll> v_pll = deserialize<N_pt_v_pll>("IZ/v_pll.bin");
+  std::array<double, N_pt_v_pll> v_pll =
+      deserialize<N_pt_v_pll>("IZ/v_pll.bin");
   std::array<double, N_pt_v_perp> v_perp =
       deserialize<N_pt_v_perp>("IZ/v_perp.bin");
 
-  // sd_sink for electrons
-  std::unique_ptr<Precomputable_sink<N_pt_v_pll, N_pt_v_perp>>
-      precomputed_sink =
-          std::make_unique<Precomputable_sink<N_pt_v_pll, N_pt_v_perp>>();
-  precomputed_sink->deserialize("IZ/G_N_sink.bin");
+  std::unique_ptr<Elec_IZ_in<N_pt_v_pll, N_pt_v_perp>> iz_in =
+      std::make_unique<Elec_IZ_in<N_pt_v_pll, N_pt_v_perp>>();
+  iz_in->deserialize("IZ/G_N_in.bin");
 
-  // sd_source for electrons
-  std::unique_ptr<Precomputable_source<N_pt_v_pll, N_pt_v_perp, precision>>
-      precomputed_source = std::make_unique<
-          Precomputable_source<N_pt_v_pll, N_pt_v_perp, precision>>();
-  precomputed_source->deserialize("IZ/G_N_source.bin");
+  std::unique_ptr<Elec_IZ_sc<N_pt_v_pll, N_pt_v_perp, precision>> iz_sc =
+      std::make_unique<Elec_IZ_sc<N_pt_v_pll, N_pt_v_perp, precision>>();
+  iz_sc->deserialize("IZ/G_N_sc.bin");
 
-  // ejec for electrons
-  std::unique_ptr<Precomputable_ejec<N_pt_v_pll, N_pt_v_perp, precision>>
-      precomputed_ejec = std::make_unique<
-          Precomputable_ejec<N_pt_v_pll, N_pt_v_perp, precision>>();
-  precomputed_ejec->deserialize("IZ/G_N_ejec.bin");
+  std::unique_ptr<Elec_IZ_ej<N_pt_v_pll, N_pt_v_perp, precision>> iz_ej =
+      std::make_unique<Elec_IZ_ej<N_pt_v_pll, N_pt_v_perp, precision>>();
+  iz_ej->deserialize("IZ/G_N_ej.bin");
 
   // *******************************************************
   // ***************** Input for the scan ******************
@@ -114,44 +110,36 @@ int main() {
       std::cout << "Currently doing T_e = " << temperature
                 << ", u_e = " << velocity << std::endl;
 
-      // electrons
       GyroDistrFct<N_pt_v_pll, N_pt_v_perp> f_e =
           fill_drifting_maxwellian<N_pt_v_pll, N_pt_v_perp>(
               v_pll, v_perp, temperature, velocity);
 
-      // sd_sink for electrons
-      GyroDistrFct<N_pt_v_pll, N_pt_v_perp> S_sink_e;
-      compute_sink_elec(S_sink_e, *precomputed_sink, f_e, ratio_nN_ne);
-
-      // sd_source for electrons
-      GyroDistrFct<N_pt_v_pll, N_pt_v_perp> S_source_e;
-      compute_source_elec(S_source_e, *precomputed_source, f_e, v_pll, v_perp,
-                          ratio_nN_ne, norm_infos);
-
-      // ejec for electrons
-      GyroDistrFct<N_pt_v_pll, N_pt_v_perp> S_ejec_e;
-      compute_ejec_elec(S_ejec_e, *precomputed_ejec, f_e, v_pll, v_perp,
-                        ratio_nN_ne);
+      GyroDistrFct<N_pt_v_pll, N_pt_v_perp> S_in_e{};
+      iz_in->compute_term(S_in_e, f_e);
+      GyroDistrFct<N_pt_v_pll, N_pt_v_perp> S_sc_e{};
+      iz_sc->compute_term(S_sc_e, f_e, v_pll, v_perp, normalisation);
+      GyroDistrFct<N_pt_v_pll, N_pt_v_perp> S_ej_e{};
+      iz_ej->compute_term(S_ej_e, f_e, v_pll, v_perp);
+      GyroDistrFct<N_pt_v_pll, N_pt_v_perp> S_rad{};
+      elec_iz_rad(S_rad, f_e, v_pll, v_perp, normalisation);
 
       // *******************************************************
       // ********************** Storage ************************
       // *******************************************************
 
-      double sink_density = density(S_sink_e, v_pll, v_perp);
-      double source_density = density(S_source_e, v_pll, v_perp);
-      double ejec_density = density(S_ejec_e, v_pll, v_perp);
-      std::cout << "Error in source: "
-                << 100 * std::abs(source_density - sink_density) / sink_density
+      double n_in = density(S_in_e, v_pll, v_perp);
+      double n_sc = density(S_sc_e, v_pll, v_perp);
+      double n_ej = density(S_ej_e, v_pll, v_perp);
+      std::cout << "Error in source: " << 100 * std::abs(n_sc - n_in) / n_in
                 << "%" << std::endl;
-      std::cout << "Error in ejec: "
-                << 100 * std::abs(ejec_density - sink_density) / sink_density
+      std::cout << "Error in ejec: " << 100 * std::abs(n_ej - n_in) / n_in
                 << "%" << std::endl;
 
       GyroDistrFct<N_pt_v_pll, N_pt_v_perp> S_sd_e =
-          (sink_density / source_density) * S_source_e - S_sink_e;
+          (n_in / n_sc) * S_sc_e - S_in_e;
 
       GyroDistrFct<N_pt_v_pll, N_pt_v_perp> S_I_e =
-          S_sd_e + (sink_density / ejec_density) * S_ejec_e;
+          S_sd_e + (n_in / n_ej) * S_ej_e + S_rad;
 
       GyroDistrFct<N_pt_v_pll, N_pt_v_perp> new_fe = f_e + S_I_e;
 
@@ -161,13 +149,13 @@ int main() {
       std::cout << "kin energy = " << kin_energy[i_temp][i_vel] << std::endl;
 
       fluid_density[i_temp][i_vel] =
-          normalised_sigma_v_iz(sigma_I_beb, temperature, norm_infos);
+          normalised_sigma_v_iz(sigma_I_beb, temperature, normalisation);
       fluid_flux[i_temp][i_vel] =
           -0.5 * velocity *
-          normalised_sigma_v_iz(sigma_I_beb, temperature, norm_infos);
+          normalised_sigma_v_iz(sigma_I_beb, temperature, normalisation);
       fluid_energy[i_temp][i_vel] =
-          (-normalised_sigma_v_iz(sigma_I_beb, temperature, norm_infos) * E_I /
-           norm_infos.T_0);
+          (-normalised_sigma_v_iz(sigma_I_beb, temperature, normalisation) *
+           E_I / normalisation.T_0);
       std::cout << "fluid energy = " << fluid_energy[i_temp][i_vel]
                 << std::endl;
     }

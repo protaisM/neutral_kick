@@ -10,7 +10,7 @@
 #include "numpy_like.hpp"
 
 template <std::size_t precision = 8>
-inline double compute_G_CX(double delta_v_pll, double v_perp, double w_perp,
+inline double compute_G_cx(double delta_v_pll, double v_perp, double w_perp,
                            Normalisation_infos normalisation) {
 
   double normalisation_factor = normalisation.n_0 *
@@ -36,13 +36,12 @@ inline double compute_G_CX(double delta_v_pll, double v_perp, double w_perp,
 }
 
 template <std::size_t N_pt_vpll, std::size_t N_pt_vperp>
-void compute_CX_ion(GyroDistrFct<N_pt_vpll, N_pt_vperp> &out_pos,
-                    GyroDistrFct<N_pt_vpll, N_pt_vperp> &out_neg,
-                    GyroDistrFct<N_pt_vpll, N_pt_vperp> const &f_i,
-                    std::array<double, N_pt_vpll> const &v_pll_arr,
-                    std::array<double, N_pt_vperp> const &v_perp_arr,
-                    Neutrals_Infos neutrals,
-                    Normalisation_infos const normalisation) {
+void ion_cx(GyroDistrFct<N_pt_vpll, N_pt_vperp> &out_pos,
+            GyroDistrFct<N_pt_vpll, N_pt_vperp> &out_neg,
+            GyroDistrFct<N_pt_vpll, N_pt_vperp> const &f_i,
+            std::array<double, N_pt_vpll> const &v_pll_arr,
+            std::array<double, N_pt_vperp> const &v_perp_arr,
+            Neutrals_Infos neutrals, Normalisation_infos const normalisation) {
 
   double ratio_vTN_vTi = std::sqrt(neutrals.temperature / normalisation.T_0);
   double ratio_vTi_vTN = 1. / ratio_vTN_vTi;
@@ -68,7 +67,7 @@ void compute_CX_ion(GyroDistrFct<N_pt_vpll, N_pt_vperp> &out_pos,
     for (std::size_t i_vperp = 0; i_vperp < N_pt_vperp; ++i_vperp) {
       for (std::size_t i_wperp = 0; i_wperp < N_pt_vperp; ++i_wperp) {
         G_CX[i_delta][i_vperp][i_wperp] =
-            compute_G_CX<8>(delta_vpll, v_perp_arr[i_vperp],
+            compute_G_cx<8>(delta_vpll, v_perp_arr[i_vperp],
                             v_perp_arr[i_wperp], normalisation);
       }
     }

@@ -14,9 +14,9 @@ def plot_all_kin_terms_iz(common, simulation,
     v_perp = common["v_perp"]
     T_0 = common["T_0"]
 
-    S_sink = simulation["S_sink_e"]
-    S_source = simulation["S_source_e"]
-    S_ejec = simulation["S_ejec_e"]
+    S_in = simulation["S_in_e"]
+    S_sc = simulation["S_sc_e"]
+    S_ej = simulation["S_ej_e"]
     S_rad = simulation["S_rad"]
     f = simulation["f_e"]
     norm_T = simulation["T_e"]
@@ -24,8 +24,8 @@ def plot_all_kin_terms_iz(common, simulation,
 
     tools._set_plot_style()
 
-    fig, axd = plt.subplot_mosaic([["f_e", "f_N", "sink", "source", "ejec", "rad"],
-                                   ["f_e_1d", "f_N_1d", "sink_1d", "source_1d", "ejec_1d", "rad_1d"]],
+    fig, axd = plt.subplot_mosaic([["f_e", "f_N", "in", "sc", "ej", "rad"],
+                                   ["f_e_1d", "f_N_1d", "in_1d", "sc_1d", "ej_1d", "rad_1d"]],
                                   figsize=(10, 8),
                                   layout=None, dpi=400,
                                   gridspec_kw={"width_ratios": [1, 1, 1, 1, 1, 1],
@@ -34,19 +34,19 @@ def plot_all_kin_terms_iz(common, simulation,
                                                "hspace": 0.1})
     ax_fe = axd["f_e"]
     ax_fN = axd["f_N"]
-    ax_sink = axd["sink"]
-    ax_source = axd["source"]
-    ax_ejec = axd["ejec"]
+    ax_in = axd["in"]
+    ax_sc = axd["sc"]
+    ax_ej = axd["ej"]
     ax_rad = axd["rad"]
 
     ax_fe_1d = axd["f_e_1d"]
     ax_fN_1d = axd["f_N_1d"]
-    ax_sink_1d = axd["sink_1d"]
-    ax_source_1d = axd["source_1d"]
-    ax_ejec_1d = axd["ejec_1d"]
+    ax_in_1d = axd["in_1d"]
+    ax_sc_1d = axd["sc_1d"]
+    ax_ej_1d = axd["ej_1d"]
     ax_rad_1d = axd["rad_1d"]
 
-    axs = (ax_fe, ax_fN, ax_sink, ax_source, ax_ejec, ax_rad)
+    axs = (ax_fe, ax_fN, ax_in, ax_sc, ax_ej, ax_rad)
     for ax in axs:
         ax.set_box_aspect(2)
 
@@ -59,15 +59,15 @@ def plot_all_kin_terms_iz(common, simulation,
                                 cmap=cmap, norm="lin")
     ax_fN.set_title(r"$f_N$")
     # Kinetic terms
-    im_sink = tools._plot_heatmap(ax_sink, S_sink, v_pll, v_perp,
-                                  cmap=cmap, norm="lin")
-    ax_sink.set_title(r"$(\partial f_e/\partial t)_{\mathrm{sink}}$")
-    im_source = tools._plot_heatmap(ax_source, S_source, v_pll, v_perp,
-                                    cmap=cmap, norm="lin")
-    ax_source.set_title(r"$(\partial f_e/\partial t)_{\mathrm{source}}$")
-    im_ejec = tools._plot_heatmap(ax_ejec, S_ejec, v_pll, v_perp,
-                                  cmap=cmap, norm="symlog", linthresh=1e-6)
-    ax_ejec.set_title(r"$(\partial f_e/\partial t)_{\mathrm{ejec}}$")
+    im_in = tools._plot_heatmap(ax_in, S_in, v_pll, v_perp,
+                                cmap=cmap, norm="lin")
+    ax_in.set_title(r"$(\partial f_e/\partial t)_{\mathrm{in}}$")
+    im_sc = tools._plot_heatmap(ax_sc, S_sc, v_pll, v_perp,
+                                cmap=cmap, norm="lin")
+    ax_sc.set_title(r"$(\partial f_e/\partial t)_{\mathrm{sc}}$")
+    im_ej = tools._plot_heatmap(ax_ej, S_ej, v_pll, v_perp,
+                                cmap=cmap, norm="symlog", linthresh=1e-6)
+    ax_ej.set_title(r"$(\partial f_e/\partial t)_{\mathrm{ej}}$")
     im_rad = tools._plot_heatmap(ax_rad, S_rad, v_pll, v_perp,
                                  cmap=cmap, norm="symlog_centered",
                                  linthresh=1e-6)
@@ -79,7 +79,7 @@ def plot_all_kin_terms_iz(common, simulation,
         ax.set_yticks([])
 
     # Colorbars
-    ims = (im_fe, im_fN, im_sink, im_source, im_ejec, im_rad)
+    ims = (im_fe, im_fN, im_in, im_sc, im_ej, im_rad)
     for im, ax in zip(ims, axs):
         ax.set_xlabel(r"$v_\perp[v_{T_0}]$")
         tools._add_zero_line(ax)
@@ -88,9 +88,9 @@ def plot_all_kin_terms_iz(common, simulation,
                             orientation="horizontal")
         cbar.ax.tick_params(labelsize=7)
 
-    axs_1d = (ax_fe_1d, ax_fN_1d, ax_sink_1d,
-              ax_source_1d, ax_ejec_1d, ax_rad_1d)
-    datas = (f, f_N, S_sink, S_source, S_ejec, S_rad)
+    axs_1d = (ax_fe_1d, ax_fN_1d, ax_in_1d,
+              ax_sc_1d, ax_ej_1d, ax_rad_1d)
+    datas = (f, f_N, S_in, S_sc, S_ej, S_rad)
     i_perp0 = np.argmin(np.abs(v_perp))
     i_perp_th = np.argmin(np.abs(v_perp - 1))
     for ax, data in zip(axs_1d, datas):

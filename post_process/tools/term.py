@@ -26,9 +26,9 @@ def dress_kin_terms(common, simulations):
         new_sim = {"T_e": sim["T_e"],
                    "u_e": sim["u_e"],
                    "f_e": sim["f_e"],
-                   "S_sink_e": sim["S_sink_e"] * dressing_iz,
-                   "S_source_e": sim["S_source_e"] * dressing_iz,
-                   "S_ejec_e": sim["S_ejec_e"] * dressing_iz,
+                   "S_in_e": sim["S_in_e"] * dressing_iz,
+                   "S_sc_e": sim["S_sc_e"] * dressing_iz,
+                   "S_ej_e": sim["S_ej_e"] * dressing_iz,
                    "S_rad": sim["S_rad"] * dressing_rad}
         dressed_sim.append(new_sim)
     return dressed_sim
@@ -42,28 +42,28 @@ def check_density_kin_terms(common, simulations):
     checked_sim = []
     for sim in simulations:
         norm_T = sim["T_e"]
-        S_sink_e = sim["S_sink_e"]
-        S_source_e = sim["S_source_e"]
-        S_ejec_e = sim["S_ejec_e"]
+        S_in_e = sim["S_in_e"]
+        S_sc_e = sim["S_sc_e"]
+        S_ej_e = sim["S_ej_e"]
         S_rad = sim["S_rad"]
-        density_sink = dft.density(S_sink_e, v_pll, v_perp)
-        density_source = dft.density(S_source_e, v_pll, v_perp)
-        density_ej = dft.density(S_ejec_e, v_pll, v_perp)
-        density_rad = dft.density(S_rad, v_pll, v_perp)
+        n_in = dft.density(S_in_e, v_pll, v_perp)
+        n_sc = dft.density(S_sc_e, v_pll, v_perp)
+        n_ej = dft.density(S_ej_e, v_pll, v_perp)
+        n_rad = dft.density(S_rad, v_pll, v_perp)
 
-        density_err_source = abs(density_sink - density_source)
-        density_err_ejec = abs(density_sink - density_ej)
+        density_err_sc = abs(n_in - n_sc)
+        density_err_ej = abs(n_in - n_ej)
         print(f"Error in density for T_e={norm_T * T_0}:")
-        print(f"Source: {100 * density_err_source / density_sink}%")
-        print(f"Ejec: {100 * density_err_ejec / density_sink}%")
-        print(f"Rad: {100 * density_rad / density_sink}%")
+        print(f"Source: {100 * density_err_sc / n_in}%")
+        print(f"Ejec: {100 * density_err_ej / n_in}%")
+        print(f"Rad: {100 * n_rad / n_in}%")
 
         new_sim = {"T_e": sim["T_e"],
                    "u_e": sim["u_e"],
                    "f_e": sim["f_e"],
-                   "S_sink_e": sim["S_sink_e"],
-                   "S_source_e": sim["S_source_e"] * density_sink / density_source,
-                   "S_ejec_e": sim["S_ejec_e"] * density_sink / density_ej,
+                   "S_in_e": sim["S_in_e"],
+                   "S_sc_e": sim["S_sc_e"] * n_in / n_sc,
+                   "S_ej_e": sim["S_ej_e"] * n_in / n_ej,
                    "S_rad": sim["S_rad"]}
         checked_sim.append(new_sim)
     return checked_sim
@@ -76,23 +76,21 @@ def get_kin_term(common, simulation):
     T_0 = common["T_0"]
 
     norm_T = simulation["T_e"]
-    S_sink_e = simulation["S_sink_e"]
-    S_source_e = simulation["S_source_e"]
-    S_ejec_e = simulation["S_ejec_e"]
+    S_in_e = simulation["S_in_e"]
+    S_sc_e = simulation["S_sc_e"]
+    S_ej_e = simulation["S_ej_e"]
     S_rad = simulation["S_rad"]
 
     # error
-    density_sink = dft.density(S_sink_e, v_pll, v_perp)
-    density_err_source = abs(
-        density_sink - dft.density(S_source_e, v_pll, v_perp))
-    density_err_ejec = abs(
-        density_sink - dft.density(S_ejec_e, v_pll, v_perp))
+    n_in = dft.density(S_in_e, v_pll, v_perp)
+    density_err_sc = abs(n_in - dft.density(S_sc_e, v_pll, v_perp))
+    density_err_ej = abs(n_in - dft.density(S_ej_e, v_pll, v_perp))
 
     print(f"Error in density (after checking) for T_e={norm_T * T_0}:")
-    print(f"Source: {100 * density_err_source / density_sink}%")
-    print(f"Ejec: {100 * density_err_ejec / density_sink}%")
+    print(f"Source: {100 * density_err_sc / n_in}%")
+    print(f"Ejec: {100 * density_err_ej / n_in}%")
 
-    S_I = -S_sink_e+S_source_e+S_ejec_e+S_rad
+    S_I = -S_in_e + S_sc_e + S_ej_e + S_rad
     return S_I
 
 

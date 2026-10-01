@@ -9,8 +9,8 @@
 #include "numpy_like.hpp"
 
 template <std::size_t theta_precision = 8>
-inline double compute_G_sink(double delta_v_pll, double v_perp, double w_perp,
-                             Normalisation_infos const normalisation) {
+inline double compute_G_I(double delta_v_pll, double v_perp, double w_perp,
+                          Normalisation_infos const normalisation) {
 
   double normalisation_factor = normalisation.n_0 *
                                 normalisation.elec_thermal_velocity_T0() /
@@ -32,17 +32,16 @@ inline double compute_G_sink(double delta_v_pll, double v_perp, double w_perp,
     double velocity_theta = std::sqrt(2 * E_theta);
     integrand[i_theta] = sigma * velocity_theta;
   }
-  return 4 * normalisation_factor * integrate(integrand, theta_arr);
+  return 2 * normalisation_factor * integrate(integrand, theta_arr);
 }
 
-template <std::size_t N_pt_vpll, std::size_t N_pt_vperp>
-struct Precomputable_sink {
+template <std::size_t N_pt_vpll, std::size_t N_pt_vperp> struct Elec_IZ_in {
   GyroDistrFct<N_pt_vpll, N_pt_vperp> m_G_N;
 
-  void operator()(Neutrals_Infos const neutrals,
-                  std::array<double, N_pt_vpll> const &v_pll_arr,
-                  std::array<double, N_pt_vperp> const &v_perp_arr,
-                  Normalisation_infos const normalisation) {
+  void precompute_neutrals(Neutrals_Infos const neutrals,
+                           std::array<double, N_pt_vpll> const &v_pll_arr,
+                           std::array<double, N_pt_vperp> const &v_perp_arr,
+                           Normalisation_infos const normalisation) {
 
     double ratio_vTe_vTN = normalisation.sqrt_mi_me *
                            std::sqrt(normalisation.T_0 / neutrals.temperature);
@@ -66,7 +65,7 @@ struct Precomputable_sink {
           for (std::size_t i_wperp = 0; i_wperp < N_pt_vperp; i_wperp++) {
             double w_perp = v_perp_arr[i_wperp]; // normalised to vTN
 
-            double G_sink = compute_G_sink<16>(
+            double G_I = compute_G_I<8>(
                 delta_vpll, v_perp, ratio_vTN_vTe * w_perp, normalisation);
 
             double f_N_w =
@@ -74,7 +73,7 @@ struct Precomputable_sink {
                                                     1., // = T_N / T_N
                                                     neutrals.v_fluid_pll);
 
-            integrand_wperp[i_wperp] = w_perp * f_N_w * G_sink;
+            integrand_wperp[i_wperp] = w_perp * f_N_w * G_I;
           }
           // integrate once
           integrand_deltavpll[i_wpll] = integrate(integrand_wperp, v_perp_arr);
@@ -83,6 +82,18 @@ struct Precomputable_sink {
         // integrate twice
         double average_fN = integrate(integrand_deltavpll, v_pll_arr);
         m_G_N[i_vpll][i_vperp] = average_fN;
+      }
+    }
+  }
+
+  void compute_term(GyroDistrFct<N_pt_vpll, N_pt_vperp> &out,
+                    GyroDistrFct<N_pt_vpll, N_pt_vperp> const &f_e) {
+
+    for (unsigned int i_vpll = 0; i_vpll < N_pt_vpll; i_vpll++) {
+      for (unsigned int i_vperp = 0; i_vperp < N_pt_vperp; i_vperp++) {
+        double f_e_v = f_e[i_vpll][i_vperp];
+        double G_N = m_G_N[i_vpll][i_vperp];
+        out[i_vpll][i_vperp] = 2 * f_e_v * G_N;
       }
     }
   }
@@ -106,19 +117,3 @@ struct Precomputable_sink {
     in.close();
   }
 };
-
-template <std::size_t N_pt_vpll, std::size_t N_pt_vperp>
-void compute_sink_elec(
-    GyroDistrFct<N_pt_vpll, N_pt_vperp> &out,
-    Precomputable_sink<N_pt_vpll, N_pt_vperp> const &precomputed_sink,
-    GyroDistrFct<N_pt_vpll, N_pt_vperp> const &f_e,
-    double const neutral_density) {
-
-  for (unsigned int i_vpll = 0; i_vpll < N_pt_vpll; i_vpll++) {
-    for (unsigned int i_vperp = 0; i_vperp < N_pt_vperp; i_vperp++) {
-      double f_e_v = f_e[i_vpll][i_vperp];
-      double G_N = precomputed_sink.m_G_N[i_vpll][i_vperp];
-      out[i_vpll][i_vperp] = neutral_density * f_e_v * G_N;
-    }
-  }
-}

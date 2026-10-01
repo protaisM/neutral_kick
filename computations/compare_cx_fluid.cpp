@@ -119,7 +119,7 @@ int main() {
       // CX for ions
       GyroDistrFct<N_pt_v_pll, N_pt_v_perp> S_CX_pos;
       GyroDistrFct<N_pt_v_pll, N_pt_v_perp> S_CX_neg;
-      compute_CX_ion(S_CX_pos, S_CX_neg, f_i, v_pll, v_perp, neutrals,
+      ion_cx(S_CX_pos, S_CX_neg, f_i, v_pll, v_perp, neutrals,
                      norm_infos);
 
       // *******************************************************
