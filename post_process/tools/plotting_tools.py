@@ -187,7 +187,7 @@ def _plot_comparison_heatmaps(kin, fluid, extent, title, norm="lin",
 
 def _plot_error(kin, fluid, extent, title, norm="lin", linthresh=1e-6):
     fig, ax = plt.subplots(dpi=400, layout="constrained", figsize=(6.5, 6.5))
-    error = 100 * (kin - fluid) / kin
+    error = np.where(np.abs(kin) > 1e-14, 100 * (kin - fluid) / kin, 0.)
     color_norm = _get_norm(norm=norm, vmin=np.nanmin(
         error), vmax=np.nanmax(error), linthresh=linthresh)
     im = ax.imshow(error, origin="lower", extent=extent, aspect="auto", cmap="plasma",

@@ -1,6 +1,7 @@
 #include <array>
 #include <cmath>
 #include <iostream>
+#include <filesystem>
 
 #include "distr_fct.hpp"
 #include "gyroaverage.hpp"
@@ -13,8 +14,8 @@ int main() {
 
   // *******************************************************
   // ************* To be changed every time ****************
-  constexpr std::size_t N_pt_v_pll = 64;
-  constexpr std::size_t N_pt_v_perp = 32;
+  constexpr std::size_t N_pt_v_pll = 128;
+  constexpr std::size_t N_pt_v_perp = 64;
   constexpr double v_max = 6;
   // *******************************************************
 
@@ -23,44 +24,42 @@ int main() {
   // *******************************************************
   // ************** Input for normalisation ****************
   // *******************************************************
+  //
+  std::filesystem::create_directories("COMP_CX");
 
-  Normalisation_infos norm_infos;
-  norm_infos.B_0 = 3;
-  norm_infos.n_0 = 1e20;
-  norm_infos.sqrt_mi_me = std::sqrt(1836);
+  Normalisation_infos normalisation;
+  normalisation.B_0 = 3;
+  normalisation.n_0 = 1e20;
+  normalisation.sqrt_mi_me = std::sqrt(1836);
 
   // neutrals
   Neutrals_Infos neutrals;
   std::cout << "Temperature of normalisation plasma [eV]: ";
-  std::cin >> norm_infos.T_0;
+  std::cin >> normalisation.T_0;
   std::cout << "Temperature of the neutrals [eV]: ";
   std::cin >> neutrals.temperature;
   std::cout
       << "Parallel fluid velocity of the neutrals (normalised to v_{T_N}): ";
   std::cin >> neutrals.v_fluid_pll;
 
-  std::cout << "Ion Larmor radius: " << norm_infos.ion_larmor_radius()
+  std::cout << "Ion Larmor radius: " << normalisation.ion_larmor_radius()
             << std::endl;
-  std::cout << "Ion cyclotron frequency: " << norm_infos.ion_cyclotron_freq()
+  std::cout << "Ion cyclotron frequency: " << normalisation.ion_cyclotron_freq()
             << std::endl;
 
   std::array<double, N_pt_v_pll> v_pll = linspace<N_pt_v_pll>(-v_max, v_max);
   std::array<double, N_pt_v_perp> v_perp = linspace<N_pt_v_perp>(0, v_max);
-  serialize(v_pll, "COMP_CX/v_pll");
-  serialize(v_perp, "COMP_CX/v_perp");
+  serialize(v_pll, "COMP_CX/v_pll.bin");
+  serialize(v_perp, "COMP_CX/v_perp.bin");
 
   // store f_N
-  GyroDistrFct<N_pt_v_pll, N_pt_v_perp> f_N{};
-  for (unsigned int i = 0; i < N_pt_v_pll; i++) {
-    for (unsigned int j = 0; j < N_pt_v_perp; j++) {
-      f_N[i][j] = normalised_drifting_maxwellian_gyro(
-          v_pll[i], v_perp[j], neutrals.temperature / norm_infos.T_0,
+  GyroDistrFct<N_pt_v_pll, N_pt_v_perp> f_N =
+      fill_drifting_maxwellian<N_pt_v_pll, N_pt_v_perp>(
+          v_pll, v_perp, neutrals.temperature / normalisation.T_0,
           neutrals.v_fluid_pll);
-    }
-  }
-  serialize(f_N, "COMP_CX/f_N");
-  norm_infos.serialize("COMP_CX/normalisation");
-  neutrals.serialize("COMP_CX/neutrals");
+  serialize(f_N, "COMP_CX/f_N.bin");
+  normalisation.serialize("COMP_CX/normalisation.bin");
+  neutrals.serialize("COMP_CX/neutrals.bin");
 
   // *******************************************************
   // ***************** Input for the scan ******************
@@ -80,13 +79,13 @@ int main() {
   std::cout << "Max electron velocity: ";
   std::cin >> v_e_max;
 
-  constexpr std::size_t N_temp = 8;
-  constexpr std::size_t N_vel = 4;
+  constexpr std::size_t N_temp = 16;
+  constexpr std::size_t N_vel = 16;
 
   std::array<double, N_temp> temp_arr = linspace<N_temp>(T_e_min, T_e_max);
   std::array<double, N_vel> vel_arr = linspace<N_vel>(v_e_min, v_e_max);
-  serialize(temp_arr, "COMP_CX/T_arr");
-  serialize(vel_arr, "COMP_CX/u_arr");
+  serialize(temp_arr, "COMP_CX/T_arr.bin");
+  serialize(vel_arr, "COMP_CX/u_arr.bin");
 
   // *******************************************************
   // ***************** Terms computations ******************
@@ -117,10 +116,9 @@ int main() {
               v_pll, v_perp, temperature, velocity);
 
       // CX for ions
-      GyroDistrFct<N_pt_v_pll, N_pt_v_perp> S_CX_pos;
-      GyroDistrFct<N_pt_v_pll, N_pt_v_perp> S_CX_neg;
-      ion_cx(S_CX_pos, S_CX_neg, f_i, v_pll, v_perp, neutrals,
-                     norm_infos);
+      GyroDistrFct<N_pt_v_pll, N_pt_v_perp> S_CX_pos{};
+      GyroDistrFct<N_pt_v_pll, N_pt_v_perp> S_CX_neg{};
+      ion_cx(S_CX_pos, S_CX_neg, f_i, v_pll, v_perp, neutrals, normalisation);
 
       // *******************************************************
       // ********************** Storage ************************
@@ -138,24 +136,22 @@ int main() {
       kin_density[i_temp][i_vel] = density(S_CX_neg, v_pll, v_perp);
       kin_flux[i_temp][i_vel] = pll_flux(S_CX, v_pll, v_perp);
       kin_energy[i_temp][i_vel] = energy_density(S_CX, v_pll, v_perp);
-      std::cout << "kin energy = " << kin_energy[i_temp][i_vel] << std::endl;
 
-      double ratio_vTN_vTi = std::sqrt(neutrals.temperature / norm_infos.T_0);
+      double ratio_vTN_vTi =
+          std::sqrt(neutrals.temperature / normalisation.T_0);
       double ratio_vTi_vTN = 1. / ratio_vTN_vTi;
       fluid_density[i_temp][i_vel] =
-          normalised_sigma_v_cx(sigma_I_beb, temperature, norm_infos);
+          normalised_sigma_v_cx(sigma_cx, temperature, normalisation);
       fluid_flux[i_temp][i_vel] =
-          normalised_sigma_v_cx(sigma_I_beb, temperature, norm_infos) *
-          (neutrals.v_fluid_pll - velocity);
-      double E_N = 1.5 * neutrals.temperature / norm_infos.T_0 +
+          normalised_sigma_v_cx(sigma_cx, temperature, normalisation) *
+          (ratio_vTi_vTN * neutrals.v_fluid_pll - velocity);
+      double E_N = 1.5 * neutrals.temperature / normalisation.T_0 +
                    0.5 * ratio_vTi_vTN * ratio_vTi_vTN * neutrals.v_fluid_pll *
                        neutrals.v_fluid_pll;
       double E_i = 1.5 * temperature + 0.5 * velocity * velocity;
       fluid_energy[i_temp][i_vel] =
-          -normalised_sigma_v_iz(sigma_I_beb, temperature, norm_infos) *
+          normalised_sigma_v_cx(sigma_cx, temperature, normalisation) *
           (E_N - E_i);
-      // std::cout << "fluid energy = " << fluid_energy[i_temp][i_vel]
-      //           << std::endl;
     }
   }
 
@@ -165,13 +161,13 @@ int main() {
   // ******************* Serialization *********************
   // *******************************************************
 
-  serialize(kin_density, "COMP_CX/kin_density");
-  serialize(kin_flux, "COMP_CX/kin_flux");
-  serialize(kin_energy, "COMP_CX/kin_energy");
+  serialize(kin_density, "COMP_CX/kin_density.bin");
+  serialize(kin_flux, "COMP_CX/kin_flux.bin");
+  serialize(kin_energy, "COMP_CX/kin_energy.bin");
 
-  serialize(fluid_density, "COMP_CX/fluid_density");
-  serialize(fluid_flux, "COMP_CX/fluid_flux");
-  serialize(fluid_energy, "COMP_CX/fluid_energy");
+  serialize(fluid_density, "COMP_CX/fluid_density.bin");
+  serialize(fluid_flux, "COMP_CX/fluid_flux.bin");
+  serialize(fluid_energy, "COMP_CX/fluid_energy.bin");
 
   return 0;
 }

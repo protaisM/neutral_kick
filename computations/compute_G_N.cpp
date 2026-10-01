@@ -73,14 +73,9 @@ int main() {
   serialize(v_perp, "IZ/v_perp.bin");
 
   // store f_N
-  GyroDistrFct<N_pt_v_pll, N_pt_v_perp> f_N{};
-  for (unsigned int i = 0; i < N_pt_v_pll; i++) {
-    for (unsigned int j = 0; j < N_pt_v_perp; j++) {
-      f_N[i][j] = normalised_drifting_maxwellian_gyro(
-          v_pll[i], v_perp[j], neutrals.temperature / norm_infos.T_0,
-          neutrals.v_fluid_pll);
-    }
-  }
+  GyroDistrFct<N_pt_v_pll, N_pt_v_perp> f_N = fill_drifting_maxwellian(
+      v_pll, v_perp, neutrals.temperature / norm_infos.T_0,
+      neutrals.v_fluid_pll);
   serialize(f_N, "IZ/f_N.bin");
   norm_infos.serialize("IZ/normalisation.bin");
   neutrals.serialize("IZ/neutrals.bin");
