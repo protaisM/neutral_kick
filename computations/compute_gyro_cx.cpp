@@ -1,6 +1,7 @@
 #include <array>
 #include <cmath>
 #include <cstdlib>
+#include <filesystem>
 #include <iostream>
 
 #include "distr_fct.hpp"
@@ -21,6 +22,8 @@ int main() {
   norm_infos.B_0 = 3;
   norm_infos.n_0 = 1e20;
   norm_infos.sqrt_mi_me = std::sqrt(1836);
+
+  std::filesystem::create_directories("CX");
 
   // neutrals
   Neutrals_Infos neutrals;

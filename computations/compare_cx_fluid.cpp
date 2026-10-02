@@ -1,7 +1,7 @@
 #include <array>
 #include <cmath>
-#include <iostream>
 #include <filesystem>
+#include <iostream>
 
 #include "distr_fct.hpp"
 #include "gyroaverage.hpp"
@@ -24,7 +24,7 @@ int main() {
   // *******************************************************
   // ************** Input for normalisation ****************
   // *******************************************************
-  //
+
   std::filesystem::create_directories("COMP_CX");
 
   Normalisation_infos normalisation;
@@ -36,8 +36,12 @@ int main() {
   Neutrals_Infos neutrals;
   std::cout << "Temperature of normalisation plasma [eV]: ";
   std::cin >> normalisation.T_0;
-  std::cout << "Temperature of the neutrals [eV]: ";
+  std::cout << "Temperature of the neutrals [eV] (if 0, assumed to be T_i) :";
   std::cin >> neutrals.temperature;
+  bool HOT_NEUTRALS = false;
+  if (neutrals.temperature == 0) {
+    HOT_NEUTRALS = true;
+  }
   std::cout
       << "Parallel fluid velocity of the neutrals (normalised to v_{T_N}): ";
   std::cin >> neutrals.v_fluid_pll;
@@ -70,13 +74,13 @@ int main() {
   std::cout << std::endl;
   std::cout << "What do you want to scan? (everything is normalised)"
             << std::endl;
-  std::cout << "Min electron temperature: ";
+  std::cout << "Min ion temperature: ";
   std::cin >> T_e_min;
-  std::cout << "Max electron temperature: ";
+  std::cout << "Max ion temperature: ";
   std::cin >> T_e_max;
-  std::cout << "Min electron velocity: ";
+  std::cout << "Min ion velocity: ";
   std::cin >> v_e_min;
-  std::cout << "Max electron velocity: ";
+  std::cout << "Max ion velocity: ";
   std::cin >> v_e_max;
 
   constexpr std::size_t N_temp = 16;
@@ -106,6 +110,9 @@ int main() {
     for (std::size_t i_vel = 0; i_vel < N_vel; i_vel++) {
 
       double temperature = temp_arr[i_temp];
+      if (HOT_NEUTRALS) {
+        neutrals.temperature = temperature * normalisation.T_0;
+      }
       double velocity = vel_arr[i_vel];
       std::cout << "Currently doing T_i = " << temperature
                 << ", u_i = " << velocity << std::endl;
