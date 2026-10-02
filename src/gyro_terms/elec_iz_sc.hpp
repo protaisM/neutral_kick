@@ -12,11 +12,11 @@
 #include "numpy_like.hpp"
 
 template <std::size_t N_pt_vpll, std::size_t N_pt_vperp, std::size_t precision>
-std::array<double, precision>
+inline std::array<double, precision>
 create_u_arr(std::array<double, N_pt_vpll> const &v_pll_arr,
              std::array<double, N_pt_vperp> const &v_perp_arr,
              std::size_t i_vpll, std::size_t i_vperp,
-             Normalisation_infos normalisation) {
+             Normalisation_infos const &normalisation) {
   double v_pll = v_pll_arr[i_vpll];
   double v_perp = v_perp_arr[i_vperp];
   double E_min = 0.5 * (v_pll * v_pll + v_perp * v_perp); // take some margin
@@ -78,12 +78,18 @@ struct Elec_IZ_sc {
                            std::sqrt(normalisation.T_0 / neutrals.temperature);
     double ratio_vTN_vTe = 1. / ratio_vTe_vTN;
 
+    // we take the same grid in w as in v
+    GyroDistrFct<N_pt_vpll, N_pt_vperp> f_N_w =
+        fill_drifting_maxwellian(v_pll_arr, v_perp_arr,
+                                 1., // = T_N / T_N
+                                 neutrals.v_fluid_pll);
+
     for (unsigned int i_vpll = 0; i_vpll < N_pt_vpll; i_vpll++) {
       double v_pll = v_pll_arr[i_vpll];
-
       for (unsigned int i_vperp = 0; i_vperp < N_pt_vperp; i_vperp++) {
         double v_perp = v_perp_arr[i_vperp];
 
+        // the grid in u depends on v to not integrate a bunch of zeros
         std::array<double, norm_u_precision> norm_u_arr =
             create_u_arr<N_pt_vpll, N_pt_vperp, norm_u_precision>(
                 v_pll_arr, v_perp_arr, i_vpll, i_vperp, normalisation);
@@ -93,7 +99,7 @@ struct Elec_IZ_sc {
           double norm_u = norm_u_arr[i_norm_u];
 
           // computations of G_N
-          // double integration in delta_v_pll and w_perp
+          // double integration in w_pll and w_perp
           std::array<double, N_pt_vpll> integrand_deltavpll{};
           for (unsigned int i_wpll = 0; i_wpll < N_pt_vpll; i_wpll++) {
             double w_pll = v_pll_arr[i_wpll]; // normalised to vTN
@@ -106,11 +112,7 @@ struct Elec_IZ_sc {
               double G_sc =
                   compute_G_sc<8>(delta_vpll, v_perp, ratio_vTN_vTe * w_perp,
                                   norm_u, normalisation);
-              double f_N_w =
-                  normalised_drifting_maxwellian_gyro(w_pll, w_perp,
-                                                      1., // = T_N / T_N
-                                                      neutrals.v_fluid_pll);
-              integrand_wperp[i_wperp] = w_perp * f_N_w * G_sc;
+              integrand_wperp[i_wperp] = w_perp * f_N_w[i_wpll][i_wperp] * G_sc;
             }
             // integrate once
             integrand_deltavpll[i_wpll] =

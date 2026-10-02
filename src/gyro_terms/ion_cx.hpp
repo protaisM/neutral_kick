@@ -4,6 +4,7 @@
 #include <cstddef>
 #include <omp.h>
 
+#include "cross_sections.hpp"
 #include "distr_fct.hpp"
 #include "gyroaverage.hpp"
 #include "normalisation.hpp"

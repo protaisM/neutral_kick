@@ -2,13 +2,12 @@
 
 #include <array>
 #include <fstream>
-#include <iostream>
-#include <memory>
 
 #include "distr_fct.hpp"
 #include "gyroaverage.hpp"
 #include "normalisation.hpp"
 #include "numpy_like.hpp"
+#include "cross_sections.hpp"
 
 template <std::size_t theta_precision = 8>
 inline double compute_G_ej(double delta_v_pll, double v_perp, double w_perp,
@@ -57,12 +56,17 @@ struct Elec_IZ_ej {
                            std::sqrt(normalisation.T_0 / neutrals.temperature);
     double ratio_vTN_vTe = 1. / ratio_vTe_vTN;
 
+    // we take the same grid in w as in v
+    GyroDistrFct<N_pt_vpll, N_pt_vperp> f_N_w =
+        fill_drifting_maxwellian(v_pll_arr, v_perp_arr,
+                                 1., // = T_N / T_N
+                                 neutrals.v_fluid_pll);
+
     std::array<double, norm_u_precision> norm_u_arr =
         linspace<norm_u_precision>(0, v_pll_arr[N_pt_vpll - 1]);
 
     for (unsigned int i_vpll = 0; i_vpll < N_pt_vpll; i_vpll++) {
       double v_pll = v_pll_arr[i_vpll];
-
       for (unsigned int i_vperp = 0; i_vperp < N_pt_vperp; i_vperp++) {
         double v_perp = v_perp_arr[i_vperp];
 
@@ -71,7 +75,7 @@ struct Elec_IZ_ej {
           double norm_u = norm_u_arr[i_norm_u];
 
           // computations of G_N
-          // double integration in delta_v_pll and w_perp
+          // double integration in w_pll and w_perp
           std::array<double, N_pt_vpll> integrand_deltavpll{};
           for (unsigned int i_wpll = 0; i_wpll < N_pt_vpll; i_wpll++) {
             double w_pll = v_pll_arr[i_wpll]; // normalised to vTN
@@ -86,12 +90,7 @@ struct Elec_IZ_ej {
                   compute_G_ej<8>(delta_vpll, v_perp, ratio_vTN_vTe * w_perp,
                                   norm_u, normalisation);
 
-              double f_N_w =
-                  normalised_drifting_maxwellian_gyro(w_pll, w_perp,
-                                                      1., // = T_N / T_N
-                                                      neutrals.v_fluid_pll);
-
-              integrand_wperp[i_wperp] = w_perp * f_N_w * G_ej;
+              integrand_wperp[i_wperp] = w_perp * f_N_w[i_wpll][i_wperp] * G_ej;
             }
             // integrate once
             integrand_deltavpll[i_wpll] =
@@ -101,6 +100,46 @@ struct Elec_IZ_ej {
           double average_fN = integrate(integrand_deltavpll, v_pll_arr);
           m_G_N[i_vpll][i_vperp][i_norm_u] = average_fN;
         }
+      }
+    }
+  }
+
+  void compute_term(GyroDistrFct<N_pt_vpll, N_pt_vperp> &out,
+                    GyroDistrFct<N_pt_vpll, N_pt_vperp> const &f_e,
+                    std::array<double, N_pt_vpll> const &v_pll_arr,
+                    std::array<double, N_pt_vperp> const &v_perp_arr) {
+
+    std::array<double, norm_u_precision> norm_u_arr =
+        linspace<norm_u_precision>(0, v_pll_arr[N_pt_vpll - 1]);
+    // at every point in (vpll, vperp)
+    for (unsigned int i_vpll = 0; i_vpll < N_pt_vpll; i_vpll++) {
+      for (unsigned int i_vperp = 0; i_vperp < N_pt_vperp; i_vperp++) {
+
+        // compute the integral in norm_u
+        std::array<double, norm_u_precision> integrand_norm_u{};
+        for (unsigned int i_norm_u = 0; i_norm_u < norm_u_precision;
+             i_norm_u++) {
+          double norm_u = norm_u_arr[i_norm_u];
+          double norm_u_2 = norm_u * norm_u;
+
+          // compute the integral in theta = arctan(pitch_angle)
+          constexpr std::size_t theta_precision = 16;
+          std::array<double, theta_precision> theta_arr =
+              linspace<theta_precision>(-M_PI / 2, M_PI / 2);
+          std::array<double, theta_precision> integrand_theta;
+          for (unsigned int i_theta = 0; i_theta < theta_precision; i_theta++) {
+            double theta = theta_arr[i_theta];
+            double u_pll = norm_u * std::sin(theta);
+            double u_perp = norm_u * std::cos(theta);
+            integrand_theta[i_theta] =
+                std::cos(theta) * norm_u *
+                interp2D_uniform(f_e, v_pll_arr, v_perp_arr, u_pll, u_perp);
+          }
+          double f_e_value = integrate(integrand_theta, theta_arr);
+          double G_N = m_G_N[i_vpll][i_vperp][i_norm_u];
+          integrand_norm_u[i_norm_u] = norm_u_2 * f_e_value * G_N;
+        }
+        out[i_vpll][i_vperp] = integrate(integrand_norm_u, norm_u_arr);
       }
     }
   }
@@ -122,49 +161,5 @@ struct Elec_IZ_ej {
       throw std::runtime_error("Failed to read array data");
     }
     in.close();
-  }
-
-  void compute_term(GyroDistrFct<N_pt_vpll, N_pt_vperp> &out,
-                    GyroDistrFct<N_pt_vpll, N_pt_vperp> const &f_e,
-                    std::array<double, N_pt_vpll> const &v_pll_arr,
-                    std::array<double, N_pt_vperp> const &v_perp_arr) {
-
-    std::array<double, norm_u_precision> norm_u_arr =
-        linspace<norm_u_precision>(0, v_pll_arr[N_pt_vpll - 1]);
-    // at every point in (vpll, vperp)
-    for (unsigned int i_vpll = 0; i_vpll < N_pt_vpll; i_vpll++) {
-      for (unsigned int i_vperp = 0; i_vperp < N_pt_vperp; i_vperp++) {
-
-        // compute the integral in norm_u
-        std::array<double, norm_u_precision> integrand_norm_u{};
-        for (unsigned int i_norm_u = 0; i_norm_u < norm_u_precision;
-             i_norm_u++) {
-          double norm_u = norm_u_arr[i_norm_u];
-          double norm_u_2 = norm_u * norm_u;
-
-          // skip the problems of norm_u=0
-          if (norm_u <= 0) {
-            integrand_norm_u[i_norm_u] = 0.;
-            continue;
-          }
-
-          // compute the integral in upll
-          std::array<double, norm_u_precision> upll_arr =
-              linspace<norm_u_precision>(-norm_u, norm_u);
-          std::array<double, norm_u_precision> integrand_upll;
-          for (unsigned int i_upll = 0; i_upll < norm_u_precision; i_upll++) {
-            double u_pll = upll_arr[i_upll];
-            double u_pll_2 = u_pll * u_pll;
-            double u_perp = std::sqrt(std::abs(norm_u_2 - u_pll_2));
-            integrand_upll[i_upll] =
-                interp2D_uniform(f_e, v_pll_arr, v_perp_arr, u_pll, u_perp);
-          }
-          double f_e_value = integrate(integrand_upll, upll_arr);
-          double G_N = m_G_N[i_vpll][i_vperp][i_norm_u];
-          integrand_norm_u[i_norm_u] = norm_u_2 * f_e_value * G_N;
-        }
-        out[i_vpll][i_vperp] = integrate(integrand_norm_u, norm_u_arr);
-      }
-    }
   }
 };

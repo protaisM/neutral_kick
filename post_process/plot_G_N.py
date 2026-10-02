@@ -57,7 +57,7 @@ if __name__ == '__main__':
 
     common = load.get_common_data(location)
     shape = (common["nvpll"], common["nvperp"], 128)
-    with open(f"{location}/G_N_source.bin", "rb") as f:
+    with open(f"{location}/G_N_sc.bin", "rb") as f:
         G_N = np.fromfile(f, dtype=np.float64,
                           count=np.prod(shape)).reshape(shape)
 

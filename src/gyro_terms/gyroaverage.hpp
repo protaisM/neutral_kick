@@ -4,10 +4,6 @@
 #include <cmath>
 #include <string>
 
-#include "cross_sections.hpp"
-#include "distr_fct.hpp"
-#include "numpy_like.hpp"
-
 template <std::size_t precision>
 std::array<double, precision>
 compute_sin2_theta(std::array<double, precision> theta_arr) {
