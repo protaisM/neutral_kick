@@ -63,6 +63,7 @@ int main() {
   double avg_error = 0;
   double avg_rel_error = 0;
   unsigned int nb_pts = 0;
+
   // test of interpolation
   for (double w_perp = 0; w_perp < v_max; w_perp += 0.01) {
     for (double w_pll = -v_max; w_pll < v_max; w_pll += 0.01) {
@@ -83,6 +84,27 @@ int main() {
   std::cout << "### Interpolation ###" << std::endl;
   std::cout << "Average of absolute error: " << avg_error << std::endl;
   std::cout << "Average of relative error: " << avg_rel_error << std::endl;
+
+  // test of maxwellian
+  double thermal_ratio = 2;
+  double temperature_ratio = 1 / (thermal_ratio * thermal_ratio);
+  double fluid_pll = 0.5;
+  double cum_error = 0;
+  for (std::size_t i_vpll = 0; i_vpll < N_pt_v_pll; i_vpll++) {
+    double v_pll = v_pll_arr[i_vpll];
+    for (std::size_t i_vperp = 0; i_vperp < N_pt_v_perp; i_vperp++) {
+      double v_perp = v_perp_arr[i_vperp];
+      double first = std::pow(thermal_ratio, 3) *
+                     normalised_drifting_maxwellian_gyro(v_pll * thermal_ratio,
+                                                         v_perp * thermal_ratio,
+                                                         1.0, fluid_pll);
+      double second = normalised_drifting_maxwellian_gyro(
+          v_pll, v_perp, temperature_ratio, fluid_pll / thermal_ratio);
+      cum_error += std::abs(first - second);
+    }
+  }
+  std::cout << "### Maxwellians ###" << std::endl;
+  std::cout << "Cumulative error: " << cum_error << std::endl;
 
   // test of integration
   std::array<double, 500> x_arr = linspace<500>(0, 3);

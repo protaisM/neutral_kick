@@ -3,6 +3,7 @@
 #include <fstream>
 #include <memory>
 
+#include "cross_sections.hpp"
 #include "distr_fct.hpp"
 #include "gyroaverage.hpp"
 #include "normalisation.hpp"
@@ -11,6 +12,8 @@
 template <std::size_t theta_precision = 8>
 inline double compute_G_I(double delta_v_pll, double v_perp, double w_perp,
                           Normalisation_infos const normalisation) {
+  // all the velocitites are assumed to be normalised to the electron thermal
+  // velocity
 
   double normalisation_factor = normalisation.n_0 *
                                 normalisation.elec_thermal_velocity_T0() /
@@ -54,8 +57,8 @@ template <std::size_t N_pt_vpll, std::size_t N_pt_vperp> struct Elec_IZ_in {
         double v_perp = v_perp_arr[i_vperp];
 
         // computations of G_N
-        // double integration in delta_v_pll and w_perp
-        std::array<double, N_pt_vpll> integrand_deltavpll{};
+        // double integration in w_pll and w_perp
+        std::array<double, N_pt_vpll> integrand_wpll{};
         for (std::size_t i_wpll = 0; i_wpll < N_pt_vpll; i_wpll++) {
           double w_pll = v_pll_arr[i_wpll]; // normalised to vTN
           double delta_vpll =
@@ -65,8 +68,8 @@ template <std::size_t N_pt_vpll, std::size_t N_pt_vperp> struct Elec_IZ_in {
           for (std::size_t i_wperp = 0; i_wperp < N_pt_vperp; i_wperp++) {
             double w_perp = v_perp_arr[i_wperp]; // normalised to vTN
 
-            double G_I = compute_G_I<8>(
-                delta_vpll, v_perp, ratio_vTN_vTe * w_perp, normalisation);
+            double G_I = compute_G_I<8>(delta_vpll, v_perp,
+                                        ratio_vTN_vTe * w_perp, normalisation);
 
             double f_N_w =
                 normalised_drifting_maxwellian_gyro(w_pll, w_perp,
@@ -76,11 +79,11 @@ template <std::size_t N_pt_vpll, std::size_t N_pt_vperp> struct Elec_IZ_in {
             integrand_wperp[i_wperp] = w_perp * f_N_w * G_I;
           }
           // integrate once
-          integrand_deltavpll[i_wpll] = integrate(integrand_wperp, v_perp_arr);
+          integrand_wpll[i_wpll] = integrate(integrand_wperp, v_perp_arr);
         }
 
         // integrate twice
-        double average_fN = integrate(integrand_deltavpll, v_pll_arr);
+        double average_fN = integrate(integrand_wpll, v_pll_arr);
         m_G_N[i_vpll][i_vperp] = average_fN;
       }
     }

@@ -11,6 +11,7 @@
 #include "elec_iz_rad.hpp"
 #include "elec_iz_sc.hpp"
 #include "gyroaverage.hpp"
+#include "ion_iz.hpp"
 #include "normalisation.hpp"
 #include "numpy_like.hpp"
 
@@ -133,6 +134,15 @@ int main(int argc, char *argv[]) {
             << std::endl;
   serialize(S_rad, dir + "/S_rad.bin");
 
+  begin_time = clock();
+  GyroDistrFct<N_pt_v_pll, N_pt_v_perp> S_i{};
+  ion_iz(S_i, f_e, v_pll, v_perp, neutrals, normalisation);
+  S_i = normalised_n_N * S_i;
+  std::cout << "Computation of S_i: "
+            << float(clock() - begin_time) / CLOCKS_PER_SEC << " seconds"
+            << std::endl;
+  serialize(S_i, dir + "/S_i.bin");
+
   // *******************************************************
   // ******************* Verifications *********************
   // *******************************************************
@@ -141,12 +151,20 @@ int main(int argc, char *argv[]) {
   double n_in = density(S_in_e, v_pll, v_perp);
   double n_sc = density(S_sc_e, v_pll, v_perp);
   double n_ej = density(S_ej_e, v_pll, v_perp);
-  std::cout << "Sink density: " << n_in << std::endl;
-  std::cout << "Source density: " << n_sc << std::endl;
-  std::cout << "Ejec density: " << n_ej << std::endl;
-  std::cout << "Error in source: " << 100 * std::abs(n_sc - n_in) / n_in << "%"
+  double n_rad = density(S_rad, v_pll, v_perp);
+  double n_i = density(S_i, v_pll, v_perp);
+  std::cout << "In density: " << n_in << std::endl;
+  std::cout << "Sc density: " << n_sc << std::endl;
+  std::cout << "Ej density: " << n_ej << std::endl;
+  std::cout << "Rad density: " << n_rad << std::endl;
+  std::cout << "Ion density: " << n_i << std::endl;
+  std::cout << "Error in sc: " << 100 * std::abs(n_sc - n_in) / n_in << "%"
             << std::endl;
-  std::cout << "Error in ejec: " << 100 * std::abs(n_ej - n_in) / n_in << "%"
+  std::cout << "Error in ej: " << 100 * std::abs(n_ej - n_in) / n_in << "%"
+            << std::endl;
+  std::cout << "Error in rad: " << 100 * std::abs(n_rad) / n_in << "%"
+            << std::endl;
+  std::cout << "Error in ions: " << 100 * std::abs(n_i - n_in) / n_in << "%"
             << std::endl;
 
   return 0;

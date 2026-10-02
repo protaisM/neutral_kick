@@ -33,7 +33,7 @@ inline double compute_G_cx(double delta_v_pll, double v_perp, double w_perp,
     double velocity_theta = std::sqrt(2 * E_theta);
     integrand[i_theta] = sigma * velocity_theta;
   }
-  return 4 * normalisation_factor * integrate(integrand, theta_arr);
+  return 2 * normalisation_factor * integrate(integrand, theta_arr);
 }
 
 template <std::size_t N_pt_vpll, std::size_t N_pt_vperp>
@@ -48,7 +48,7 @@ void ion_cx(GyroDistrFct<N_pt_vpll, N_pt_vperp> &out_pos,
   double ratio_vTi_vTN = 1. / ratio_vTN_vTi;
 
   // precomputation of f_N on the ion grid
-  GyroDistrFct<N_pt_vpll, N_pt_vperp> f_N_i;
+  GyroDistrFct<N_pt_vpll, N_pt_vperp> f_N_i{};
   for (std::size_t iwpll = 0; iwpll < N_pt_vpll; ++iwpll) {
     for (std::size_t iwperp = 0; iwperp < N_pt_vperp; ++iwperp) {
       f_N_i[iwpll][iwperp] =
@@ -104,9 +104,9 @@ void ion_cx(GyroDistrFct<N_pt_vpll, N_pt_vperp> &out_pos,
       double f_N_v = f_N_i[i_vpll][i_vperp];
       // integrate a second time,
       out_pos[i_vpll][i_vperp] =
-          f_N_v * integrate(outer_integrand_pos, v_pll_arr);
+          2 * f_N_v * integrate(outer_integrand_pos, v_pll_arr);
       out_neg[i_vpll][i_vperp] =
-          f_i_v * integrate(outer_integrand_neg, v_pll_arr);
+          2 * f_i_v * integrate(outer_integrand_neg, v_pll_arr);
     }
   }
 }

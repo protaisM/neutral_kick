@@ -29,7 +29,8 @@ def dress_kin_terms(common, simulations):
                    "S_in_e": sim["S_in_e"] * dressing_iz,
                    "S_sc_e": sim["S_sc_e"] * dressing_iz,
                    "S_ej_e": sim["S_ej_e"] * dressing_iz,
-                   "S_rad": sim["S_rad"] * dressing_rad}
+                   "S_rad": sim["S_rad"] * dressing_rad,
+                   "S_i": sim["S_i"] * dressing_iz}
         dressed_sim.append(new_sim)
     return dressed_sim
 
@@ -64,7 +65,8 @@ def check_density_kin_terms(common, simulations):
                    "S_in_e": sim["S_in_e"],
                    "S_sc_e": sim["S_sc_e"] * n_in / n_sc,
                    "S_ej_e": sim["S_ej_e"] * n_in / n_ej,
-                   "S_rad": sim["S_rad"]}
+                   "S_rad": sim["S_rad"],
+                   "S_i": sim["S_i"]}
         checked_sim.append(new_sim)
     return checked_sim
 

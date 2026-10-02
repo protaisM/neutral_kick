@@ -9,6 +9,7 @@ import os
 
 import tools.distr_fct as dft
 import tools.plotting_tools_paper as paper
+import tools.plotting_tools as plot
 import tools.sigma_v as sv
 import tools.loading_tools as load
 import tools.term as term
@@ -44,6 +45,9 @@ if __name__ == '__main__':
         norm_T = sim["T_e"]
         norm_u = sim["u_e"]
         f_e = sim["f_e"]
+
+        plot.plot_heatmaps(f_e, common["f_N"], sim["S_i"],
+                           common["v_pll"], common["v_perp"], "e", "S_i")
 
         paper.plot_all_kin_terms_iz(common, sim)
 
