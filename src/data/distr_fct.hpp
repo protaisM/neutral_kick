@@ -69,20 +69,6 @@ inline double normalised_drifting_maxwellian_gyro(double v_pll, double v_perp,
   return factor * std::exp(-0.5 * norm_sq / normalised_temperature);
 }
 
-template <std::size_t N_pt_vpll, std::size_t N_pt_vperp>
-GyroDistrFct<N_pt_vpll, N_pt_vperp>
-fill_centred_maxwellian(std::array<double, N_pt_vpll> const &v_pll,
-                        std::array<double, N_pt_vperp> const &v_perp) {
-  GyroDistrFct<N_pt_vpll, N_pt_vperp> result;
-  for (unsigned int i_pll = 0; i_pll < N_pt_vpll; i_pll++) {
-    for (unsigned int i_perp = 0; i_perp < N_pt_vperp; i_perp++) {
-      result[i_pll][i_perp] = normalised_drifting_maxwellian_gyro(
-          v_pll[i_pll], v_perp[i_perp], 1., 0., 0.);
-    }
-  }
-  return result;
-}
-
 inline double norm_1d_maxwellian(double v) {
   double norm_sq = v * v;
   double factor = 1 / std::sqrt(2 * M_PI);
@@ -118,20 +104,10 @@ fill_drifting_maxwellian(std::array<double, N_pt_vpll> const &v_pll,
 
 template <std::size_t N_pt_vpll, std::size_t N_pt_vperp>
 GyroDistrFct<N_pt_vpll, N_pt_vperp>
-fill_vth(double x, std::array<double, N_pt_vpll> const &v_pll,
-         std::array<double, N_pt_vperp> const &v_perp) {
-  GyroDistrFct<N_pt_vpll, N_pt_vperp> result;
-  for (unsigned int i_pll = 0; i_pll < N_pt_vpll; i_pll++) {
-    for (unsigned int i_perp = 0; i_perp < N_pt_vperp; i_perp++) {
-      if (v_pll[i_pll] > -1 && v_pll[i_pll] < 1 && v_perp[i_perp] < 1 &&
-          v_perp[i_perp] > -1) {
-        result[i_pll][i_perp] = x;
-      } else {
-        result[i_pll][i_perp] = 0;
-      }
-    }
-  }
-  return result;
+fill_centred_maxwellian(std::array<double, N_pt_vpll> const &v_pll,
+                        std::array<double, N_pt_vperp> const &v_perp,
+                        double const temp = 1.) {
+  return fill_drifting_maxwellian(v_pll, v_perp, temp, 0., 0.);
 }
 
 template <std::size_t N_pt_vpll, std::size_t N_pt_vperp>
@@ -140,22 +116,22 @@ inline double interp2D_uniform(GyroDistrFct<N_pt_vpll, N_pt_vperp> const &f,
                                std::array<double, N_pt_vperp> const &vperp_arr,
                                double vpll, double vperp) {
 
-  const double v0_pll = vpll_arr[0];
-  const double v0_perp = vperp_arr[0];
-  if (vpll < v0_pll || vperp < v0_perp || vpll > vpll_arr[N_pt_vpll - 1] ||
-      vperp > vperp_arr[N_pt_vperp - 1]) {
+  // extrapolation
+  if (vpll < vpll_arr[0] || vperp < vperp_arr[0] ||
+      vpll > vpll_arr[N_pt_vpll - 1] || vperp > vperp_arr[N_pt_vperp - 1]) {
     return 0;
   }
-  const double d_pll = vpll_arr[1] - vpll_arr[0];
-  const double d_perp = vperp_arr[1] - vperp_arr[0];
-  double g_pll = (vpll - v0_pll) / d_pll;
-  double g_perp = (vperp - v0_perp) / d_perp;
+  // assume uniform grids
+  const double delta_pll = vpll_arr[1] - vpll_arr[0];
+  const double delta_perp = vperp_arr[1] - vperp_arr[0];
+  double coord_pll = (vpll - vpll_arr[0]) / delta_pll;
+  double coord_perp = (vperp - vperp_arr[0]) / delta_perp;
 
-  int i = static_cast<int>(g_pll);
-  int j = static_cast<int>(g_perp);
+  int i = static_cast<int>(coord_pll);
+  int j = static_cast<int>(coord_perp);
 
-  double tx = g_pll - i;
-  double ty = g_perp - j;
+  double x = coord_pll - i;
+  double y = coord_perp - j;
 
   double f00 = f[i][j];
   double f10 = f[i + 1][j];
@@ -163,15 +139,14 @@ inline double interp2D_uniform(GyroDistrFct<N_pt_vpll, N_pt_vperp> const &f,
   double f11 = f[i + 1][j + 1];
 
   // Bilinear interpolation
-  return (1.0 - tx) * (1.0 - ty) * f00 + tx * (1.0 - ty) * f10 +
-         (1.0 - tx) * ty * f01 + tx * ty * f11;
+  return (1.0 - x) * (1.0 - y) * f00 + x * (1.0 - y) * f10 +
+         (1.0 - x) * y * f01 + x * y * f11;
 }
 
 template <std::size_t N_pt_vpll, std::size_t N_pt_vperp>
 void serialize(GyroDistrFct<N_pt_vpll, N_pt_vperp> const &stored_array,
                std::string filename) {
   std::ofstream out(filename, std::ios::binary);
-  // we are already contiguous in memory
   out.write(reinterpret_cast<const char *>(stored_array.data()),
             sizeof(stored_array));
   out.close();
@@ -189,7 +164,7 @@ void deserialize(GyroDistrFct<N_pt_vpll, N_pt_vperp> &stored_array,
 }
 
 template <std::size_t N_pt_vpll, std::size_t N_pt_vperp>
-double density(GyroDistrFct<N_pt_vpll, N_pt_vperp> f,
+double density(GyroDistrFct<N_pt_vpll, N_pt_vperp> const &f,
                std::array<double, N_pt_vpll> const &v_pll,
                std::array<double, N_pt_vperp> const &v_perp) {
   std::array<double, N_pt_vpll> integrand_pll;
@@ -198,13 +173,13 @@ double density(GyroDistrFct<N_pt_vpll, N_pt_vperp> f,
     for (unsigned int i_perp = 0; i_perp < N_pt_vperp; i_perp++) {
       integrand_perp[i_perp] = v_perp[i_perp] * f[i_pll][i_perp];
     }
-    integrand_pll[i_pll] = integrate(integrand_perp, v_perp);
+    integrand_pll[i_pll] = trapz_integrate(integrand_perp, v_perp);
   }
-  return 2 * M_PI * integrate(integrand_pll, v_pll);
+  return 2 * M_PI * trapz_integrate(integrand_pll, v_pll);
 }
 
 template <std::size_t N_pt_vpll, std::size_t N_pt_vperp>
-double pll_flux(GyroDistrFct<N_pt_vpll, N_pt_vperp> f,
+double pll_flux(GyroDistrFct<N_pt_vpll, N_pt_vperp> const &f,
                 std::array<double, N_pt_vpll> const &v_pll,
                 std::array<double, N_pt_vperp> const &v_perp) {
   std::array<double, N_pt_vpll> integrand_pll;
@@ -213,20 +188,20 @@ double pll_flux(GyroDistrFct<N_pt_vpll, N_pt_vperp> f,
     for (unsigned int i_perp = 0; i_perp < N_pt_vperp; i_perp++) {
       integrand_perp[i_perp] = v_pll[i_pll] * v_perp[i_perp] * f[i_pll][i_perp];
     }
-    integrand_pll[i_pll] = integrate(integrand_perp, v_perp);
+    integrand_pll[i_pll] = trapz_integrate(integrand_perp, v_perp);
   }
-  return 2 * M_PI * integrate(integrand_pll, v_pll);
+  return 2 * M_PI * trapz_integrate(integrand_pll, v_pll);
 }
 
 template <std::size_t N_pt_vpll, std::size_t N_pt_vperp>
-double fluid_velocity_pll(GyroDistrFct<N_pt_vpll, N_pt_vperp> f,
+double pll_fluid_velocity(GyroDistrFct<N_pt_vpll, N_pt_vperp> const &f,
                           std::array<double, N_pt_vpll> const &v_pll,
                           std::array<double, N_pt_vperp> const &v_perp) {
   return pll_flux(f, v_pll, v_perp) / density(f, v_pll, v_perp);
 }
 
 template <std::size_t N_pt_vpll, std::size_t N_pt_vperp>
-double energy_density(GyroDistrFct<N_pt_vpll, N_pt_vperp> f,
+double energy_density(GyroDistrFct<N_pt_vpll, N_pt_vperp> const &f,
                       std::array<double, N_pt_vpll> const &v_pll,
                       std::array<double, N_pt_vperp> const &v_perp) {
   std::array<double, N_pt_vpll> integrand_pll;
@@ -237,13 +212,13 @@ double energy_density(GyroDistrFct<N_pt_vpll, N_pt_vperp> f,
           0.5 * (v_pll[i_pll] * v_pll[i_pll] + v_perp[i_perp] * v_perp[i_perp]);
       integrand_perp[i_perp] = E * v_perp[i_perp] * f[i_pll][i_perp];
     }
-    integrand_pll[i_pll] = integrate(integrand_perp, v_perp);
+    integrand_pll[i_pll] = trapz_integrate(integrand_perp, v_perp);
   }
-  return 2 * M_PI * integrate(integrand_pll, v_pll);
+  return 2 * M_PI * trapz_integrate(integrand_pll, v_pll);
 }
 
 template <std::size_t N_pt_vpll, std::size_t N_pt_vperp>
-double energy(GyroDistrFct<N_pt_vpll, N_pt_vperp> f,
+double energy(GyroDistrFct<N_pt_vpll, N_pt_vperp> const &f,
               std::array<double, N_pt_vpll> const &v_pll,
               std::array<double, N_pt_vperp> const &v_perp) {
   return energy_density(f, v_pll, v_perp) / density(f, v_pll, v_perp);

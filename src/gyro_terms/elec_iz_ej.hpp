@@ -37,7 +37,7 @@ inline double compute_G_ej(double delta_v_pll, double v_perp, double w_perp,
     double dsigma = normalisation.T_0 * dsde_beb(normalisation.T_0 * E_u, Eej);
     integrand[i_theta] = dsigma / velocity_theta;
   }
-  return 2 * normalisation_factor * integrate(integrand, theta_arr);
+  return 2 * normalisation_factor * trapz_integrate(integrand, theta_arr);
 }
 
 template <std::size_t N_pt_vpll, std::size_t N_pt_vperp,
@@ -94,10 +94,10 @@ struct Elec_IZ_ej {
             }
             // integrate once
             integrand_deltavpll[i_wpll] =
-                integrate(integrand_wperp, v_perp_arr);
+                trapz_integrate(integrand_wperp, v_perp_arr);
           }
 
-          double average_fN = integrate(integrand_deltavpll, v_pll_arr);
+          double average_fN = trapz_integrate(integrand_deltavpll, v_pll_arr);
           m_G_N[i_vpll][i_vperp][i_norm_u] = average_fN;
         }
       }
@@ -135,11 +135,11 @@ struct Elec_IZ_ej {
                 std::cos(theta) * norm_u *
                 interp2D_uniform(f_e, v_pll_arr, v_perp_arr, u_pll, u_perp);
           }
-          double f_e_value = integrate(integrand_theta, theta_arr);
+          double f_e_value = trapz_integrate(integrand_theta, theta_arr);
           double G_N = m_G_N[i_vpll][i_vperp][i_norm_u];
           integrand_norm_u[i_norm_u] = norm_u_2 * f_e_value * G_N;
         }
-        out[i_vpll][i_vperp] = integrate(integrand_norm_u, norm_u_arr);
+        out[i_vpll][i_vperp] = trapz_integrate(integrand_norm_u, norm_u_arr);
       }
     }
   }

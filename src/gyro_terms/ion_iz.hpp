@@ -21,10 +21,6 @@ void ion_iz(GyroDistrFct<N_pt_vpll, N_pt_vperp> &out,
             std::array<double, N_pt_vperp> const &v_perp_arr,
             Neutrals_Infos neutrals, Normalisation_infos const normalisation) {
 
-  double ratio_vTe_vTN = normalisation.sqrt_mi_me *
-                         std::sqrt(normalisation.T_0 / neutrals.temperature);
-  double ratio_vTN_vTe = 1. / ratio_vTe_vTN;
-
   // both v_pll and v_perp are normalised to v_T_i
   // because it is the final normalisation of the term
   for (std::size_t i_vpll = 0; i_vpll < N_pt_vpll; i_vpll++) {
@@ -50,10 +46,10 @@ void ion_iz(GyroDistrFct<N_pt_vpll, N_pt_vperp> &out,
           integrand_wperp[i_wperp] = w_perp * f_e_w * G_I;
         }
         // integrate once
-        integrand_wpll[i_wpll] = integrate(integrand_wperp, v_perp_arr);
+        integrand_wpll[i_wpll] = trapz_integrate(integrand_wperp, v_perp_arr);
       }
       // integrate twice
-      double G_e = integrate(integrand_wpll, v_pll_arr);
+      double G_e = trapz_integrate(integrand_wpll, v_pll_arr);
 
       double ratio_vTi_vTN =
           std::sqrt(normalisation.T_0 / neutrals.temperature);

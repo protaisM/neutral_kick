@@ -59,7 +59,7 @@ inline double compute_G_sc(double delta_v_pll, double v_perp, double w_perp,
                                                  normalisation.T_0 * E_theta);
     integrand[i_theta] = dsigma / velocity_theta;
   }
-  return 2 * normalisation_factor * integrate(integrand, theta_arr);
+  return 2 * normalisation_factor * trapz_integrate(integrand, theta_arr);
 }
 
 template <std::size_t N_pt_vpll, std::size_t N_pt_vperp,
@@ -116,10 +116,10 @@ struct Elec_IZ_sc {
             }
             // integrate once
             integrand_deltavpll[i_wpll] =
-                integrate(integrand_wperp, v_perp_arr);
+                trapz_integrate(integrand_wperp, v_perp_arr);
           }
 
-          double average_fN = integrate(integrand_deltavpll, v_pll_arr);
+          double average_fN = trapz_integrate(integrand_deltavpll, v_pll_arr);
           m_G_N[i_vpll][i_vperp][i_norm_u] = average_fN;
         }
       }
@@ -160,7 +160,7 @@ struct Elec_IZ_sc {
           double G_N = m_G_N[i_vpll][i_vperp][i_norm_u];
           integrand_norm_u[i_norm_u] = norm_u_3 * f_e_value * G_N;
         }
-        out[i_vpll][i_vperp] = 2 * integrate(integrand_norm_u, norm_u_arr);
+        out[i_vpll][i_vperp] = 2 * trapz_integrate(integrand_norm_u, norm_u_arr);
       }
     }
   }

@@ -23,7 +23,7 @@ int main() {
     for (unsigned int j = 0; j < N_E; j++) {
       dsigma[j] = dsde_beb(E0_arr[i], E0_arr[j]);
     }
-    sigma_beb_via_dsde[i] = integrate(dsigma, E0_arr);
+    sigma_beb_via_dsde[i] = trapz_integrate(dsigma, E0_arr);
     avg_error += std::abs(sigma_beb_via_dsde[i] - sigma_beb[i]);
     if (std::abs(sigma_beb_via_dsde[i] + sigma_beb[i]) > 0) {
       avg_rel_error += std::abs(sigma_beb_via_dsde[i] - sigma_beb[i]) /
@@ -48,7 +48,6 @@ int main() {
       dsde_at_Eej[i][j] = dsde_beb(E0, E0 - Eej - E_I);
     }
   }
-  serialize(flatten(dsde_at_Eej), "dsde");
 
   constexpr std::size_t N_lsd = 50;
   std::array<std::array<double, N_lsd>, N_E> dsde_in_lsd{};
@@ -67,8 +66,6 @@ int main() {
                           dsde_beb(lsd * lsd * Esc, Esc);
     }
   }
-  serialize(flatten(dsde_in_lsd), "dsde_lsd");
-  serialize(flatten(lsd_arr), "lsd_arr");
 
   Normalisation_infos norm;
   norm.T_0 = 100;

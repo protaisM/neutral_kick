@@ -26,7 +26,7 @@ double normalised_sigma_v_iz(std::function<double(double)> cross_section,
     integrand[i] = sigma * std::abs(std::pow(v, 3)) * fe_v[i];
   }
   return norm.elec_thermal_velocity_T0() * std::sqrt(norm_temperature) *
-         norm.n_0 * integrate(integrand, v_arr) / norm.ion_cyclotron_freq();
+         norm.n_0 * trapz_integrate(integrand, v_arr) / norm.ion_cyclotron_freq();
 }
 
 double normalised_sigma_v_cx(std::function<double(double)> cross_section,
@@ -49,5 +49,5 @@ double normalised_sigma_v_cx(std::function<double(double)> cross_section,
   return (norm.elec_thermal_velocity_T0() /
           norm.sqrt_mi_me) // ion thermal velocity
          * std::sqrt(norm_temperature) * norm.n_0 *
-         integrate(integrand, v_arr) / norm.ion_cyclotron_freq();
+         trapz_integrate(integrand, v_arr) / norm.ion_cyclotron_freq();
 }

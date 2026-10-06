@@ -1,6 +1,7 @@
 add_executable(test_distr_fct test_distr_fct.cpp)
 add_executable(test_cross_section test_cross_section.cpp)
-add_executable(CX_check CX_check.cpp)
+add_executable(cx_check cx_check.cpp)
+add_executable(iz_check iz_check.cpp)
 
 target_link_libraries(test_distr_fct
     PUBLIC
@@ -14,9 +15,17 @@ target_link_libraries(test_cross_section
         fluid_terms
     )
 
-target_link_libraries(CX_check
+target_link_libraries(cx_check
     PUBLIC
         physical_quantities
         data
         gyro_terms
+    )
+
+target_link_libraries(iz_check
+    PUBLIC
+        physical_quantities
+        data
+        gyro_terms
+        fluid_terms
     )

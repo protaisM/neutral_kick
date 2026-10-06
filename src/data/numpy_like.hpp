@@ -22,8 +22,8 @@ std::array<double, Number_Points> linspace(double v_min, double v_max) {
 }
 
 template <std::size_t Number_Points>
-inline double integrate(std::array<double, Number_Points> const &function,
-                        std::array<double, Number_Points> const &v_arr) {
+inline double trapz_integrate(std::array<double, Number_Points> const &function,
+                              std::array<double, Number_Points> const &v_arr) {
   double integral = 0;
   for (unsigned int i = 1; i < Number_Points; i++) {
     double h = v_arr[i] - v_arr[i - 1];
@@ -32,64 +32,8 @@ inline double integrate(std::array<double, Number_Points> const &function,
   return integral;
 }
 
-template <std::size_t Number_Points>
-double interpolate(std::array<double, Number_Points> const &f,
-                   std::array<double, Number_Points> const &x, double y) {
-
-  auto it = std::lower_bound(x.begin(), x.end(), y);
-
-  // Handle boundaries
-  if (it == x.begin())
-    return f.front();
-  if (it == x.end())
-    return f.back();
-
-  std::size_t i = std::distance(x.begin(), it) - 1;
-
-  double x0 = x[i];
-  double x1 = x[i + 1];
-  double f0 = f[i];
-  double f1 = f[i + 1];
-
-  // Linear interpolation
-  return f0 + (f1 - f0) * (y - x0) / (x1 - x0);
-}
-
-// only for uniform spaced grids x
-template <std::size_t Number_Points>
-double interpolate_uniform(std::array<double, Number_Points> const &f,
-                           std::array<double, Number_Points> const &x,
-                           double y) {
-  double dx = x[1] - x[0];
-  int i = (y - x[0]) / dx;
-
-  if (i < 0)
-    return f.front();
-  if (i >= (int)x.size() - 1)
-    return f.back();
-
-  double t = (y - x[i]) / dx;
-  return f[i] + t * (f[i + 1] - f[i]);
-}
-
-template <std::size_t Number_Points>
-void invert(std::array<double, Number_Points> &array) {
-  for (unsigned int i = 1; i < Number_Points; i++) {
-    array[i] = 1 / array[i];
-  }
-}
-
-template <std::size_t N_1, std::size_t N_2>
-std::array<double, N_1 * N_2>
-flatten(std::array<std::array<double, N_2>, N_1> const &to_flatten) {
-  std::array<double, N_1 * N_2> flattened;
-  // flatten
-  for (unsigned int i = 0; i < N_1; i++) {
-    for (unsigned int j = 0; j < N_2; j++) {
-      flattened[i * N_2 + j] = to_flatten[i][j];
-    }
-  }
-  return flattened;
+inline bool similar(double const x, double const y, double const precision) {
+  return (std::abs(x - y) < precision);
 }
 
 // serialization

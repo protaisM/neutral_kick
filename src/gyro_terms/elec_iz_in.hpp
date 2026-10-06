@@ -35,7 +35,7 @@ inline double compute_G_I(double delta_v_pll, double v_perp, double w_perp,
     double velocity_theta = std::sqrt(2 * E_theta);
     integrand[i_theta] = sigma * velocity_theta;
   }
-  return 2 * normalisation_factor * integrate(integrand, theta_arr);
+  return 2 * normalisation_factor * trapz_integrate(integrand, theta_arr);
 }
 
 template <std::size_t N_pt_vpll, std::size_t N_pt_vperp> struct Elec_IZ_in {
@@ -79,11 +79,11 @@ template <std::size_t N_pt_vpll, std::size_t N_pt_vperp> struct Elec_IZ_in {
             integrand_wperp[i_wperp] = w_perp * f_N_w * G_I;
           }
           // integrate once
-          integrand_wpll[i_wpll] = integrate(integrand_wperp, v_perp_arr);
+          integrand_wpll[i_wpll] = trapz_integrate(integrand_wperp, v_perp_arr);
         }
 
         // integrate twice
-        double average_fN = integrate(integrand_wpll, v_pll_arr);
+        double average_fN = trapz_integrate(integrand_wpll, v_pll_arr);
         m_G_N[i_vpll][i_vperp] = average_fN;
       }
     }

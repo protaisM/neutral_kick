@@ -33,7 +33,7 @@ inline double compute_G_cx(double delta_v_pll, double v_perp, double w_perp,
     double velocity_theta = std::sqrt(2 * E_theta);
     integrand[i_theta] = sigma * velocity_theta;
   }
-  return 2 * normalisation_factor * integrate(integrand, theta_arr);
+  return 2 * normalisation_factor * trapz_integrate(integrand, theta_arr);
 }
 
 template <std::size_t N_pt_vpll, std::size_t N_pt_vperp>
@@ -96,17 +96,17 @@ void ion_cx(GyroDistrFct<N_pt_vpll, N_pt_vperp> &out_pos,
         }
         // integrate once
         outer_integrand_pos[i_wpll] =
-            integrate(inner_integrand_pos, v_perp_arr);
+            trapz_integrate(inner_integrand_pos, v_perp_arr);
         outer_integrand_neg[i_wpll] =
-            integrate(inner_integrand_neg, v_perp_arr);
+            trapz_integrate(inner_integrand_neg, v_perp_arr);
       }
       double f_i_v = f_i[i_vpll][i_vperp];
       double f_N_v = f_N_i[i_vpll][i_vperp];
       // integrate a second time,
       out_pos[i_vpll][i_vperp] =
-          2 * f_N_v * integrate(outer_integrand_pos, v_pll_arr);
+          2 * f_N_v * trapz_integrate(outer_integrand_pos, v_pll_arr);
       out_neg[i_vpll][i_vperp] =
-          2 * f_i_v * integrate(outer_integrand_neg, v_pll_arr);
+          2 * f_i_v * trapz_integrate(outer_integrand_neg, v_pll_arr);
     }
   }
 }
