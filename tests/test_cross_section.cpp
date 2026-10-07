@@ -3,12 +3,13 @@
 #include "numpy_like.hpp"
 #include "sigma_v.hpp"
 #include <array>
-#include <iostream>
 
 int main() {
 
-  constexpr std::size_t N_E = 256;
+  constexpr std::size_t N_E = 512;
   constexpr double E_max = 100;
+  constexpr double PRECISION = 1e-2;
+  constexpr double M_PRECISION = 1e-14;
 
   std::array<double, N_E> E0_arr = linspace<N_E>(0, E_max);
   std::array<double, N_E> sigma_beb{};
@@ -32,62 +33,40 @@ int main() {
   }
   avg_error /= N_E;
   avg_rel_error /= N_E;
-  std::cout << "Average of absolute error: " << avg_error << std::endl;
-  std::cout << "Average of relative error: " << avg_rel_error << std::endl;
 
-  serialize(E0_arr, "E_arr");
-  serialize(sigma_beb, "sigma_beb");
-  serialize(sigma_beb_via_dsde, "sigma_beb_comp");
-
-  std::array<std::array<double, N_E>, N_E> dsde_at_Eej{};
-
-  for (unsigned int i = 0; i < N_E; i++) {
-    double Eej = E0_arr[i];
-    for (unsigned int j = 0; j < N_E; j++) {
-      double E0 = E0_arr[j];
-      dsde_at_Eej[i][j] = dsde_beb(E0, E0 - Eej - E_I);
-    }
+  if (!similar(avg_error, 0., M_PRECISION)) {
+    throw std::runtime_error("Absolute error too big");
+  }
+  if (!similar(avg_rel_error, 0., PRECISION)) {
+    throw std::runtime_error("Relative error too big");
   }
 
-  constexpr std::size_t N_lsd = 50;
-  std::array<std::array<double, N_lsd>, N_E> dsde_in_lsd{};
-  std::array<std::array<double, N_lsd>, N_E> lsd_arr{};
-
-  for (unsigned int i = 0; i < N_E; i++) {
-    double Esc = E0_arr[i];
-    double lambda_min = 1.;
-    lambda_min = std::sqrt(std::max((Esc + E_I) / Esc, 0.));
-    double lambda_max = std::sqrt(std::max((2 * Esc + E_I) / Esc, 0.));
-    lsd_arr[i] = linspace<N_lsd>(lambda_min, lambda_max);
-
-    for (unsigned int j = 0; j < N_lsd; j++) {
-      double lsd = lsd_arr[i][j];
-      dsde_in_lsd[i][j] = lsd * lsd * lsd * std::pow(2 * Esc, 3. / 2.) *
-                          dsde_beb(lsd * lsd * Esc, Esc);
-    }
+  Normalisation_infos norm_1;
+  norm_1.T_0 = 100;
+  norm_1.B_0 = 3;
+  norm_1.n_0 = 1e20;
+  norm_1.sqrt_mi_me = std::sqrt(1836);
+  double first_svi = normalised_sigma_v_iz(sigma_I_beb, 1., norm_1);
+  Normalisation_infos norm_2;
+  norm_2.T_0 = 1;
+  norm_2.B_0 = 3;
+  norm_2.n_0 = 1e20;
+  norm_2.sqrt_mi_me = std::sqrt(1836);
+  double second_svi = normalised_sigma_v_iz(sigma_I_beb, 100., norm_2);
+  if (!similar(first_svi, second_svi, M_PRECISION)) {
+    throw std::runtime_error("<sv>_i not matching");
   }
 
-  Normalisation_infos norm;
-  norm.T_0 = 100;
-  norm.B_0 = 3;
-  norm.n_0 = 1e20;
-  norm.sqrt_mi_me = std::sqrt(1836);
-  std::cout << "Denormalised sv_cx"
-            << norm.ion_cyclotron_freq() *
-                   normalised_sigma_v_cx(sigma_cx, 1., norm) / norm.n_0
-            << std::endl;
-  std::cout << "Denormalised sv_I"
-            << norm.ion_cyclotron_freq() *
-                   normalised_sigma_v_iz(sigma_I_beb, 1., norm) / norm.n_0
-            << std::endl;
-  std::cout << "Normalised sv_I" << normalised_sigma_v_iz(sigma_I_beb, 1., norm)
-            << std::endl;
-  norm.T_0 = 1;
-  norm.B_0 = 3;
-  norm.n_0 = 1e20;
-  norm.sqrt_mi_me = std::sqrt(1836);
-  std::cout << "Normalised sv_I"
-            << normalised_sigma_v_iz(sigma_I_beb, 100., norm) << std::endl;
+  double svcx = norm_1.ion_cyclotron_freq() *
+                normalised_sigma_v_cx(sigma_cx, 1., norm_1) / norm_1.n_0;
+  if (!similar(svcx * 1e14, 4.7731, PRECISION)) {
+    throw std::runtime_error("<sv>_i not matching");
+  }
+  double svi = norm_1.ion_cyclotron_freq() *
+               normalised_sigma_v_iz(sigma_I_beb, 1., norm_1) / norm_1.n_0;
+  if (!similar(svi * 1e14, 3.09845, PRECISION)) {
+    throw std::runtime_error("<sv>_i not matching");
+  }
 
   return 0;
 }
