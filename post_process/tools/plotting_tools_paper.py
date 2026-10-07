@@ -1,6 +1,6 @@
 import matplotlib.pyplot as plt
 import numpy as np
-from matplotlib.colors import LogNorm, Normalize, SymLogNorm, TwoSlopeNorm
+from matplotlib.colors import LogNorm, Normalize, SymLogNorm
 from math import pi
 
 import tools.plotting_tools as tools
@@ -551,67 +551,83 @@ def _plot_diff_ratio(ax, common, sim, cmap="RdBu_r"):
     return im
 
 
-def plot_ratio_w_temp(common, terms_arr, save=True):
+def get_discr_w_temp(common, terms_arr):
     v_pll = common["v_pll"]
     v_perp = common["v_perp"]
-    tools._set_plot_style()
 
-    ratio = []
     temperatures = []
+    fluid_ej = []
+    kin_ej = []
+    fluid_diff = []
+    kin_diff = []
+
     for terms in terms_arr:
         kin = terms["kin"]
         fluid = terms["fluid"]
+        temperatures.append(terms["T_e"])
+
+        # disagree zone
         mask_disagree = (kin * fluid < 0)
         kin_masked = np.where(mask_disagree, kin, 0)
         fluid_masked = np.where(mask_disagree, fluid, 0)
         kin_integral = 2 * pi * np.trapz(
             np.trapz(kin_masked * v_perp, v_perp, axis=1), v_pll)
+        kin_diff.append(kin_integral)
         fluid_integral = 2 * pi * np.trapz(
             np.trapz(fluid_masked * v_perp, v_perp, axis=1), v_pll)
-        ratio.append((kin_integral - fluid_integral) / abs(fluid_integral))
-        temperatures.append(terms["T_e"])
-    np.save(f"temp_{common['T_0']}", temperatures)
-    np.save(f"ratio_{common['T_0']}", ratio)
-    plt.figure()
-    plt.plot(temperatures, ratio,
-             color="tab:blue", linestyle="-", linewidth=1.5,
-             marker="o", markersize=5, mfc="white", mec="tab:blue",
-             markeredgewidth=1.2)
-    plt.axhline(0, color="tab:red", linewidth=1, linestyle="-")
-    plt.grid(visible=True, which='both', linewidth=0.5)
-    plt.xlabel(r"$T_e[eV]$")
-    plt.ylabel("Ratio")
-    plt.savefig("pdf_plots/ratio.pdf")
-    return
+        fluid_diff.append(fluid_integral)
 
-
-def plot_ej_ratio_w_temp(common, terms_arr, save=True):
-    v_pll = common["v_pll"]
-    v_perp = common["v_perp"]
-    tools._set_plot_style()
-
-    ej_ratio = []
-    temperatures = []
-    for terms in terms_arr:
-        kin = terms["kin"]
-        fluid = terms["fluid"]
-        mask_ej = (kin > 0)
+        # ejection zone
+        mask_ej = (kin > 0) & (fluid > 0)
         kin_masked = np.where(mask_ej, kin, 0)
         fluid_masked = np.where(mask_ej, fluid, 0)
         kin_integral = 2 * pi * np.trapz(
             np.trapz(kin_masked * v_perp, v_perp, axis=1), v_pll)
+        kin_ej.append(kin_integral)
         fluid_integral = 2 * pi * np.trapz(
             np.trapz(fluid_masked * v_perp, v_perp, axis=1), v_pll)
-        ej_ratio.append((kin_integral - fluid_integral) / abs(fluid_integral))
-        temperatures.append(terms["T_e"])
-    np.save(f"ej_ratio_{common['T_0']}", ej_ratio)
+        fluid_ej.append(fluid_integral)
+
+    out = {"temperatures": temperatures,
+           "fluid_ej": fluid_ej,
+           "kin_ej": kin_ej,
+           "fluid_diff": fluid_diff,
+           "kin_diff": kin_diff}
+    return out
+
+
+def plot_discr_w_temp(to_plot):
+    temperatures = to_plot["temperatures"]
+    fluid_ej = to_plot["fluid_ej"]
+    kin_ej = to_plot["kin_ej"]
+    fluid_diff = to_plot["fluid_diff"]
+    kin_diff = to_plot["kin_diff"]
+
+    tools._set_plot_style()
     plt.figure()
-    plt.plot(temperatures, ej_ratio,
+    plt.axhline(0, color="tab:green", linewidth=1, linestyle="-")
+    plt.plot(temperatures, fluid_ej,
+             color="tab:red", linestyle="-", linewidth=1.5,
+             marker="o", markersize=5, mfc="white", mec="tab:red",
+             markeredgewidth=1.2, label="Fluid (1)")
+    plt.plot(temperatures, kin_ej,
              color="tab:blue", linestyle="-", linewidth=1.5,
              marker="o", markersize=5, mfc="white", mec="tab:blue",
-             markeredgewidth=1.2)
+             markeredgewidth=1.2, label="Kin (1)")
+
+    plt.plot(temperatures, fluid_diff,
+             color="tab:red", linestyle="-", linewidth=1.5,
+             marker="x", markersize=5, mfc="white", mec="tab:red",
+             markeredgewidth=1.2, label="Fluid (2)")
+    plt.plot(temperatures, kin_diff,
+             color="tab:blue", linestyle="-", linewidth=1.5,
+             marker="x", markersize=5, mfc="white", mec="tab:blue",
+             markeredgewidth=1.2, label="Kin (2)")
+
     plt.grid(visible=True, which='both', linewidth=0.5)
     plt.xlabel(r"$T_e[eV]$")
-    plt.ylabel("Ejection ratio")
-    plt.savefig("pdf_plots/ej_ratio.pdf")
+    plt.ylabel(r"$n/n_0$")
+    plt.tick_params(direction="in", top=True, right=True)
+    plt.legend(frameon=True, fontsize=8, loc="upper left")
+    plt.savefig("pdf_plots/discr.pdf")
     return

@@ -194,8 +194,8 @@ def _plot_error(kin, fluid, extent, title, norm="lin", linthresh=1e-6):
                    norm=color_norm, interpolation="nearest", rasterized=True)
     fig.colorbar(im, ax=ax)
     ax.set_title(f"{title} discrepancy [%]")
-    ax.set_ylabel(r"$T_e[eV]$")
-    ax.set_xlabel(r"$u_e[v_{T_e}]$")
+    ax.set_ylabel(r"$T_i[eV]$")
+    ax.set_xlabel(r"$u_i[v_{T_i}]$")
     fig.savefig(f"{title}_error.pdf")
     return fig
 

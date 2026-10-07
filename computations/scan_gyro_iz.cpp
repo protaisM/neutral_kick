@@ -12,6 +12,7 @@
 #include "elec_iz_rad.hpp"
 #include "elec_iz_sc.hpp"
 #include "gyroaverage.hpp"
+#include "ion_iz.hpp"
 #include "normalisation.hpp"
 #include "numpy_like.hpp"
 
@@ -67,7 +68,7 @@ int main() {
   std::cin >> T_e_min;
   std::cout << "Max electron temperature: ";
   std::cin >> T_e_max;
-  constexpr std::size_t N_temp = 50;
+  constexpr std::size_t N_temp = 30;
   std::array<double, N_temp> temp_arr = linspace<N_temp>(T_e_min, T_e_max);
 
   std::array<double, N_pt_v_pll> v_pll =
@@ -115,6 +116,11 @@ int main() {
     elec_iz_rad(S_rad, f_e, v_pll, v_perp, normalisation);
     S_rad = normalised_n_N * S_rad;
     serialize(S_rad, dir + "/S_rad.bin");
+
+    GyroDistrFct<N_pt_v_pll, N_pt_v_perp> S_i{};
+    ion_iz(S_i, f_e, v_pll, v_perp, neutrals, normalisation);
+    S_i = normalised_n_N * S_i;
+    serialize(S_i, dir + "/S_i.bin");
 
     std::cout << "Terms computed" << i_temp + 1 << " on " << N_temp
               << std::endl;

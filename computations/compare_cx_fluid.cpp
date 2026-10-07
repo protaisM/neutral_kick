@@ -142,7 +142,8 @@ int main() {
 
       kin_density[i_temp][i_vel] = density(S_CX_neg, v_pll, v_perp);
       kin_flux[i_temp][i_vel] = pll_flux(S_CX, v_pll, v_perp);
-      kin_energy[i_temp][i_vel] = energy_density(S_CX, v_pll, v_perp);
+      kin_energy[i_temp][i_vel] =
+          energy(f_i + S_CX, v_pll, v_perp) - energy(f_i, v_pll, v_perp);
 
       double ratio_vTN_vTi =
           std::sqrt(neutrals.temperature / normalisation.T_0);
