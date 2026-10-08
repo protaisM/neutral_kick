@@ -122,7 +122,7 @@ int main() {
     S_i = normalised_n_N * S_i;
     serialize(S_i, dir + "/S_i.bin");
 
-    std::cout << "Terms computed" << i_temp + 1 << " on " << N_temp
+    std::cout << "Terms computed: " << i_temp + 1 << " on " << N_temp
               << std::endl;
   }
 

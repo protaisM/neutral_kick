@@ -3,18 +3,11 @@
 from pathlib import Path
 import numpy as np
 import matplotlib.pyplot as plt
-from pathlib import Path
 import argparse
 import os
 from matplotlib.animation import FuncAnimation
 
-import tools.distr_fct as dft
-import tools.plotting_tools_paper as paper
-import tools.sigma_v as sv
 import tools.loading_tools as load
-import tools.term as term
-import ADAS.dressing_cs as dcs
-import ADAS.ADAS_reaction_rates as ADAS
 
 
 def animate_GN(G_N, v_pll, v_perp):

@@ -6,7 +6,7 @@ import argparse
 import os
 import numpy as np
 
-import tools.plotting_tools_paper as paper
+import tools.plotting_tools_iz as plot_iz
 import tools.loading_tools as load
 import tools.term as term
 
@@ -51,8 +51,8 @@ if __name__ == '__main__':
                  "fluid": fluid_source_term}
         comparison_terms.append(terms)
 
-    diff = paper.get_discr_w_temp(common, comparison_terms)
-    paper.plot_discr_w_temp(diff)
+    diff = plot_iz.get_discr_w_temp(common, comparison_terms)
+    plot_iz.plot_discr_w_temp(diff)
     np.save(f"discr_{T_0}", diff)
 
     if SHOW_FIG:

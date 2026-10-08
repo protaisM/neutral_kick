@@ -72,6 +72,7 @@ int main(int argc, char *argv[]) {
   std::ofstream file(dir + "/input.yaml");
   file << "T_e: " << norm_Te << " # normalized to T_0" << "\n";
   file << "u_e: " << v_0 << " # normalized to v_{T_0}" << "\n";
+  file.close();
   serialize(f_e, dir + "/f_e.bin");
 
   // *******************************************************

@@ -3,9 +3,8 @@
 #include <array>
 #include <cmath>
 #include <fstream>
-#include <iostream>
-#include <memory>
 
+#include "cross_sections.hpp"
 #include "distr_fct.hpp"
 #include "gyroaverage.hpp"
 #include "normalisation.hpp"
@@ -160,7 +159,8 @@ struct Elec_IZ_sc {
           double G_N = m_G_N[i_vpll][i_vperp][i_norm_u];
           integrand_norm_u[i_norm_u] = norm_u_3 * f_e_value * G_N;
         }
-        out[i_vpll][i_vperp] = 2 * trapz_integrate(integrand_norm_u, norm_u_arr);
+        out[i_vpll][i_vperp] =
+            2 * trapz_integrate(integrand_norm_u, norm_u_arr);
       }
     }
   }

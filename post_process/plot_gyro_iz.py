@@ -5,8 +5,8 @@ import matplotlib.pyplot as plt
 import argparse
 import os
 
-import tools.plotting_tools_paper as paper
-import tools.plotting_tools as plot
+import tools.plotting_tools_iz as plot_iz
+import tools.plotting_tools_common as plot
 import tools.loading_tools as load
 import tools.term as term
 
@@ -43,7 +43,7 @@ if __name__ == '__main__':
         plot.plot_heatmaps(f_e, common["f_N"], sim["S_i"],
                            common["v_pll"], common["v_perp"], "e", "S_i")
 
-        paper.plot_all_kin_terms_iz(common, sim)
+        plot_iz.plot_all_kin_terms_iz(common, sim)
 
         S_I = term.get_kin_term(common, sim)
         fluid_source_term = term.get_fluid_term(common, sim)
@@ -53,10 +53,10 @@ if __name__ == '__main__':
                  "kin": S_I,
                  "fluid": fluid_source_term}
 
-        paper.compare_kin_fluid_2plots(common, terms, linthresh=1e-7)
-        paper.compare_kin_fluid_4plots(common, terms, linthresh=1e-7)
-        paper.plot_3_regions_vperp(common, terms, linthresh=1e-7)
-        paper.plot_3_regions_vpll(common, terms, linthresh=1e-7)
+        plot_iz.compare_kin_fluid_2plots(common, terms, linthresh=1e-7)
+        plot_iz.compare_kin_fluid_4plots(common, terms, linthresh=1e-7)
+        plot_iz.plot_3_regions_vperp(common, terms, linthresh=1e-7)
+        plot_iz.plot_3_regions_vpll(common, terms, linthresh=1e-7)
 
     if SHOW_FIG:
         plt.show()
