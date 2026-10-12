@@ -29,3 +29,8 @@ target_link_libraries(iz_check
         gyro_terms
         fluid_terms
     )
+
+add_test(NAME DistrFctTest COMMAND test_distr_fct)
+add_test(NAME CrossSectionsTest COMMAND test_cross_section)
+add_test(NAME CXTest COMMAND cx_check)
+add_test(NAME IzTest COMMAND iz_check)
