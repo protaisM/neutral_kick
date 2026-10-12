@@ -1,633 +1,122 @@
 import matplotlib.pyplot as plt
 import numpy as np
-from matplotlib.colors import LogNorm, Normalize, SymLogNorm
-from math import pi
 
-import tools.plotting_tools as tools
+import tools.plotting_tools_common as plt_tools
 
 
-def plot_all_kin_terms_iz(common, simulation,
-                          title=None, cmap="RdBu_r", save=True):
-    """Plot distribution functions and kinetic source terms."""
-    f_N = common["f_N"]
-    v_pll = common["v_pll"]
-    v_perp = common["v_perp"]
-    T_0 = common["T_0"]
+def load_scan_cx(location):
+    """Load the scan results from a directory."""
+    T_arr = np.fromfile(location / "T_arr.bin", dtype=np.float64)
+    u_arr = np.fromfile(location / "u_arr.bin", dtype=np.float64)
+    n_T, n_u = len(T_arr), len(u_arr)
 
-    S_in = simulation["S_in_e"]
-    S_sc = simulation["S_sc_e"]
-    S_ej = simulation["S_ej_e"]
-    S_rad = simulation["S_rad"]
-    f = simulation["f_e"]
-    norm_T = simulation["T_e"]
-    norm_u = simulation["u_e"]
+    normalisation = np.fromfile(
+        location / "normalisation.bin", dtype=np.float64
+    )
+    B_0, T_0, n_0, sqrt_mi_me = normalisation
 
-    tools._set_plot_style()
+    neutrals = np.fromfile(
+        location / "neutrals.bin", dtype=np.float64
+    )
+    v_N_fluid, T_N = neutrals
 
-    fig, axd = plt.subplot_mosaic([["f_e", "f_N", "in", "sc", "ej", "rad"],
-                                   ["f_e_1d", "f_N_1d", "in_1d", "sc_1d", "ej_1d", "rad_1d"]],
-                                  figsize=(10, 8),
-                                  layout=None, dpi=400,
-                                  gridspec_kw={"width_ratios": [1, 1, 1, 1, 1, 1],
-                                               "height_ratios": [4, 1],
-                                               "wspace": 0.05,
-                                               "hspace": 0.1})
-    ax_fe = axd["f_e"]
-    ax_fN = axd["f_N"]
-    ax_in = axd["in"]
-    ax_sc = axd["sc"]
-    ax_ej = axd["ej"]
-    ax_rad = axd["rad"]
+    print(f"{location}: T_0 = {T_0}, T_N = {T_N}, "
+          f"v_N_pll = {v_N_fluid}")
 
-    ax_fe_1d = axd["f_e_1d"]
-    ax_fN_1d = axd["f_N_1d"]
-    ax_in_1d = axd["in_1d"]
-    ax_sc_1d = axd["sc_1d"]
-    ax_ej_1d = axd["ej_1d"]
-    ax_rad_1d = axd["rad_1d"]
+    data = {}
+    for quantity in ("density", "flux", "energy"):
+        for model in ("kin", "fluid"):
+            filename = location / f"{model}_{quantity}.bin"
+            data[f"{model}_{quantity}"] = np.fromfile(
+                filename, dtype=np.float64
+            ).reshape((n_T, n_u))
 
-    axs = (ax_fe, ax_fN, ax_in, ax_sc, ax_ej, ax_rad)
-    for ax in axs:
-        ax.set_box_aspect(2)
+    return T_arr, u_arr, T_0, data, T_N
 
-    # Distribution functions
-    im_fe = tools._plot_heatmap(ax_fe, f, v_pll, v_perp,
-                                cmap=cmap, norm="lin")
-    ax_fe.set_title(r"$f_e$")
-    ax_fe.set_ylabel(r"$v_\parallel[v_{T_0}]$")
-    im_fN = tools._plot_heatmap(ax_fN, f_N, v_pll, v_perp,
-                                cmap=cmap, norm="lin")
-    ax_fN.set_title(r"$f_N$")
-    # Kinetic terms
-    im_in = tools._plot_heatmap(ax_in, S_in, v_pll, v_perp,
-                                cmap=cmap, norm="lin")
-    ax_in.set_title(r"$(\partial f_e/\partial t)_{\mathrm{in}}$")
-    im_sc = tools._plot_heatmap(ax_sc, S_sc, v_pll, v_perp,
-                                cmap=cmap, norm="lin")
-    ax_sc.set_title(r"$(\partial f_e/\partial t)_{\mathrm{sc}}$")
-    im_ej = tools._plot_heatmap(ax_ej, S_ej, v_pll, v_perp,
-                                cmap=cmap, norm="symlog", linthresh=1e-6)
-    ax_ej.set_title(r"$(\partial f_e/\partial t)_{\mathrm{ej}}$")
-    im_rad = tools._plot_heatmap(ax_rad, S_rad, v_pll, v_perp,
-                                 cmap=cmap, norm="symlog_centered",
-                                 linthresh=1e-6)
-    ax_rad.set_title(r"$(\partial f_e/\partial t)_{\mathrm{rad}}$")
 
-    # Remove y ticks/labels from all but the and the first plot
-    for ax in axs[1:]:
-        ax.set_xticks([1, 2, 3])
-        ax.set_yticks([])
+def plot_single_location_cx(T_arr, u_arr, T_0, data):
+    """Plot density, momentum, and energy comparisons."""
+    plt_tools.discrepency_fluid_kinetic(
+        data["kin_density"], data["fluid_density"],
+        T_arr, u_arr, T_0, "Density source"
+    )
 
-    # Colorbars
-    ims = (im_fe, im_fN, im_in, im_sc, im_ej, im_rad)
-    for im, ax in zip(ims, axs):
-        ax.set_xlabel(r"$v_\perp[v_{T_0}]$")
-        tools._add_zero_line(ax)
-        cbar = fig.colorbar(im, ax=ax, fraction=0.03,
-                            pad=0.09, shrink=0.9,
-                            orientation="horizontal")
-        cbar.ax.tick_params(labelsize=7)
+    # Preserve the existing sign convention.
+    plt_tools.discrepency_fluid_kinetic(
+        -data["kin_flux"], -data["fluid_flux"],
+        T_arr, u_arr, T_0, "Momentum sink"
+    )
 
-    axs_1d = (ax_fe_1d, ax_fN_1d, ax_in_1d,
-              ax_sc_1d, ax_ej_1d, ax_rad_1d)
-    datas = (f, f_N, S_in, S_sc, S_ej, S_rad)
-    i_perp0 = np.argmin(np.abs(v_perp))
-    i_perp_th = np.argmin(np.abs(v_perp - 1))
-    for ax, data in zip(axs_1d, datas):
-        ax.set_box_aspect(1)
-        ax.axhline(0, color="black", linewidth=0.5, alpha=0.5)
+    plt_tools.discrepency_fluid_kinetic(
+        -data["kin_energy"], -data["fluid_energy"],
+        T_arr, u_arr, T_0, "Energy sink"
+    )
 
-        norm = np.max(np.abs(data))
-        ax.plot(v_pll, data[:, i_perp0] / norm,
-                color="tab:blue", linewidth=1.0,
-                label=r"$v_\perp=0$")
-        ax.plot(v_pll, data[:, i_perp_th] / norm,
-                color="tab:red", linewidth=1.0,
-                label=r"$v_\perp=v_{T_0}$")
-        ax.set_xlabel(r"$v_\parallel[v_{T_0}]$")
-    for ax in axs_1d[1:-1]:
-        ax.set_yticks([])
-    ax_fN_1d.legend(frameon=True, fontsize=8, loc="upper left")
-    ax_rad_1d.yaxis.tick_right()
 
-    if save:
-        plt.savefig(f"pdf_plots/all_kin_terms_Te{norm_T * T_0}_ue{norm_u}.pdf")
+def plot_error_grid(scans):
+    """Plot momentum and energy errors for two locations with a shared colorbar."""
+    fig, axs = plt.subplots(
+        2, 2, figsize=(10, 8),
+        constrained_layout=True, dpi=400
+    )
 
+    plt_tools._set_plot_style()
+    errors = []
+
+    # Calculate all errors first to determine a common color scale.
+    for location, scan in scans:
+        _, _, _, data, _ = scan
+
+        for quantity in ("flux", "energy"):
+            kin = -data[f"kin_{quantity}"]
+            fluid = -data[f"fluid_{quantity}"]
+
+            error = np.where(
+                np.abs(kin) > 1e-14,
+                100 * (kin - fluid) / kin,
+                0.0
+            )
+            errors.append(error)
+
+    # Shared color limits across all four plots.
+    vmin = min(np.nanmin(error) for error in errors)
+    vmax = max(np.nanmax(error) for error in errors)
+
+    # Plot the four error maps.
+    for row, (location, scan) in enumerate(scans):
+        T_arr, u_arr, T_0, data, TN = scan
+
+        extent = [
+            u_arr[0], u_arr[-1],
+            T_0 * T_arr[0], T_0 * T_arr[-1]
+        ]
+
+        for col, quantity in enumerate(("flux", "energy")):
+            error = errors[2 * row + col]
+
+            im = axs[row, col].imshow(error, origin="lower", extent=extent,
+                                      aspect="auto", cmap="plasma",
+                                      vmin=vmin, vmax=vmax,
+                                      interpolation="nearest", rasterized=True)
+
+            name = "Momentum" if quantity == "flux" else "Energy"
+            print(TN)
+            if TN == 0.:
+                neutrals = r"$T_N=T_i$"
+            else:
+                neutrals = rf"$T_N={TN}$eV"
+            axs[row, col].set_title(
+                f"{name} error [%] ({neutrals})"
+            )
+            axs[row, col].set_xlabel(r"$u_e[v_{T_0}]$")
+            axs[row, col].set_ylabel(r"$T_e[eV]$")
+            axs[row, col].tick_params(
+                direction="in", top=True, right=True
+            )
+
+    # One colorbar shared by all four subplots.
+    fig.colorbar(im, ax=axs, location="right", pad=0.02)
+    # cbar.set_label("Discrepancy [%]")
+
+    fig.savefig("momentum_energy_errors.pdf", bbox_inches="tight")
     return fig
-
-
-def compare_kin_fluid_2plots(common, terms, title=None,
-                             linthresh=1e-6, cmap="RdBu_r", save=True):
-    """Compare two signed kinetic/fluid source terms in symlog scale"""
-
-    v_pll = common["v_pll"]
-    v_perp = common["v_perp"]
-    kin = terms["kin"]
-    fluid = terms["fluid"]
-    T_e = terms["T_e"]
-    u_e = terms["u_e"]
-
-    tools._set_plot_style()
-    extent = tools._heatmap_extent(v_pll, v_perp)
-
-    vmax = max(np.nanmax(np.abs(kin)), np.nanmax(np.abs(fluid)))
-    color_norm = SymLogNorm(linthresh=linthresh, vmin=-vmax, vmax=vmax)
-
-    fig, axd = plt.subplot_mosaic([["kin", "fluid", "perp"],
-                                   ["kin", "fluid", "pll"]],
-                                  figsize=(8.5, 5.5),
-                                  layout="constrained", dpi=400,
-                                  gridspec_kw={"width_ratios": [1, 1, 0.9]})
-    ax_kin = axd["kin"]
-    ax_fluid = axd["fluid"]
-    ax_perp = axd["perp"]
-    ax_pll = axd["pll"]
-
-    # Heatmaps
-    for ax, data, label in ((ax_kin, kin, "Kinetic"),
-                            (ax_fluid, fluid, "Fluid")):
-        im = ax.imshow(data, origin="lower", extent=extent, aspect="auto",
-                       cmap=cmap, norm=color_norm, rasterized=True,
-                       interpolation="nearest")
-        ax.set_title(label)
-        ax.set_xlabel(r"$v_\perp[v_{T_0}]$")
-        ax.tick_params(direction="in", top=True, right=True)
-        ax.set_box_aspect(2)
-
-    ax_kin.set_ylabel(r"$v_\parallel[v_{T_0}]$")
-
-    # find slices
-    i_pll0 = np.argmin(np.abs(v_pll))
-    i_perp0 = np.argmin(np.abs(v_perp))
-
-    # v_pll = 0 slice
-    ax_perp.plot(v_perp, kin[i_pll0, :], color="tab:blue",
-                 lw=1.5, label="Kinetic", zorder=0)
-    ax_perp.plot(v_perp, fluid[i_pll0, :], color="tab:red",
-                 lw=1.5, label="Fluid", zorder=0)
-    ax_perp.axhline(0, color="black", lw=0.7, alpha=0.6, zorder=2)
-    ax_perp.set_yscale("symlog", linthresh=linthresh)
-    ax_perp.set_title(r"$v_\parallel = 0$")
-    ax_perp.set_xlabel(r"$v_\perp[v_{T_0}]$")
-    ax_perp.set_ylabel(r"$\partial f/\partial t$")
-    ax_perp.axhspan(-linthresh, linthresh, color="0.85", alpha=0.5, zorder=2)
-    ax_perp.legend(frameon=False, fontsize=8)
-
-    # v_perp = 0 slice
-    ax_pll.plot(v_pll, kin[:, i_perp0], color="tab:blue", lw=1.5, zorder=0)
-    ax_pll.plot(v_pll, fluid[:, i_perp0], color="tab:red", lw=1.5, zorder=0)
-    ax_pll.axhline(0, color="black", lw=0.7, alpha=0.6, zorder=2)
-    ax_pll.set_yscale("symlog", linthresh=linthresh)
-    ax_pll.set_title(r"$v_\perp = 0$")
-    ax_pll.set_xlabel(r"$v_\parallel[v_{T_0}]$")
-    ax_pll.set_ylabel(r"$\partial f/\partial t$")
-    ax_pll.axhspan(-linthresh, linthresh, color="0.85", alpha=0.5, zorder=0)
-
-    fig.colorbar(im, ax=[ax_kin, ax_fluid], location="bottom", pad=0.02)
-
-    if save:
-        plt.savefig(
-            f"pdf_plots/comp_fluid_kin_Te{T_e}_ue{u_e}.pdf")
-    return fig
-
-
-def compare_kin_fluid_4plots(common, terms, linthresh=1e-6,
-                             cmap="RdBu_r", save=True):
-    """Compare signed kinetic/fluid terms using two different scales."""
-
-    v_pll = common["v_pll"]
-    v_perp = common["v_perp"]
-    kin = terms["kin"]
-    fluid = terms["fluid"]
-    T_e = terms["T_e"]
-    u_e = terms["u_e"]
-
-    tools._set_plot_style()
-    extent = tools._heatmap_extent(v_pll, v_perp)
-
-    vmax = max(np.nanmax(np.abs(kin)), np.nanmax(np.abs(fluid)))
-    color_norm_log = SymLogNorm(linthresh=linthresh, vmin=-vmax, vmax=vmax)
-    vmin_around_0 = 1e-4
-    color_norm_around_0 = LogNorm(vmin=vmin_around_0, vmax=vmax)
-
-    # Figure layout
-    fig, axd = plt.subplot_mosaic(
-        [["kin_log", "fluid_log", "cbar_log", "perp", "diff_ratio"],
-         ["kin_around0", "fluid_around0", "cbar_around0", "pll", "diff_ratio"]],
-        figsize=(9.5, 7), layout="constrained", dpi=400,
-        gridspec_kw={"width_ratios": [1, 1, 0.05, 1.2, 1]})
-    ax_kin_around0 = axd["kin_around0"]
-    ax_fluid_around0 = axd["fluid_around0"]
-    ax_kin_log = axd["kin_log"]
-    ax_fluid_log = axd["fluid_log"]
-    ax_cbar_around0 = axd["cbar_around0"]
-    ax_cbar_log = axd["cbar_log"]
-    ax_perp = axd["perp"]
-    ax_pll = axd["pll"]
-    ax_diff = axd["diff_ratio"]
-
-    axs = (ax_kin_around0, ax_fluid_around0, ax_kin_log, ax_fluid_log)
-
-    ax_kin_around0.imshow(kin, origin="lower", extent=extent, aspect="auto",
-                          cmap=cmap, norm=color_norm_around_0, rasterized=True)
-    fl_around0 = ax_fluid_around0.imshow(fluid, origin="lower", extent=extent,
-                                         aspect="auto", cmap=cmap,
-                                         norm=color_norm_around_0, rasterized=True)
-    ax_kin_log.imshow(kin, origin="lower", extent=extent, aspect="auto",
-                      cmap=cmap, norm=color_norm_log, rasterized=True)
-    fl_log = ax_fluid_log.imshow(fluid, origin="lower", extent=extent,
-                                 aspect="auto", cmap=cmap,
-                                 norm=color_norm_log, rasterized=True)
-
-    ax_kin_log.set_title("Kinetic")
-    ax_fluid_log.set_title("Fluid")
-    for ax in axs:
-        ax.set_box_aspect(2)
-        ax.set_xlabel(r"$v_\perp[v_{T_0}]$")
-        ax.tick_params(direction="in", top=True, right=True)
-        ax.contour(kin, levels=[0], colors="black",
-                   linewidths=1.2, linestyles="dashed",
-                   origin="lower", extent=extent)
-
-    for ax in (ax_kin_log, ax_kin_around0):
-        ax.set_ylabel(r"$v_\parallel[v_{T_0}]$")
-    for ax in (ax_fluid_log, ax_fluid_around0):
-        ax.set_yticks([])
-    for ax in (ax_kin_around0, ax_fluid_around0):
-        ax.set_xlim(0, 2)
-        ax.set_ylim(-2, 2)
-
-    # Colorbars
-    fig.colorbar(fl_around0, cax=ax_cbar_around0, orientation="vertical")
-    fig.colorbar(fl_log, cax=ax_cbar_log, orientation="vertical")
-
-    # Find slices
-    i_pll0 = np.argmin(np.abs(v_pll))
-    i_perp0 = np.argmin(np.abs(v_perp))
-
-    _plot_slices_removed_zero(
-        ax_perp, kin[i_pll0, :], fluid[i_pll0, :], v_perp)
-    ax_perp.set_title(r"$\partial f/\partial t(v_\parallel = 0)$")
-    _plot_slices_removed_zero(
-        ax_pll, kin[:, i_perp0], fluid[:, i_perp0], v_pll)
-    ax_pll.set_xlabel(r"$v_\parallel[v_{T_0}]$")
-    ax_pll.set_title(r"$\partial f/\partial t(v_\perp = 0)$")
-
-    im = _plot_diff_ratio(ax_diff, common, terms)
-    ax_diff.set_title("Discrepancy")
-    fig.colorbar(im, ax=ax_diff, pad=0.02, fraction=0.05, shrink=0.5)
-
-    if save:
-        plt.savefig(
-            f"pdf_plots/comp_fluid_kin_4plots_Te{T_e}_ue{u_e}.pdf")
-
-    return fig
-
-
-def _plot_slices_shaded_zero(ax, data_kin, data_fluid, v, linthresh=1e-7):
-    """Plot kinetic and fluid curves with the linear symlog region shaded."""
-
-    ax.plot(v, data_kin, color="tab:blue",
-            lw=1.5, label="Kinetic", zorder=0)
-    ax.plot(v, data_fluid,
-            color="tab:red", lw=1.5, label="Fluid", zorder=0)
-    ax.axhline(0, color="black", lw=0.7, alpha=0.6, zorder=2)
-    ax.set_yscale("symlog", linthresh=linthresh, linscale=1)
-    ax.set_title(r"$\partial f/\partial t(v_\parallel = 0)$")
-    ax.set_xlabel(r"$v_\perp[v_{T_0}]$")
-    ax.axhspan(-linthresh, linthresh, color="0.85", alpha=0.5, zorder=2)
-    ax.legend(frameon=False, fontsize=8)
-    ax.set_box_aspect(1)
-
-
-def _plot_slices_removed_zero(ax, data_kin, data_fluid, v, linthresh=1e-7,
-                              show_legend=True):
-    """Plot kinetic and fluid curves with the linear symlog region removed."""
-
-    ax.plot(v, data_kin, color="tab:blue",
-            lw=1.5, label="Kinetic", zorder=0)
-    ax.plot(v, data_fluid,
-            color="tab:red", lw=1.5, label="Fluid", zorder=0)
-    ax.axhline(0, color="black", lw=0.7, alpha=0.6, zorder=2)
-    ax.set_yscale("symlog", linthresh=linthresh, linscale=0.01)
-    ax.set_yticks([-1e-4, -1e-5, -1e-6, 0, 1e-6, 1e-5, 1e-4, 1e-3, 1e-2])
-    ax.set_xlabel(r"$v_\perp[v_{T_0}]$")
-    ax.axhspan(-linthresh, linthresh, color="0.85", alpha=0.5, zorder=2)
-    if show_legend:
-        ax.legend(frameon=True, fontsize=8)
-    ax.set_box_aspect(1)
-
-
-def plot_3_regions_vperp(common, terms, linthresh=1e-6,
-                         cmap="RdBu_r", save=True):
-    """Plot all the regions for the vperp slice"""
-    v_pll = common["v_pll"]
-    v_perp = common["v_perp"]
-    kin = terms["kin"]
-    fluid = terms["fluid"]
-    T_e = terms["T_e"]
-    u_e = terms["u_e"]
-    tools._set_plot_style()
-
-    # Figure layout
-    fig, axd = plt.subplot_mosaic(
-        [["terms", "region1", "region2", "region3"]],
-        figsize=(7, 3), layout="constrained", dpi=400,
-        gridspec_kw={"width_ratios": [1, 1, 1, 1]})
-    ax_term = axd["terms"]
-    ax_region1 = axd["region1"]
-    ax_region2 = axd["region2"]
-    ax_region3 = axd["region3"]
-
-    # plot_slice
-    i_pll0 = np.argmin(np.abs(v_pll))
-    data_kin = kin[i_pll0, :]
-    data_fluid = fluid[i_pll0, :]
-    _plot_slices_removed_zero(ax_term, data_kin, data_fluid, v_perp,
-                              show_legend=False)
-
-    # regions plotting
-    zeros_kin = _find_zero_crossings(data_kin, v_perp)
-    zeros_fluid = _find_zero_crossings(data_fluid, v_perp)
-    zeros = np.sort(np.concatenate([zeros_kin, zeros_fluid]))
-    zeros = np.unique(np.round(zeros, decimals=12))
-    if len(zeros) < 2:
-        raise ValueError(
-            "At least two zero crossings are required to define three regions.")
-    if len(zeros) > 2:
-        raise ValueError(
-            "These terms are interesting... Too many zeros.")
-
-    indices = [np.searchsorted(v_perp, zero) for zero in zeros]
-    regions = ((0, indices[0]),
-               (indices[0] - 1, indices[1] + 2),
-               (indices[1], len(v_perp)))
-    axs_region = (ax_region1, ax_region2, ax_region3)
-
-    # plot regions on the first graph
-    colors = ["tab:orange", "tab:green", "tab:purple"]
-    region_edges = np.r_[v_perp[0], zeros, v_perp[-1]]
-    for i in range(3):
-        ax_term.axvspan(region_edges[i], region_edges[i + 1],
-                        color=colors[i], alpha=0.08, zorder=-1)
-        x_center = 0.5 * (region_edges[i] + region_edges[i + 1])
-        ax_term.text(x_center, 0.5, f"({i + 1})",
-                     transform=ax_term.get_xaxis_transform(),
-                     ha="center", va="top", fontsize=9)
-
-    for zero in zeros:
-        ax_term.axvline(zero, color="black", linestyle="--",
-                        linewidth=0.8, alpha=0.7)
-
-    for ax, (i0, i1) in zip(axs_region, regions):
-        ax.plot(v_perp[i0: i1], data_kin[i0: i1],
-                color="tab:blue", lw=1.5, label="Kinetic")
-        ax.plot(v_perp[i0:i1], data_fluid[i0:i1],
-                color="tab:red", lw=1.5, label="Fluid")
-        ax.axhline(0, color="black", lw=0.7, alpha=0.6)
-        ax.set_xlabel(r"$v_\perp[v_{T_0}]$")
-        ax.set_box_aspect(1)
-
-    ax_region3.legend(frameon=True, fontsize=8, loc="lower right")
-    ax_region1.set_title("Region (1)")
-    ax_region2.set_title("Region (2)")
-    ax_region3.set_title("Region (3)")
-
-    # and now, some infos on the graphs
-    i_v0 = np.argmin(np.abs(v_perp))
-    y_kin = data_kin[i_v0]
-    y_fluid = data_fluid[i_v0]
-    ax_region1.hlines(y_kin, v_perp[0], v_perp[indices[1] - 1],
-                      color="tab:blue", linestyles="--", linewidth=0.5)
-    ax_region1.hlines(y_fluid, v_perp[0], v_perp[indices[1] - 1],
-                      color="tab:red", linestyles="--", linewidth=0.5)
-    ax_region1.annotate("", xy=(v_perp[indices[1] - 2], y_kin),
-                        xytext=(v_perp[indices[1] - 2], y_fluid),
-                        arrowprops=dict(arrowstyle="<->", color="black",
-                                        lw=1.2))
-
-    ax_region2.axvline(v_perp[indices[0]], color="tab:blue",
-                       linestyle="--", lw=0.7)
-    ax_region2.axvline(v_perp[indices[1]], color="tab:red",
-                       linestyle="--", lw=0.7)
-    if save:
-        plt.savefig(f"pdf_plots/comp_vperp_slices_Te{T_e}_ue{u_e}.pdf")
-
-    return
-
-
-def plot_3_regions_vpll(common, terms, linthresh=1e-6,
-                        cmap="RdBu_r", save=True):
-    """Plot the three main regions for the vpll slice"""
-    v_pll = common["v_pll"]
-    v_perp = common["v_perp"]
-    kin = terms["kin"]
-    fluid = terms["fluid"]
-    T_e = terms["T_e"]
-    u_e = terms["u_e"]
-    tools._set_plot_style()
-
-    # Figure layout
-    fig, axd = plt.subplot_mosaic(
-        [["terms", "region1", "region2", "region3"]],
-        figsize=(7, 4), dpi=400,
-        layout="constrained",
-        gridspec_kw={"width_ratios": [1, 1, 1, 1]})
-    ax_term = axd["terms"]
-    ax_region1 = axd["region1"]
-    ax_region2 = axd["region2"]
-    ax_region3 = axd["region3"]
-
-    # plot_slice
-    i_perp0 = np.argmin(np.abs(v_perp))
-    data_kin = kin[:, i_perp0]
-    data_fluid = fluid[:, i_perp0]
-    _plot_slices_removed_zero(ax_term, data_kin, data_fluid, v_pll,
-                              show_legend=False)
-    ax_term.set_xlabel(r"$v_\parallel[v_{T_0}]$")
-
-    # regions plotting
-    zeros_kin = _find_zero_crossings(data_kin, v_pll)
-    zeros_fluid = _find_zero_crossings(data_fluid, v_pll)
-    zeros = np.sort(np.concatenate([zeros_kin, zeros_fluid]))
-    zeros = np.unique(np.round(zeros, decimals=12))
-    if len(zeros) < 4:
-        raise ValueError(
-            "At least four zero crossings are required to define five regions.")
-    if len(zeros) > 4:
-        raise ValueError(
-            "These terms are interesting... Too many zeros.")
-
-    indices = [np.searchsorted(v_pll, zero) for zero in zeros]
-    regions = ((indices[1], indices[2]),
-               (indices[2] - 1, indices[3] + 2),
-               (indices[3], len(v_pll)))
-    axs_region = (ax_region1, ax_region2, ax_region3)
-
-    # plot regions on the first graph
-    colors = ["tab:orange", "tab:green", "tab:purple"]
-    region_edges = np.r_[v_pll[0], zeros, v_pll[-1]]
-    for i in range(3):
-        edge = i + 2
-        ax_term.axvspan(region_edges[edge], region_edges[edge + 1],
-                        color=colors[i], alpha=0.08, zorder=-1)
-        x_center = 0.5 * (region_edges[edge] + region_edges[edge + 1])
-        ax_term.text(x_center, 0.5, f"({i + 1})",
-                     transform=ax_term.get_xaxis_transform(),
-                     ha="center", va="top", fontsize=9)
-    for zero in zeros:
-        ax_term.axvline(zero, color="black", linestyle="--",
-                        linewidth=0.8, alpha=0.7)
-
-    for ax, (i0, i1) in zip(axs_region, regions):
-        ax.plot(v_pll[i0: i1], data_kin[i0: i1],
-                color="tab:blue", lw=1.5, label="Kinetic")
-        ax.plot(v_pll[i0:i1], data_fluid[i0:i1],
-                color="tab:red", lw=1.5, label="Fluid")
-        ax.axhline(0, color="black", lw=0.7, alpha=0.6)
-        ax.set_xlabel(r"$v_\parallel[v_{T_0}]$")
-        ax.set_box_aspect(1)
-
-    ax_region3.legend(frameon=True, fontsize=8, loc="lower right")
-    ax_region1.set_title("Region (1)")
-    ax_region2.set_title("Region (2)")
-    ax_region3.set_title("Region (3)")
-
-    # and now, some infos on the graphs
-    i_v0 = np.argmin(np.abs(v_pll))
-    y_kin = data_kin[i_v0]
-    y_fluid = data_fluid[i_v0]
-    ax_region1.hlines(y_kin, v_pll[indices[1]], 0,
-                      color="tab:blue", linestyles="--", linewidth=0.5)
-    ax_region1.hlines(y_fluid, v_pll[indices[1]], 0,
-                      color="tab:red", linestyles="--", linewidth=0.5)
-    ax_region1.annotate("", xy=(v_pll[indices[1] + 2], y_kin),
-                        xytext=(v_pll[indices[1] + 2], y_fluid),
-                        arrowprops=dict(arrowstyle="<->", color="black",
-                                        lw=1.2))
-
-    ax_region2.axvline(v_pll[indices[2]], color="tab:blue",
-                       linestyle="--", lw=0.7)
-    ax_region2.axvline(v_pll[indices[3]], color="tab:red",
-                       linestyle="--", lw=0.7)
-
-    if save:
-        plt.savefig(f"pdf_plots/comp_vpll_slices_Te{T_e}_ue{u_e}.pdf")
-
-    return
-
-
-def _find_zero_crossings(data_1d, v):
-    crossings = []
-    for i in range(len(data_1d) - 1):
-        y1 = data_1d[i]
-        y2 = data_1d[i + 1]
-        if y1 == 0:
-            crossings.append(v[i])
-        elif y1 * y2 < 0:
-            x0 = v[i] - y1 * (v[i + 1] - v[i]) / (y2 - y1)
-            crossings.append(x0)
-    return np.asarray(crossings)
-
-
-def _plot_diff_ratio(ax, common, sim, cmap="RdBu_r"):
-    v_pll = common["v_pll"]
-    v_perp = common["v_perp"]
-    extent = tools._heatmap_extent(v_pll, v_perp)
-    color_norm = Normalize(vmin=-1, vmax=1)
-
-    mask_agree = (sim["kin"] * sim["fluid"] > 0)
-    data = np.abs(sim["kin"] - sim["fluid"]) / \
-        (np.abs(sim["kin"]) + np.abs(sim["fluid"]))
-    signed_data = np.where(mask_agree, data, -data)
-
-    im = ax.imshow(signed_data, origin="lower", extent=extent, aspect="auto",
-                   cmap=cmap, norm=color_norm, interpolation="bicubic",
-                   rasterized=True)
-    ax.set_title(rf"$T_e={sim['T_e']}eV, u_e={sim['u_e']}$" r"$[v_{T_0}]$")
-    ax.set_xlabel(r"$v_\perp[v_{T_0}]$")
-    ax.tick_params(direction="in", top=True, right=True)
-    ax.set_box_aspect(2)
-    return im
-
-
-def get_discr_w_temp(common, terms_arr):
-    v_pll = common["v_pll"]
-    v_perp = common["v_perp"]
-
-    temperatures = []
-    fluid_ej = []
-    kin_ej = []
-    fluid_diff = []
-    kin_diff = []
-
-    for terms in terms_arr:
-        kin = terms["kin"]
-        fluid = terms["fluid"]
-        temperatures.append(terms["T_e"])
-
-        # disagree zone
-        mask_disagree = (kin * fluid < 0)
-        kin_masked = np.where(mask_disagree, kin, 0)
-        fluid_masked = np.where(mask_disagree, fluid, 0)
-        kin_integral = 2 * pi * np.trapz(
-            np.trapz(kin_masked * v_perp, v_perp, axis=1), v_pll)
-        kin_diff.append(kin_integral)
-        fluid_integral = 2 * pi * np.trapz(
-            np.trapz(fluid_masked * v_perp, v_perp, axis=1), v_pll)
-        fluid_diff.append(fluid_integral)
-
-        # ejection zone
-        mask_ej = (kin > 0) & (fluid > 0)
-        kin_masked = np.where(mask_ej, kin, 0)
-        fluid_masked = np.where(mask_ej, fluid, 0)
-        kin_integral = 2 * pi * np.trapz(
-            np.trapz(kin_masked * v_perp, v_perp, axis=1), v_pll)
-        kin_ej.append(kin_integral)
-        fluid_integral = 2 * pi * np.trapz(
-            np.trapz(fluid_masked * v_perp, v_perp, axis=1), v_pll)
-        fluid_ej.append(fluid_integral)
-
-    out = {"temperatures": temperatures,
-           "fluid_ej": fluid_ej,
-           "kin_ej": kin_ej,
-           "fluid_diff": fluid_diff,
-           "kin_diff": kin_diff}
-    return out
-
-
-def plot_discr_w_temp(to_plot):
-    temperatures = to_plot["temperatures"]
-    fluid_ej = to_plot["fluid_ej"]
-    kin_ej = to_plot["kin_ej"]
-    fluid_diff = to_plot["fluid_diff"]
-    kin_diff = to_plot["kin_diff"]
-
-    tools._set_plot_style()
-    plt.figure()
-    plt.axhline(0, color="tab:green", linewidth=1, linestyle="-")
-    plt.plot(temperatures, fluid_ej,
-             color="tab:red", linestyle="-", linewidth=1.5,
-             marker="o", markersize=5, mfc="white", mec="tab:red",
-             markeredgewidth=1.2, label="Fluid (1)")
-    plt.plot(temperatures, kin_ej,
-             color="tab:blue", linestyle="-", linewidth=1.5,
-             marker="o", markersize=5, mfc="white", mec="tab:blue",
-             markeredgewidth=1.2, label="Kin (1)")
-
-    plt.plot(temperatures, fluid_diff,
-             color="tab:red", linestyle="-", linewidth=1.5,
-             marker="x", markersize=5, mfc="white", mec="tab:red",
-             markeredgewidth=1.2, label="Fluid (2)")
-    plt.plot(temperatures, kin_diff,
-             color="tab:blue", linestyle="-", linewidth=1.5,
-             marker="x", markersize=5, mfc="white", mec="tab:blue",
-             markeredgewidth=1.2, label="Kin (2)")
-
-    plt.grid(visible=True, which='both', linewidth=0.5)
-    plt.xlabel(r"$T_e[eV]$")
-    plt.ylabel(r"$n/n_0$")
-    plt.tick_params(direction="in", top=True, right=True)
-    plt.legend(frameon=True, fontsize=8, loc="upper left")
-    plt.savefig("pdf_plots/discr.pdf")
-    return

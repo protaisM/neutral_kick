@@ -626,7 +626,7 @@ def plot_discr_w_temp(to_plot):
 
     plt.grid(visible=True, which='both', linewidth=0.5)
     plt.xlabel(r"$T_e[eV]$")
-    plt.ylabel(r"$n/n_0$")
+    plt.ylabel(r"$S_{n,e}^\mathrm{iz}[n_0\Omega_{c,i}]$")
     plt.tick_params(direction="in", top=True, right=True)
     plt.legend(frameon=True, fontsize=8, loc="upper left")
     plt.savefig("pdf_plots/discr.pdf")

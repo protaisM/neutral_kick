@@ -6,7 +6,7 @@ import argparse
 import os
 from pathlib import Path
 
-import tools.plotting_tools_paper as paper
+import tools.plotting_tools_iz as plot_iz
 
 if __name__ == '__main__':
 
@@ -32,7 +32,7 @@ if __name__ == '__main__':
                 data[key] = value.copy()
     print(data)
 
-    paper.plot_discr_w_temp(data)
+    plot_iz.plot_discr_w_temp(data)
     plt.savefig("pdf_plots/discr.pdf")
 
     if SHOW_FIG:
