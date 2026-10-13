@@ -18,9 +18,8 @@ create_u_arr(std::array<double, N_pt_vpll> const &v_pll_arr,
              Normalisation_infos const &normalisation) {
   double v_pll = v_pll_arr[i_vpll];
   double v_perp = v_perp_arr[i_vperp];
-  double E_min = 0.5 * (v_pll * v_pll + v_perp * v_perp); // take some margin
-  double E_max = 2 * (0.5 * (v_pll * v_pll + v_perp * v_perp) +
-                      E_I / normalisation.T_0); // no margin : problematic?
+  double E_min = 0.5 * (v_pll * v_pll + v_perp * v_perp) + E_I / normalisation.T_0;
+  double E_max = 2 * E_min;
   double u_max = std::min(
       std::sqrt(2 * E_max),
       std::sqrt(v_pll_arr[N_pt_vpll - 1] * v_pll_arr[N_pt_vpll - 1] +
