@@ -30,7 +30,6 @@ if __name__ == '__main__':
                 data[key].extend(value)
             else:
                 data[key] = value.copy()
-    print(data)
 
     plot_iz.plot_discr_w_temp(data)
     plt.savefig("pdf_plots/discr.pdf")

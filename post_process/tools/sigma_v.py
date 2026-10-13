@@ -88,7 +88,7 @@ def normalised_sigma_v_iz(cross_section, norm_temperature,
         * n_0 * integral / ion_cyclotron_freq(B_0)
 
 
-def norm_sigma_beb(norm_temperature, T_0, n_0, B_0, sqrt_mi_me):
+def norm_sigma_v_beb(norm_temperature, T_0, n_0, B_0, sqrt_mi_me):
     return normalised_sigma_v_iz(sigma_I_beb, norm_temperature,
                                  T_0, n_0, B_0, sqrt_mi_me)
 
