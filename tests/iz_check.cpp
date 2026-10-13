@@ -95,14 +95,14 @@ int main() {
           std::cerr << "Density for fluid not matching\n";
         }
         double S_E = energy_density(S_sc_e - S_in_e + S_ej_e, v_pll, v_perp);
-        std::cout << S_E << std::endl;
-        std::cout << -(E_I / normalisation.T_0) *
-                         normalised_sigma_v_iz(sigma_I_beb, T_e, normalisation)
-                  << std::endl;
         if (!similar(S_E,
                      -(E_I / normalisation.T_0) *
                          normalised_sigma_v_iz(sigma_I_beb, T_e, normalisation),
                      PRECISION)) {
+          std::cerr << "Energy density for fluid not matching\n";
+        }
+        double E = energy(S_sc_e - S_in_e + S_ej_e, v_pll, v_perp);
+        if (!similar(E, -(E_I / normalisation.T_0), PRECISION)) {
           std::cerr << "Energy for fluid not matching\n";
         }
         double S_E_rad = energy_density(S_rad, v_pll, v_perp);
@@ -111,6 +111,10 @@ int main() {
                 (Delta_E_1_3 / normalisation.T_0) *
                     normalised_sigma_v_iz(sigma_exc_1_3, T_e, normalisation),
                 PRECISION)) {
+          std::cerr << "Energy for rad not matching\n";
+        }
+        double E_rad = energy(S_rad, v_pll, v_perp);
+        if (!similar(E_rad, (Delta_E_1_3 / normalisation.T_0), PRECISION)) {
           std::cerr << "Energy for rad not matching\n";
         }
       }
