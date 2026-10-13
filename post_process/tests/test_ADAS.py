@@ -26,17 +26,18 @@ if __name__ == "__main__":
 
     svi_adas = np.zeros((Nn, NT))
     Esv_adas = np.zeros((Nn, NT))
+    Tloss_adas = np.zeros((Nn, NT))
 
     svi_beb = np.zeros(NT)
     sv_rad = np.zeros(NT)
 
     for idx_T in range(NT):
         temperature = temperatures[idx_T]
-        svi_beb[idx_T] = sigma_v.norm_sigma_beb(temperature / T_0,
-                                                T_0=T_0,
-                                                n_0=n_0,
-                                                B_0=B_0,
-                                                sqrt_mi_me=sqrt_mi_me)
+        svi_beb[idx_T] = sigma_v.norm_sigma_v_beb(temperature / T_0,
+                                                  T_0=T_0,
+                                                  n_0=n_0,
+                                                  B_0=B_0,
+                                                  sqrt_mi_me=sqrt_mi_me)
         sv_rad[idx_T] = sigma_v.norm_sigma_rad(temperature / T_0,
                                                T_0=T_0,
                                                n_0=n_0,
@@ -51,6 +52,9 @@ if __name__ == "__main__":
             Esv_adas[idx_n, idx_T] = sigma_v.normalize_E_sigma_v_iz(
                 ADAS.ionisation_PLT(density, temperature),
                 T_0=T_0, n_0=n_0, B_0=B_0)
+
+            Tloss_adas[idx_n, idx_T] = T_0 * Esv_adas[idx_n, idx_T]\
+                / svi_adas[idx_n, idx_T]
 
     markers = ['o', '>', 's', 'd', 'x']
 
@@ -83,7 +87,21 @@ if __name__ == "__main__":
     plt.loglog(temperatures, sigma_v.Delta_1_3 * sv_rad / T_0, color="black",
                label=r"$<E \sigma v>_{\mathrm{BEB}}$")
     plt.xlabel(r'$T_e$ [eV]', fontsize=16)
-    plt.ylabel(r'$<\sigma v>_I\ [m^3s^{-1}]$', fontsize=16)
+    plt.ylabel(r'$<E\sigma v>_I\ [\mathrm{eV}m^3s^{-1}]$', fontsize=16)
+    plt.xlim(lowest, highest)
+    # plt.ylim(1e-16, 1e-13)
+    plt.grid(visible=True, which='both', linewidth=0.5)
+    plt.legend()
+
+    plt.figure()
+    for idx_n in range(Nn):
+        plt.loglog(temperatures, Tloss_adas[idx_n],
+                   label=r'$<E\sigma v>_I^{CRM}(n_e=$' +
+                   f'{densities[idx_n]}) (ADAS)',
+                   marker=markers[idx_n], markevery=0.1+0.01*idx_n,
+                   markersize=5, markerfacecolor='white')
+    plt.xlabel(r'$T_e$ [eV]', fontsize=16)
+    plt.ylabel(r'$T_{\mathrm{loss}, I}\ [\mathrm{eV}]$', fontsize=16)
     plt.xlim(lowest, highest)
     # plt.ylim(1e-16, 1e-13)
     plt.grid(visible=True, which='both', linewidth=0.5)

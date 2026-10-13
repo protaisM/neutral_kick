@@ -2,7 +2,6 @@ import numpy as np
 
 import ADAS.dressing_cs as dcs
 import tools.sigma_v as sv
-import ADAS.ADAS_reaction_rates as ADAS
 import tools.distr_fct as dft
 
 
@@ -75,9 +74,7 @@ def get_kin_term(common, simulation):
     # careful, simulation should be dressed
     v_pll = common["v_pll"]
     v_perp = common["v_perp"]
-    T_0 = common["T_0"]
 
-    norm_T = simulation["T_e"]
     S_in_e = simulation["S_in_e"]
     S_sc_e = simulation["S_sc_e"]
     S_ej_e = simulation["S_ej_e"]
@@ -85,12 +82,15 @@ def get_kin_term(common, simulation):
 
     # error
     n_in = dft.density(S_in_e, v_pll, v_perp)
-    density_err_sc = abs(n_in - dft.density(S_sc_e, v_pll, v_perp))
-    density_err_ej = abs(n_in - dft.density(S_ej_e, v_pll, v_perp))
+    n_rad = dft.density(S_rad, v_pll, v_perp)
+    n_err_sc = abs(n_in - dft.density(S_sc_e, v_pll, v_perp))
+    n_err_ej = abs(n_in - dft.density(S_ej_e, v_pll, v_perp))
 
-    print(f"Error in density (after checking) for T_e={norm_T * T_0}:")
-    print(f"Source: {100 * density_err_sc / n_in}%")
-    print(f"Ejec: {100 * density_err_ej / n_in}%")
+    M_PREC = 1e-13
+    PREC = 1e-2
+    assert (n_err_sc / n_in < M_PREC)
+    assert (n_err_ej / n_in < M_PREC)
+    assert (n_rad / n_in < PREC)
 
     S_I = -S_in_e + S_sc_e + S_ej_e + S_rad
     return S_I
@@ -102,13 +102,11 @@ def get_fluid_term(common, simulation):
     B_0 = common["B_0"]
     T_0 = common["T_0"]
     n_0 = common["n_0"]
-    sqrt_mi_me = common["sqrt_mi_me"]
     norm_T = simulation["T_e"]
     norm_u = simulation["u_e"]
     sigma_v = dcs.normalized_ADAS_iz(norm_density=1,
                                      norm_temperature=norm_T,
                                      T_0=T_0, n_0=n_0, B_0=B_0)
-    sigma_v = sv.norm_sigma_beb(norm_T, T_0, n_0, B_0, sqrt_mi_me)
     S_n = sigma_v
     S_u = 0
     S_t = - dcs.normalized_ADAS_Esv_iz(norm_density=1,

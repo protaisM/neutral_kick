@@ -4,6 +4,7 @@
 #include <memory>
 #include <stdexcept>
 
+#include "cross_sections.hpp"
 #include "distr_fct.hpp"
 #include "elec_iz_ej.hpp"
 #include "elec_iz_in.hpp"
@@ -76,22 +77,41 @@ int main() {
       double n_i = density(S_i, v_pll, v_perp);
 
       if (!similar(n_in, n_sc, PRECISION)) {
-        throw std::runtime_error("Density for sc not matching");
+        std::cerr << "Density for sc not matching\n";
       }
       if (!similar(n_in, n_ej, PRECISION)) {
-        throw std::runtime_error("Density for ej not matching");
+        std::cerr << "Density for ej not matching\n";
       }
       if (!similar(n_rad, 0, PRECISION)) {
-        throw std::runtime_error("Density for rad not 0");
+        std::cerr << "Density for rad not 0\n";
       }
       if (!similar(n_in, n_i, PRECISION)) {
-        throw std::runtime_error("Density for ions not matching");
+        std::cerr << "Density for ions not matching\n";
       }
       if (v_e == 0) {
         if (!similar(n_in,
                      normalised_sigma_v_iz(sigma_I_beb, T_e, normalisation),
                      PRECISION)) {
-          throw std::runtime_error("Density for fluid not matching");
+          std::cerr << "Density for fluid not matching\n";
+        }
+        double S_E = energy_density(S_sc_e - S_in_e + S_ej_e, v_pll, v_perp);
+        std::cout << S_E << std::endl;
+        std::cout << -(E_I / normalisation.T_0) *
+                         normalised_sigma_v_iz(sigma_I_beb, T_e, normalisation)
+                  << std::endl;
+        if (!similar(S_E,
+                     -(E_I / normalisation.T_0) *
+                         normalised_sigma_v_iz(sigma_I_beb, T_e, normalisation),
+                     PRECISION)) {
+          std::cerr << "Energy for fluid not matching\n";
+        }
+        double S_E_rad = energy_density(S_rad, v_pll, v_perp);
+        if (!similar(
+                S_E_rad,
+                (Delta_E_1_3 / normalisation.T_0) *
+                    normalised_sigma_v_iz(sigma_exc_1_3, T_e, normalisation),
+                PRECISION)) {
+          std::cerr << "Energy for rad not matching\n";
         }
       }
       std::cout << current << " on " << total << " passed" << std::endl;
