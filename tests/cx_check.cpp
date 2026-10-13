@@ -11,7 +11,7 @@
 
 int main() {
 
-  constexpr std::size_t N_pt_v_pll = 128;
+  constexpr std::size_t N_pt_v_pll = 64;
   constexpr std::size_t N_pt_v_perp = 64;
   constexpr double v_max = 6;
   constexpr double PRECISION = 1e-5;

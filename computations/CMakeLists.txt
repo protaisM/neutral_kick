@@ -6,7 +6,7 @@ add_executable(compare_iz_fluid compare_iz_fluid.cpp)
 add_executable(compare_cx_fluid compare_cx_fluid.cpp)
 
 set(GYRO_TERMS_LIBS
-    OpenMP::OpenMP_CXX
+    # OpenMP::OpenMP_CXX
     data
     gyro_terms)
 

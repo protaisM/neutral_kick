@@ -3,6 +3,8 @@ add_executable(test_cross_section test_cross_section.cpp)
 add_executable(cx_check cx_check.cpp)
 add_executable(iz_check iz_check.cpp)
 
+set(tests test_distr_fct test_cross_section cx_check iz_check)
+
 target_link_libraries(test_distr_fct
     PUBLIC
         data
