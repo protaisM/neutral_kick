@@ -5,15 +5,6 @@
 #include "normalisation.hpp"
 #include "numpy_like.hpp"
 
-template <std::size_t precision = 8>
-inline double compute_G_I_ion(double delta_v_pll, double v_perp, double w_perp,
-                              Normalisation_infos normalisation) {
-  // all the velocitites are assumed to be normalised to the electron thermal
-  // velocity
-
-  return compute_G_I(delta_v_pll, v_perp, w_perp, normalisation);
-}
-
 template <std::size_t N_pt_vpll, std::size_t N_pt_vperp>
 void ion_iz(GyroDistrFct<N_pt_vpll, N_pt_vperp> &out,
             GyroDistrFct<N_pt_vpll, N_pt_vperp> const &f_e,
@@ -40,8 +31,8 @@ void ion_iz(GyroDistrFct<N_pt_vpll, N_pt_vperp> &out,
           double w_perp = v_perp_arr[i_wperp];
 
           double G_I =
-              compute_G_I_ion<8>(delta_vpll, v_perp / normalisation.sqrt_mi_me,
-                                 w_perp, normalisation);
+              compute_G_I<8>(delta_vpll, v_perp / normalisation.sqrt_mi_me,
+                             w_perp, normalisation);
           double f_e_w = f_e[i_wpll][i_wperp];
           integrand_wperp[i_wperp] = w_perp * f_e_w * G_I;
         }
