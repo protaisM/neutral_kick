@@ -21,7 +21,7 @@ int main() {
   constexpr std::size_t N_pt_v_pll = 48;
   constexpr std::size_t N_pt_v_perp = 24;
   constexpr double v_max = 6;
-  constexpr double PRECISION = 1e-4;
+  constexpr double PRECISION = 1e-5;
   constexpr std::size_t term_precision = 64;
 
   Normalisation_infos normalisation;

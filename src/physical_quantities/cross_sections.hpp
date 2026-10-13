@@ -54,13 +54,21 @@ const std::vector<double> values_nist_sigma13 = {
 
 inline double sigma_exc_1_3(double energy) {
   // /!\ not normalised
-  if (energy < Delta_E_1_3)
+  if (energy < Delta_E_1_3) {
     return 0.0;
+  }
+
+  if (energy < 13.0) { // log assumption near threshold
+    constexpr double sigma_13 = 0.03033;
+    return sigma_13 * std::log(energy / Delta_E_1_3) /
+           std::log(13.0 / Delta_E_1_3) * 1e-20;
+  }
 
   // Find the interval [temp_nist[i], temp_nist[i+1]]
   auto it = std::upper_bound(temp_nist.begin(), temp_nist.end(), energy);
-  if (it == temp_nist.end())
+  if (it == temp_nist.end()) {
     return values_nist_sigma13.back() * 1e-20;
+  }
 
   // Linear interpolation
   std::size_t i = std::distance(temp_nist.begin(), it) - 1;
