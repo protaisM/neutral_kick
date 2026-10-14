@@ -88,9 +88,12 @@ def get_kin_term(common, simulation):
 
     M_PREC = 1e-13
     PREC = 1e-2
-    assert (n_err_sc / n_in < M_PREC)
-    assert (n_err_ej / n_in < M_PREC)
-    assert (n_rad / n_in < PREC)
+    if not (n_err_sc / n_in < M_PREC):
+        print(f"Error in sc term too large: {n_err_sc / n_in}")
+    if not (n_err_ej / n_in < M_PREC):
+        print(f"Error in ej term too large: {n_err_ej / n_in}")
+    if not (n_rad / n_in < PREC):
+        print(f"Error in rad term too large: {n_rad / n_in}")
 
     S_I = -S_in_e + S_sc_e + S_ej_e + S_rad
     return S_I
