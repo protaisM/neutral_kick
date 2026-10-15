@@ -108,8 +108,8 @@ def plot_error_grid(scans):
             axs[row, col].set_title(
                 f"{name} error [%] ({neutrals})"
             )
-            axs[row, col].set_xlabel(r"$u_e[v_{T_0}]$")
-            axs[row, col].set_ylabel(r"$T_e[eV]$")
+            axs[row, col].set_xlabel(r"$u_i[v_{T_0}]$")
+            axs[row, col].set_ylabel(r"$T_i[eV]$")
             axs[row, col].tick_params(
                 direction="in", top=True, right=True
             )

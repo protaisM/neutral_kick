@@ -4,6 +4,7 @@
 #include <cassert>
 #include <cmath>
 #include <fstream>
+#include <iostream>
 
 #include "cross_sections.hpp"
 #include "distr_fct.hpp"
@@ -14,14 +15,19 @@
 template <std::size_t N_pt_vpll, std::size_t N_pt_vperp, std::size_t precision>
 inline std::array<double, precision>
 create_u_arr(std::array<double, N_pt_vpll> const &v_pll_arr,
-             std::array<double, N_pt_vperp> const &v_perp_arr,
-             std::size_t i_vpll, std::size_t i_vperp,
-             Normalisation_infos const &normalisation) {
-  double v_pll = v_pll_arr[i_vpll];
-  double v_perp = v_perp_arr[i_vperp];
+             std::array<double, N_pt_vperp> const &v_perp_arr, double v_pll,
+             double v_perp, Normalisation_infos const &normalisation,
+             Neutrals_Infos neutrals) {
   double normalised_E_I = E_I / normalisation.T_0;
-  double E_min = 0.5 * (v_pll * v_pll + v_perp * v_perp) + normalised_E_I;
-  double E_max = 2 * E_min - normalised_E_I;
+  double E_v = 0.5 * (v_pll * v_pll + v_perp * v_perp);
+  double margin = std::max(
+      0., 2 * std::sqrt(E_v * neutrals.temperature / normalisation.T_0) -
+              neutrals.temperature / normalisation.T_0);
+  std::cout << margin << std::endl;
+  double E_min = E_v + normalised_E_I;
+  double E_max = 2 * E_v + normalised_E_I;
+  E_min = std::max(0., E_min - margin);
+  E_max = E_max + margin;
   double u_max = std::min(
       std::sqrt(2 * E_max),
       std::sqrt(v_pll_arr[N_pt_vpll - 1] * v_pll_arr[N_pt_vpll - 1] +
@@ -99,7 +105,7 @@ struct Elec_IZ_sc {
         // the grid in u depends on v to not integrate a bunch of zeros
         std::array<double, norm_u_precision> norm_u_arr =
             create_u_arr<N_pt_vpll, N_pt_vperp, norm_u_precision>(
-                v_pll_arr, v_perp_arr, i_vpll, i_vperp, normalisation);
+                v_pll_arr, v_perp_arr, v_pll, v_perp, normalisation, neutrals);
 
         for (unsigned int i_norm_u = 0; i_norm_u < norm_u_precision;
              i_norm_u++) {
@@ -137,7 +143,8 @@ struct Elec_IZ_sc {
                     GyroDistrFct<N_pt_vpll, N_pt_vperp> const &f_e,
                     std::array<double, N_pt_vpll> const &v_pll_arr,
                     std::array<double, N_pt_vperp> const &v_perp_arr,
-                    Normalisation_infos normalisation) {
+                    Normalisation_infos const &normalisation,
+                    Neutrals_Infos const &neutrals) {
 
     // at every point in (vpll, vperp)
     for (unsigned int i_vpll = 0; i_vpll < N_pt_vpll; i_vpll++) {
@@ -150,7 +157,7 @@ struct Elec_IZ_sc {
         std::array<double, norm_u_precision> integrand_norm_u{};
         std::array<double, norm_u_precision> norm_u_arr =
             create_u_arr<N_pt_vpll, N_pt_vperp, norm_u_precision>(
-                v_pll_arr, v_perp_arr, i_vpll, i_vperp, normalisation);
+                v_pll_arr, v_perp_arr, v_pll, v_perp, normalisation, neutrals);
         double f_e_value;
         for (unsigned int i_norm_u = 0; i_norm_u < norm_u_precision;
              i_norm_u++) {

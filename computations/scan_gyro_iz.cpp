@@ -103,7 +103,7 @@ int main() {
     serialize(S_in_e, dir + "/S_in_e.bin");
 
     GyroDistrFct<N_pt_v_pll, N_pt_v_perp> S_sc_e{};
-    iz_sc->compute_term(S_sc_e, f_e, v_pll, v_perp, normalisation);
+    iz_sc->compute_term(S_sc_e, f_e, v_pll, v_perp, normalisation, neutrals);
     S_sc_e = normalised_n_N * S_sc_e;
     serialize(S_sc_e, dir + "/S_sc_e.bin");
 

@@ -110,7 +110,7 @@ int main(int argc, char *argv[]) {
 
   begin_time = clock();
   GyroDistrFct<N_pt_v_pll, N_pt_v_perp> S_sc_e{};
-  iz_sc->compute_term(S_sc_e, f_e, v_pll, v_perp, normalisation);
+  iz_sc->compute_term(S_sc_e, f_e, v_pll, v_perp, normalisation, neutrals);
   S_sc_e = normalised_n_N * S_sc_e;
   std::cout << "Computation of (df_e/dt)_sc: "
             << float(clock() - begin_time) / CLOCKS_PER_SEC << " seconds"
