@@ -19,7 +19,7 @@ int main(int argc, char *argv[]) {
 
   // careful: these should match the discretization
   // of the computation of G_N
-  constexpr std::size_t N_pt_v_pll = 48;
+  constexpr std::size_t N_pt_v_pll = 47;
   constexpr std::size_t N_pt_v_perp = 24;
   constexpr std::size_t precision = 128;
   double normalised_n_N = 1.;

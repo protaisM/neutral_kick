@@ -1,6 +1,7 @@
 #pragma once
 
 #include <array>
+#include <cassert>
 #include <cmath>
 #include <fstream>
 
@@ -18,8 +19,9 @@ create_u_arr(std::array<double, N_pt_vpll> const &v_pll_arr,
              Normalisation_infos const &normalisation) {
   double v_pll = v_pll_arr[i_vpll];
   double v_perp = v_perp_arr[i_vperp];
-  double E_min = 0.5 * (v_pll * v_pll + v_perp * v_perp) + E_I / normalisation.T_0;
-  double E_max = 2 * E_min;
+  double normalised_E_I = E_I / normalisation.T_0;
+  double E_min = 0.5 * (v_pll * v_pll + v_perp * v_perp) + normalised_E_I;
+  double E_max = 2 * E_min - normalised_E_I;
   double u_max = std::min(
       std::sqrt(2 * E_max),
       std::sqrt(v_pll_arr[N_pt_vpll - 1] * v_pll_arr[N_pt_vpll - 1] +
@@ -33,6 +35,9 @@ template <std::size_t theta_precision = 8>
 inline double compute_G_sc(double delta_v_pll, double v_perp, double w_perp,
                            double norm_u,
                            Normalisation_infos const &normalisation) {
+  assert(delta_v_pll >= 0);
+  assert(v_perp >= 0);
+  assert(w_perp >= 0);
 
   double normalisation_factor = normalisation.n_0 *
                                 normalisation.elec_thermal_velocity_T0() /
@@ -50,6 +55,10 @@ inline double compute_G_sc(double delta_v_pll, double v_perp, double w_perp,
 
   for (unsigned int i_theta = 0; i_theta < theta_precision; i_theta++) {
     double E_theta = (E_min_I + 2 * v_perp * w_perp * sin2_theta[i_theta]);
+    if (E_theta == 0) {
+      integrand[i_theta] = 0;
+      continue;
+    }
     double velocity_theta = std::sqrt(2 * E_theta);
 
     // ionization differential cross section
@@ -102,7 +111,7 @@ struct Elec_IZ_sc {
           for (unsigned int i_wpll = 0; i_wpll < N_pt_vpll; i_wpll++) {
             double w_pll = v_pll_arr[i_wpll]; // normalised to vTN
             double delta_vpll =
-                v_pll - ratio_vTN_vTe * w_pll; // normalised to vTe
+                std::abs(v_pll - ratio_vTN_vTe * w_pll); // normalised to vTe
 
             std::array<double, N_pt_vperp> integrand_wperp{};
             for (unsigned int i_wperp = 0; i_wperp < N_pt_vperp; i_wperp++) {
@@ -142,19 +151,19 @@ struct Elec_IZ_sc {
         std::array<double, norm_u_precision> norm_u_arr =
             create_u_arr<N_pt_vpll, N_pt_vperp, norm_u_precision>(
                 v_pll_arr, v_perp_arr, i_vpll, i_vperp, normalisation);
+        double f_e_value;
         for (unsigned int i_norm_u = 0; i_norm_u < norm_u_precision;
              i_norm_u++) {
           double norm_u = norm_u_arr[i_norm_u];
           double norm_u_3 = norm_u * norm_u * norm_u;
-
-          // skip the problems of norm_u=0
-          if (norm_u <= 0) {
-            integrand_norm_u[i_norm_u] = 0.;
-            continue;
+          if (norm_v == 0.) {
+            f_e_value =
+                interp2D_uniform(f_e, v_pll_arr, v_perp_arr, norm_u, norm_u);
+          } else {
+            f_e_value = interp2D_uniform(f_e, v_pll_arr, v_perp_arr,
+                                         v_pll * norm_u / norm_v,
+                                         v_perp * norm_u / norm_v);
           }
-          double f_e_value = interp2D_uniform(f_e, v_pll_arr, v_perp_arr,
-                                              v_pll * norm_u / norm_v,
-                                              v_perp * norm_u / norm_v);
           double G_N = m_G_N[i_vpll][i_vperp][i_norm_u];
           integrand_norm_u[i_norm_u] = norm_u_3 * f_e_value * G_N;
         }

@@ -26,6 +26,10 @@ void elec_iz_rad(GyroDistrFct<N_pt_vpll, N_pt_vperp> &out,
       double v_pll = v_pll_arr[i_vpll];
       double v_perp = v_perp_arr[i_vperp];
       double v = std::sqrt(v_pll * v_pll + v_perp * v_perp);
+      if (v == 0) {
+        out[i_vpll][i_vperp] = 0.;
+        continue;
+      }
       double E_v = 0.5 * v * v;
       double normalized_sigma_E_v =
           normalisation_factor * sigma_exc_1_3(normalisation.T_0 * E_v);

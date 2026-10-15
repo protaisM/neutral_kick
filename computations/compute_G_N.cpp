@@ -30,7 +30,7 @@ int main() {
   out << "####### New simulation #######" << std::endl;
   out << std::ctime(&now_time) << std::endl;
 
-  constexpr std::size_t N_pt_v_pll = 48;
+  constexpr std::size_t N_pt_v_pll = 47;
   constexpr std::size_t N_pt_v_perp = 24;
   constexpr double v_max = 4;
   constexpr std::size_t precision = 128;

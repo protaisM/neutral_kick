@@ -3,17 +3,20 @@
 #include <array>
 #include <fstream>
 
+#include "cross_sections.hpp"
 #include "distr_fct.hpp"
 #include "gyroaverage.hpp"
 #include "normalisation.hpp"
 #include "numpy_like.hpp"
-#include "cross_sections.hpp"
 
 template <std::size_t theta_precision = 8>
 inline double compute_G_ej(double delta_v_pll, double v_perp, double w_perp,
                            double norm_u,
                            Normalisation_infos const &normalisation) {
 
+  assert(delta_v_pll >= 0);
+  assert(v_perp >= 0);
+  assert(w_perp >= 0);
   double normalisation_factor = normalisation.n_0 *
                                 normalisation.elec_thermal_velocity_T0() /
                                 normalisation.ion_cyclotron_freq();
@@ -30,6 +33,10 @@ inline double compute_G_ej(double delta_v_pll, double v_perp, double w_perp,
 
   for (unsigned int i_theta = 0; i_theta < theta_precision; i_theta++) {
     double E_theta = (E_min_I + 2 * v_perp * w_perp * sin2_theta[i_theta]);
+    if (E_theta == 0) {
+      integrand[i_theta] = 0;
+      continue;
+    }
     double velocity_theta = std::sqrt(2 * E_theta);
 
     // ionization differential cross section
@@ -80,7 +87,7 @@ struct Elec_IZ_ej {
           for (unsigned int i_wpll = 0; i_wpll < N_pt_vpll; i_wpll++) {
             double w_pll = v_pll_arr[i_wpll]; // normalised to vTN
             double delta_vpll =
-                v_pll - ratio_vTN_vTe * w_pll; // normalised to vTe
+                std::abs(v_pll - ratio_vTN_vTe * w_pll); // normalised to vTe
 
             std::array<double, N_pt_vperp> integrand_wperp{};
             for (unsigned int i_wperp = 0; i_wperp < N_pt_vperp; i_wperp++) {
