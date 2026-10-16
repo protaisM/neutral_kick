@@ -23,7 +23,6 @@ create_u_arr(std::array<double, N_pt_vpll> const &v_pll_arr,
   double margin = std::max(
       0., 2 * std::sqrt(E_v * neutrals.temperature / normalisation.T_0) -
               neutrals.temperature / normalisation.T_0);
-  std::cout << margin << std::endl;
   double E_min = E_v + normalised_E_I;
   double E_max = 2 * E_v + normalised_E_I;
   E_min = std::max(0., E_min - margin);
