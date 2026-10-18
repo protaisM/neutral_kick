@@ -57,6 +57,12 @@ operator*(double x, GyroDistrFct<N_pt_vpll, N_pt_vperp> const &f) {
   return f * x;
 }
 
+template <std::size_t N_pt_vpll, std::size_t N_pt_vperp>
+GyroDistrFct<N_pt_vpll, N_pt_vperp>
+operator/(GyroDistrFct<N_pt_vpll, N_pt_vperp> const &f, double x) {
+  return (1 / x) * f;
+}
+
 // Everything related to maxwellians
 inline double normalised_drifting_maxwellian_gyro(double v_pll, double v_perp,
                                                   double normalised_temperature,
@@ -161,6 +167,17 @@ void deserialize(GyroDistrFct<N_pt_vpll, N_pt_vperp> &stored_array,
   }
   in.read(reinterpret_cast<char *>(stored_array.data()), sizeof(stored_array));
   in.close();
+}
+
+template <std::size_t N_pt_vpll, std::size_t N_pt_vperp>
+double abs_max(GyroDistrFct<N_pt_vpll, N_pt_vperp> const &f) {
+  double abs_max = std::abs(f[0][0]);
+  for (std::size_t i_pll = 0; i_pll < N_pt_vpll; i_pll++) {
+    for (std::size_t i_perp = 0; i_perp < N_pt_vperp; i_perp++) {
+      abs_max = std::max(abs_max, std::abs(f[i_pll][i_perp]));
+    }
+  }
+  return abs_max;
 }
 
 template <std::size_t N_pt_vpll, std::size_t N_pt_vperp>
