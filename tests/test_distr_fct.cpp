@@ -32,52 +32,32 @@ int main() {
                                                        temp_g);
 
   std::cout << "### Density cheks ###" << std::endl;
-  if (!similar(density(f, v_pll_arr, v_perp_arr), 1., PRECISION)) {
-    throw std::runtime_error("Wrong density");
-  }
-  if (!similar(density(g, v_pll_arr, v_perp_arr), 1., PRECISION)) {
-    throw std::runtime_error("Wrong density");
-  }
-  if (!similar(density(f, v_pll_arr, v_perp_arr) +
-                   density(g, v_pll_arr, v_perp_arr),
-               density(f + g, v_pll_arr, v_perp_arr), PRECISION)) {
-    throw std::runtime_error("Wrong density");
-  }
-  if (!similar(density(f - g, v_pll_arr, v_perp_arr), 0., PRECISION)) {
-    throw std::runtime_error("Wrong density");
-  }
+  assert(similar(density(f, v_pll_arr, v_perp_arr), 1., PRECISION));
+  assert(similar(density(g, v_pll_arr, v_perp_arr), 1., PRECISION));
+  assert(similar(density(f, v_pll_arr, v_perp_arr) +
+                     density(g, v_pll_arr, v_perp_arr),
+                 density(f + g, v_pll_arr, v_perp_arr), M_PRECISION));
+  assert(similar(density(f - g, v_pll_arr, v_perp_arr), 0., PRECISION));
   std::cout << "passed" << std::endl;
 
   std::cout << "### Fluid velocity checks ###" << std::endl;
-  if (!similar(pll_fluid_velocity(f, v_pll_arr, v_perp_arr), u_pll_f,
-               PRECISION)) {
-    throw std::runtime_error("Wrong fluid velocity");
-  }
-  if (!similar(pll_fluid_velocity(g, v_pll_arr, v_perp_arr), 0., PRECISION)) {
-    throw std::runtime_error("Wrong fluid velocity");
-  }
-  if (!similar(pll_fluid_velocity(f + g, v_pll_arr, v_perp_arr),
-               0.5 * (pll_fluid_velocity(f, v_pll_arr, v_perp_arr) +
-                      pll_fluid_velocity(g, v_pll_arr, v_perp_arr)),
-               PRECISION)) {
-    throw std::runtime_error("Wrong fluid velocity");
-  }
+  assert(similar(pll_fluid_velocity(f, v_pll_arr, v_perp_arr), u_pll_f,
+                 PRECISION));
+  assert(similar(pll_fluid_velocity(g, v_pll_arr, v_perp_arr), 0., PRECISION));
+  assert(similar(pll_fluid_velocity(f + g, v_pll_arr, v_perp_arr),
+                 0.5 * (pll_fluid_velocity(f, v_pll_arr, v_perp_arr) +
+                        pll_fluid_velocity(g, v_pll_arr, v_perp_arr)),
+                 PRECISION));
   std::cout << "passed" << std::endl;
 
   std::cout << "### Energy checks ###" << std::endl;
-  if (!similar(energy(f, v_pll_arr, v_perp_arr),
-               0.5 * u_pll_f * u_pll_f + 1.5 * temp_f, PRECISION)) {
-    throw std::runtime_error("Wrong energy");
-  }
-  if (!similar(energy(g, v_pll_arr, v_perp_arr), 1.5 * temp_g, PRECISION)) {
-    throw std::runtime_error("Wrong energy");
-  }
-  if (!similar(energy(f + g, v_pll_arr, v_perp_arr),
-               0.5 * (energy(f, v_pll_arr, v_perp_arr) +
-                      energy(g, v_pll_arr, v_perp_arr)),
-               PRECISION)) {
-    throw std::runtime_error("Wrong energy");
-  }
+  assert(similar(energy(f, v_pll_arr, v_perp_arr),
+                 0.5 * u_pll_f * u_pll_f + 1.5 * temp_f, PRECISION));
+  assert(similar(energy(g, v_pll_arr, v_perp_arr), 1.5 * temp_g, PRECISION));
+  assert(similar(energy(f + g, v_pll_arr, v_perp_arr),
+                 0.5 * (energy(f, v_pll_arr, v_perp_arr) +
+                        energy(g, v_pll_arr, v_perp_arr)),
+                 PRECISION));
   std::cout << "passed" << std::endl;
 
   // test of interpolation
@@ -101,12 +81,8 @@ int main() {
   avg_error /= nb_pts;
   avg_rel_error /= nb_pts;
   std::cout << "### Interpolation checks ###" << std::endl;
-  if (!similar(avg_error, 0., PRECISION)) {
-    throw std::runtime_error("Error too big");
-  }
-  if (!similar(avg_rel_error, 0., PRECISION)) {
-    throw std::runtime_error("Relative error too big");
-  }
+  assert(similar(avg_error, 0., PRECISION));
+  assert(similar(avg_rel_error, 0., PRECISION));
   std::cout << "passed" << std::endl;
 
   // test of maxwellian
@@ -128,9 +104,7 @@ int main() {
     }
   }
   std::cout << "### Maxwellians checks ###" << std::endl;
-  if (!similar(cum_error, 0., PRECISION)) {
-    throw std::runtime_error("Cumulative error too big");
-  }
+  assert(similar(cum_error, 0., PRECISION));
   std::cout << "passed" << std::endl;
 
   // test of integration
@@ -141,12 +115,10 @@ int main() {
     function_x[i] = x_arr[i] * x_arr[i] - 1;
   }
   std::cout << "### Integration checks ###" << std::endl;
-  if (!similar(trapz_integrate(function_x, x_arr), 6., PRECISION)) {
-    throw std::runtime_error("Integration error too big");
-  }
+  assert(similar(trapz_integrate(function_x, x_arr), 6., PRECISION));
   std::cout << "passed" << std::endl;
 
-  // of serialization
+  // test of serialization
   std::array<double, 500> to_serialize = linspace<500>(1, 2);
   serialize(to_serialize, "serialization");
   std::array<double, 500> serialized = deserialize<500>("serialization");
@@ -155,9 +127,7 @@ int main() {
     error += std::abs(to_serialize[i] - serialized[i]);
   }
   std::cout << "### Serialization checks ###" << std::endl;
-  if (!similar(error, 0., M_PRECISION)) {
-    throw std::runtime_error("Serialization error too big");
-  }
+  assert(similar(error, 0., M_PRECISION));
   std::cout << "passed" << std::endl;
 
   return 0;

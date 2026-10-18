@@ -1,4 +1,5 @@
 #include <array>
+#include <cassert>
 #include <cmath>
 #include <iostream>
 #include <stdexcept>
@@ -48,10 +49,13 @@ int main() {
           GyroDistrFct<N_pt_v_pll, N_pt_v_perp> S_CX_pos{};
           GyroDistrFct<N_pt_v_pll, N_pt_v_perp> S_CX_neg{};
           ion_cx(S_CX_pos, S_CX_neg, f_i, v_pll, v_perp, neutrals, norm_infos);
-          if (!similar(density(S_CX_pos, v_pll, v_perp),
-                       density(S_CX_pos, v_pll, v_perp), PRECISION)) {
-            throw std::runtime_error("Density not matching");
-          }
+          assert(similar(density(S_CX_pos, v_pll, v_perp),
+                         density(S_CX_neg, v_pll, v_perp), PRECISION));
+          double rel_error = std::abs(density(S_CX_pos, v_pll, v_perp) -
+                                      density(S_CX_neg, v_pll, v_perp)) /
+                             (density(S_CX_pos, v_pll, v_perp) +
+                              density(S_CX_neg, v_pll, v_perp));
+          assert(similar(rel_error, 0., PRECISION));
           std::cout << current << " on " << total << " passed" << std::endl;
         }
       }

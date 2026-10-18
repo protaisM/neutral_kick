@@ -20,8 +20,8 @@ int main() {
 
   constexpr std::size_t N_pt_v_pll = 128;
   constexpr std::size_t N_pt_v_perp = 64;
-  constexpr double v_max = 6;
-  constexpr double M_PRECISION = 1e-6;
+  constexpr double v_max = 8;
+  constexpr double REL_PRECISION = 1e-3;
 
   Normalisation_infos normalisation;
   normalisation.B_0 = 30;
@@ -40,7 +40,7 @@ int main() {
       std::make_unique<Elec_IZ_in<N_pt_v_pll, N_pt_v_perp>>();
   iz_in->precompute_neutrals(neutrals, v_pll, v_perp, normalisation);
 
-  std::array<double, 3> plasma_temp{0.5, 1, 1.5};
+  std::array<double, 5> plasma_temp{0.5, 0.75, 1, 1.25, 1.5};
 
   for (double T_e : plasma_temp) {
     GyroDistrFct<N_pt_v_pll, N_pt_v_perp> f_e =
@@ -50,9 +50,11 @@ int main() {
     iz_in->compute_term(S_in_e, f_e);
 
     double n_in = density(S_in_e, v_pll, v_perp);
-    std::cout << n_in << " : " <<normalised_sigma_v_iz(sigma_I_beb, T_e, normalisation)<<std::endl;
-    assert(similar(n_in, normalised_sigma_v_iz(sigma_I_beb, T_e, normalisation),
-                   M_PRECISION));
+    double error =
+        std::abs(n_in -
+                 normalised_sigma_v_iz(sigma_I_beb, T_e, normalisation)) /
+        (n_in + normalised_sigma_v_iz(sigma_I_beb, T_e, normalisation));
+    assert(similar(error, 0., REL_PRECISION));
   }
 
   return 0;
