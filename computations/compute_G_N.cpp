@@ -32,8 +32,8 @@ int main() {
 
   constexpr std::size_t N_pt_v_pll = 47;
   constexpr std::size_t N_pt_v_perp = 24;
-  constexpr double v_max = 4;
-  constexpr std::size_t precision = 128;
+  constexpr double v_max = 6;
+  constexpr std::size_t precision = N_pt_v_pll / 2;
 
   Normalisation_infos norm_infos;
   norm_infos.B_0 = 3;

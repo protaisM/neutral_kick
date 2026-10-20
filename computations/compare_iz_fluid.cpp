@@ -119,7 +119,7 @@ int main() {
       GyroDistrFct<N_pt_v_pll, N_pt_v_perp> S_sc_e{};
       iz_sc->compute_term(S_sc_e, f_e, v_pll, v_perp, normalisation, neutrals);
       GyroDistrFct<N_pt_v_pll, N_pt_v_perp> S_ej_e{};
-      iz_ej->compute_term(S_ej_e, f_e, v_pll, v_perp);
+      iz_ej->compute_term(S_ej_e, f_e, v_pll, v_perp, normalisation, neutrals);
       GyroDistrFct<N_pt_v_pll, N_pt_v_perp> S_rad{};
       elec_iz_rad(S_rad, f_e, v_pll, v_perp, normalisation);
 

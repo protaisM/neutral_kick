@@ -16,7 +16,7 @@ int main() {
   constexpr std::size_t N_pt_v_perp = 24;
   constexpr double v_max = 6;
   constexpr double M_PRECISION = 1e-14;
-  constexpr std::size_t term_precision = 64;
+  constexpr std::size_t term_precision = N_pt_v_pll / 2;
 
   Normalisation_infos normalisation;
   normalisation.B_0 = 3;
@@ -46,7 +46,7 @@ int main() {
         assert(similar(G_I_1, G_I_2, M_PRECISION));
 
         std::array<double, term_precision> u_arr =
-            create_u_arr<N_pt_v_pll, N_pt_v_perp, term_precision>(
+            create_u_arr_sc<N_pt_v_pll, N_pt_v_perp, term_precision>(
                 v_pll_arr, v_perp_arr, delta_v_pll, v_perp, normalisation,
                 neutrals);
         for (double u : u_arr) {

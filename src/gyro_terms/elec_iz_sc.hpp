@@ -14,19 +14,25 @@
 
 template <std::size_t N_pt_vpll, std::size_t N_pt_vperp, std::size_t precision>
 inline std::array<double, precision>
-create_u_arr(std::array<double, N_pt_vpll> const &v_pll_arr,
+create_u_arr_sc(std::array<double, N_pt_vpll> const &v_pll_arr,
              std::array<double, N_pt_vperp> const &v_perp_arr, double v_pll,
              double v_perp, Normalisation_infos const &normalisation,
              Neutrals_Infos neutrals) {
   double normalised_E_I = E_I / normalisation.T_0;
   double E_v = 0.5 * (v_pll * v_pll + v_perp * v_perp);
-  double margin = std::max(
-      0., 2 * std::sqrt(E_v * neutrals.temperature / normalisation.T_0) -
-              neutrals.temperature / normalisation.T_0);
+  double inv_mass_ratio =
+      1 / (normalisation.sqrt_mi_me * normalisation.sqrt_mi_me);
+  double v_max =
+      std::sqrt(v_pll_arr[N_pt_vpll - 1] * v_pll_arr[N_pt_vpll - 1] +
+                v_perp_arr[N_pt_vperp - 1] * v_perp_arr[N_pt_vperp - 1]);
+  double neutral_margin = std::max(
+      0., v_max * std::sqrt(E_v * inv_mass_ratio * neutrals.temperature /
+                            normalisation.T_0) -
+              inv_mass_ratio * neutrals.temperature / normalisation.T_0);
   double E_min = E_v + normalised_E_I;
   double E_max = 2 * E_v + normalised_E_I;
-  E_min = std::max(0., E_min - margin);
-  E_max = E_max + margin;
+  E_min = std::max(0., E_min - neutral_margin);
+  E_max = E_max + neutral_margin;
   double u_max = std::min(
       std::sqrt(2 * E_max),
       std::sqrt(v_pll_arr[N_pt_vpll - 1] * v_pll_arr[N_pt_vpll - 1] +
@@ -103,7 +109,7 @@ struct Elec_IZ_sc {
 
         // the grid in u depends on v to not integrate a bunch of zeros
         std::array<double, norm_u_precision> norm_u_arr =
-            create_u_arr<N_pt_vpll, N_pt_vperp, norm_u_precision>(
+            create_u_arr_sc<N_pt_vpll, N_pt_vperp, norm_u_precision>(
                 v_pll_arr, v_perp_arr, v_pll, v_perp, normalisation, neutrals);
 
         for (unsigned int i_norm_u = 0; i_norm_u < norm_u_precision;
@@ -122,7 +128,7 @@ struct Elec_IZ_sc {
             for (unsigned int i_wperp = 0; i_wperp < N_pt_vperp; i_wperp++) {
               double w_perp = v_perp_arr[i_wperp]; // normalised to vTN
               double G_sc =
-                  compute_G_sc<8>(delta_vpll, v_perp, ratio_vTN_vTe * w_perp,
+                  compute_G_sc<10>(delta_vpll, v_perp, ratio_vTN_vTe * w_perp,
                                   norm_u, normalisation);
               integrand_wperp[i_wperp] = w_perp * f_N_w[i_wpll][i_wperp] * G_sc;
             }
@@ -155,7 +161,7 @@ struct Elec_IZ_sc {
         // compute the integral in norm_u
         std::array<double, norm_u_precision> integrand_norm_u{};
         std::array<double, norm_u_precision> norm_u_arr =
-            create_u_arr<N_pt_vpll, N_pt_vperp, norm_u_precision>(
+            create_u_arr_sc<N_pt_vpll, N_pt_vperp, norm_u_precision>(
                 v_pll_arr, v_perp_arr, v_pll, v_perp, normalisation, neutrals);
         double f_e_value;
         for (unsigned int i_norm_u = 0; i_norm_u < norm_u_precision;

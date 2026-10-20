@@ -22,7 +22,7 @@ int main() {
   // of the computation of G_N
   constexpr std::size_t N_pt_v_pll = 48;
   constexpr std::size_t N_pt_v_perp = 24;
-  constexpr std::size_t precision = 128;
+  constexpr std::size_t precision = N_pt_v_pll / 2;
 
   double normalised_n_N = 1.;
 
@@ -108,7 +108,7 @@ int main() {
     serialize(S_sc_e, dir + "/S_sc_e.bin");
 
     GyroDistrFct<N_pt_v_pll, N_pt_v_perp> S_ej_e{};
-    iz_ej->compute_term(S_ej_e, f_e, v_pll, v_perp);
+    iz_ej->compute_term(S_ej_e, f_e, v_pll, v_perp, normalisation, neutrals);
     S_ej_e = normalised_n_N * S_ej_e;
     serialize(S_ej_e, dir + "/S_ej_e.bin");
 

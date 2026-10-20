@@ -10,7 +10,7 @@ from matplotlib.animation import FuncAnimation
 import tools.loading_tools as load
 
 
-def animate_GN(G_N, v_pll, v_perp):
+def animate_GN(G_N, v_pll, v_perp, title):
 
     fig, ax = plt.subplots()
 
@@ -23,11 +23,11 @@ def animate_GN(G_N, v_pll, v_perp):
     ax.set_xlabel(r"$v_\parallel$")
     ax.set_ylabel(r"$v_\perp$")
     im.set_clim(G_N.min(), G_N.max())
-    ax.set_title(0)
+    ax.set_title(f"{title} : u=0")
 
     def update(frame):
         im.set_data(G_N[:, :, frame].T)
-        ax.set_title(frame)
+        ax.set_title(f"{title} : u={frame}")
         return im
 
     ani = FuncAnimation(fig, update,
@@ -36,7 +36,7 @@ def animate_GN(G_N, v_pll, v_perp):
     return ani
 
 
-def plot_GN_curves(G_N, v_pll, v_perp):
+def plot_GN_curves(G_N, v_pll, v_perp, title):
     fig, (ax_pll, ax_perp) = plt.subplots(1, 2, figsize=(14, 5))
 
     k = np.arange(G_N.shape[2])
@@ -56,7 +56,7 @@ def plot_GN_curves(G_N, v_pll, v_perp):
 
     ax_pll.set_xlabel("u index")
     ax_pll.set_ylabel(r"$G_N$")
-    ax_pll.set_title(rf"$v_\perp = {v_perp[i_perp_0]:.3g}$")
+    ax_pll.set_title(rf"{title}: $v_\perp = {v_perp[i_perp_0]:.3g}$")
     ax_pll.grid(True, alpha=0.3)
 
     sm_pll = plt.cm.ScalarMappable(cmap=cmap_pll, norm=norm_pll)
@@ -76,7 +76,7 @@ def plot_GN_curves(G_N, v_pll, v_perp):
 
     ax_perp.set_xlabel("u index")
     ax_perp.set_ylabel(r"$G_N$")
-    ax_perp.set_title(rf"$v_\parallel = {v_pll[i_pll_0]:.3g}$")
+    ax_perp.set_title(rf"{title}: $v_\parallel = {v_pll[i_pll_0]:.3g}$")
     ax_perp.grid(True, alpha=0.3)
 
     sm_perp = plt.cm.ScalarMappable(cmap=cmap_perp, norm=norm_perp)
@@ -101,11 +101,19 @@ if __name__ == '__main__':
     location = Path(args.location)
 
     common = load.get_common_data(location)
-    shape = (common["nvpll"], common["nvperp"], 128)
+    shape = (common["nvpll"], common["nvperp"], 25)
     with open(f"{location}/G_N_sc.bin", "rb") as f:
-        G_N = np.fromfile(f, dtype=np.float64,
-                          count=np.prod(shape)).reshape(shape)
+        G_N_sc = np.fromfile(f, dtype=np.float64,
+                             count=np.prod(shape)).reshape(shape)
 
-    ani = animate_GN(G_N, common["v_pll"], common["v_perp"])
-    plot_GN_curves(G_N, common["v_pll"], common["v_perp"])
+    ani_sc = animate_GN(G_N_sc, common["v_pll"], common["v_perp"], "GN_sc")
+    plot_GN_curves(G_N_sc, common["v_pll"], common["v_perp"], "GN_sc")
+
+    with open(f"{location}/G_N_ej.bin", "rb") as f:
+        G_N_ej = np.fromfile(f, dtype=np.float64,
+                             count=np.prod(shape)).reshape(shape)
+
+    ani_ej = animate_GN(G_N_ej, common["v_pll"], common["v_perp"], "GN_ej")
+    plot_GN_curves(G_N_ej, common["v_pll"], common["v_perp"], "GN_ej")
+
     plt.show()

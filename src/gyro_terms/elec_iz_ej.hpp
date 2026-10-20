@@ -9,6 +9,31 @@
 #include "normalisation.hpp"
 #include "numpy_like.hpp"
 
+template <std::size_t N_pt_vpll, std::size_t N_pt_vperp, std::size_t precision>
+inline std::array<double, precision>
+create_u_arr_ej(std::array<double, N_pt_vpll> const &v_pll_arr,
+                std::array<double, N_pt_vperp> const &v_perp_arr, double v_pll,
+                double v_perp, Normalisation_infos const &normalisation,
+                Neutrals_Infos neutrals) {
+  double normalised_E_I = E_I / normalisation.T_0;
+  double E_v = 0.5 * (v_pll * v_pll + v_perp * v_perp);
+  double inv_mass_ratio =
+      1 / (normalisation.sqrt_mi_me * normalisation.sqrt_mi_me);
+  double v_max =
+      std::sqrt(v_pll_arr[N_pt_vpll - 1] * v_pll_arr[N_pt_vpll - 1] +
+                v_perp_arr[N_pt_vperp - 1] * v_perp_arr[N_pt_vperp - 1]);
+  double neutral_margin = std::max(
+      0., v_max * std::sqrt(E_v * inv_mass_ratio * neutrals.temperature /
+                            normalisation.T_0) -
+              inv_mass_ratio * neutrals.temperature / normalisation.T_0);
+  double E_min = 2 * E_v + normalised_E_I;
+  E_min = std::max(0., E_min - neutral_margin);
+  double u_max = v_max;
+  double u_min = std::min(std::sqrt(2 * E_min), u_max);
+  std::array<double, precision> norm_u_arr = linspace<precision>(u_min, u_max);
+  return norm_u_arr;
+}
+
 template <std::size_t theta_precision = 8>
 inline double compute_G_ej(double delta_v_pll, double v_perp, double w_perp,
                            double norm_u,
@@ -69,13 +94,13 @@ struct Elec_IZ_ej {
                                  1., // = T_N / T_N
                                  neutrals.v_fluid_pll);
 
-    std::array<double, norm_u_precision> norm_u_arr =
-        linspace<norm_u_precision>(0, v_pll_arr[N_pt_vpll - 1]);
-
     for (unsigned int i_vpll = 0; i_vpll < N_pt_vpll; i_vpll++) {
       double v_pll = v_pll_arr[i_vpll];
       for (unsigned int i_vperp = 0; i_vperp < N_pt_vperp; i_vperp++) {
         double v_perp = v_perp_arr[i_vperp];
+        std::array<double, norm_u_precision> norm_u_arr =
+            create_u_arr_ej<N_pt_vpll, N_pt_vperp, norm_u_precision>(
+                v_pll_arr, v_perp_arr, v_pll, v_perp, normalisation, neutrals);
 
         for (unsigned int i_norm_u = 0; i_norm_u < norm_u_precision;
              i_norm_u++) {
@@ -114,13 +139,17 @@ struct Elec_IZ_ej {
   void compute_term(GyroDistrFct<N_pt_vpll, N_pt_vperp> &out,
                     GyroDistrFct<N_pt_vpll, N_pt_vperp> const &f_e,
                     std::array<double, N_pt_vpll> const &v_pll_arr,
-                    std::array<double, N_pt_vperp> const &v_perp_arr) {
+                    std::array<double, N_pt_vperp> const &v_perp_arr,
+                    Normalisation_infos const &normalisation,
+                    Neutrals_Infos const &neutrals) {
 
-    std::array<double, norm_u_precision> norm_u_arr =
-        linspace<norm_u_precision>(0, v_pll_arr[N_pt_vpll - 1]);
     // at every point in (vpll, vperp)
     for (unsigned int i_vpll = 0; i_vpll < N_pt_vpll; i_vpll++) {
       for (unsigned int i_vperp = 0; i_vperp < N_pt_vperp; i_vperp++) {
+        std::array<double, norm_u_precision> norm_u_arr =
+            create_u_arr_ej<N_pt_vpll, N_pt_vperp, norm_u_precision>(
+                v_pll_arr, v_perp_arr, v_pll_arr[i_vpll], v_perp_arr[i_vperp],
+                normalisation, neutrals);
 
         // compute the integral in norm_u
         std::array<double, norm_u_precision> integrand_norm_u{};
