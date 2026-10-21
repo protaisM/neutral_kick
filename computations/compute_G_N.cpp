@@ -32,9 +32,10 @@ int main() {
 
   constexpr std::size_t N_pt_v_pll = 47;
   constexpr std::size_t N_pt_v_perp = 24;
-  constexpr double vpll_max = 6;
-  constexpr double vperp_max = 6;
-  constexpr std::size_t precision = N_pt_v_pll / 2;
+  constexpr double v_pll_max = 6;
+  constexpr double v_perp_max = 6;
+  constexpr std::size_t u_precision = N_pt_v_pll / 2;
+  constexpr std::size_t vperp_precision = N_pt_v_perp * 2;
 
   Normalisation_infos norm_infos;
   norm_infos.B_0 = 3;
@@ -59,9 +60,9 @@ int main() {
 
   out << "Size v_pll: " << N_pt_v_pll << ", v_perp: " << N_pt_v_perp
       << std::endl;
-  out << "vpll_max: " << vpll_max << std::endl;
-  out << "vperp_max: " << vperp_max << std::endl;
-  out << "Precision for source and ejec: " << precision << std::endl;
+  out << "v_pll_max: " << v_pll_max << std::endl;
+  out << "v_perp_max: " << v_perp_max << std::endl;
+  out << "Precision for source and ejec: " << u_precision << std::endl;
   out << "Temperature of normalisation plasma [eV]: " << norm_infos.T_0
       << std::endl;
   out << "Temperature of the neutrals [eV]: " << neutrals.temperature
@@ -70,8 +71,8 @@ int main() {
       << neutrals.v_fluid_pll << std::endl;
 
   std::array<double, N_pt_v_pll> v_pll =
-      linspace<N_pt_v_pll>(-vpll_max, vpll_max);
-  std::array<double, N_pt_v_perp> v_perp = linspace<N_pt_v_perp>(0, vperp_max);
+      linspace<N_pt_v_pll>(-v_pll_max, v_pll_max);
+  std::array<double, N_pt_v_perp> v_perp = linspace<N_pt_v_perp>(0, v_perp_max);
   serialize(v_pll, "IZ/v_pll.bin");
   serialize(v_perp, "IZ/v_perp.bin");
 
@@ -97,10 +98,11 @@ int main() {
              << "\n";
 
   param_file << "\n# Resolution\n";
-  param_file << "vpll_max: " << vpll_max << "\n";
-  param_file << "vperp_max: " << vperp_max << "\n";
+  param_file << "v_pll_max: " << v_pll_max << "\n";
+  param_file << "v_perp_max: " << v_perp_max << "\n";
   param_file << "N_vpll: " << N_pt_v_pll << "\n";
   param_file << "N_vperp: " << N_pt_v_perp << "\n";
+  param_file << "N_u" << u_precision << "\n";
 
   // *******************************************************
   // ****************** Precomputations ********************
@@ -112,7 +114,7 @@ int main() {
   auto begin_time = std::chrono::system_clock::now();
   std::unique_ptr<Elec_IZ_in<N_pt_v_pll, N_pt_v_perp>> iz_in =
       std::make_unique<Elec_IZ_in<N_pt_v_pll, N_pt_v_perp>>();
-  iz_in->precompute_neutrals(neutrals, v_pll, v_perp, norm_infos);
+  iz_in->precompute_neutrals(neutrals, v_pll, v_perp_max + 1, norm_infos);
   iz_in->serialize("IZ/G_N_in.bin");
   auto end_time = std::chrono::system_clock::now();
   auto elapsed_ns = std::chrono::duration_cast<std::chrono::nanoseconds>(
@@ -123,8 +125,8 @@ int main() {
 
   // sd_source for electrons
   begin_time = std::chrono::system_clock::now();
-  std::unique_ptr<Elec_IZ_sc<N_pt_v_pll, N_pt_v_perp, precision>> iz_sc =
-      std::make_unique<Elec_IZ_sc<N_pt_v_pll, N_pt_v_perp, precision>>();
+  std::unique_ptr<Elec_IZ_sc<N_pt_v_pll, N_pt_v_perp, u_precision>> iz_sc =
+      std::make_unique<Elec_IZ_sc<N_pt_v_pll, N_pt_v_perp, u_precision>>();
   iz_sc->precompute_neutrals(neutrals, v_pll, v_perp, norm_infos);
   iz_sc->serialize("IZ/G_N_sc.bin");
   end_time = std::chrono::system_clock::now();
@@ -136,8 +138,8 @@ int main() {
 
   // ejec for electrons
   begin_time = std::chrono::system_clock::now();
-  std::unique_ptr<Elec_IZ_ej<N_pt_v_pll, N_pt_v_perp, precision>> iz_ej =
-      std::make_unique<Elec_IZ_ej<N_pt_v_pll, N_pt_v_perp, precision>>();
+  std::unique_ptr<Elec_IZ_ej<N_pt_v_pll, N_pt_v_perp, u_precision>> iz_ej =
+      std::make_unique<Elec_IZ_ej<N_pt_v_pll, N_pt_v_perp, u_precision>>();
   iz_ej->precompute_neutrals(neutrals, v_pll, v_perp, norm_infos);
   iz_ej->serialize("IZ/G_N_ej.bin");
   end_time = std::chrono::system_clock::now();

@@ -22,7 +22,8 @@ int main() {
   // of the computation of G_N
   constexpr std::size_t N_pt_v_pll = 48;
   constexpr std::size_t N_pt_v_perp = 24;
-  constexpr std::size_t precision = N_pt_v_pll / 2;
+  constexpr std::size_t u_precision = N_pt_v_pll / 2;
+  constexpr std::size_t vperp_precision = N_pt_v_perp * 2;
 
   double normalised_n_N = 1.;
 
@@ -44,16 +45,16 @@ int main() {
 
   std::cout << std::endl << "### Deserialization ###" << std::endl;
 
-  std::unique_ptr<Elec_IZ_in<N_pt_v_pll, N_pt_v_perp>> iz_in =
-      std::make_unique<Elec_IZ_in<N_pt_v_pll, N_pt_v_perp>>();
+  std::unique_ptr<Elec_IZ_in<N_pt_v_pll, N_pt_v_perp, vperp_precision>> iz_in =
+      std::make_unique<Elec_IZ_in<N_pt_v_pll, N_pt_v_perp, vperp_precision>>();
   iz_in->deserialize("IZ/G_N_in.bin");
 
-  std::unique_ptr<Elec_IZ_sc<N_pt_v_pll, N_pt_v_perp, precision>> iz_sc =
-      std::make_unique<Elec_IZ_sc<N_pt_v_pll, N_pt_v_perp, precision>>();
+  std::unique_ptr<Elec_IZ_sc<N_pt_v_pll, N_pt_v_perp, u_precision>> iz_sc =
+      std::make_unique<Elec_IZ_sc<N_pt_v_pll, N_pt_v_perp, u_precision>>();
   iz_sc->deserialize("IZ/G_N_sc.bin");
 
-  std::unique_ptr<Elec_IZ_ej<N_pt_v_pll, N_pt_v_perp, precision>> iz_ej =
-      std::make_unique<Elec_IZ_ej<N_pt_v_pll, N_pt_v_perp, precision>>();
+  std::unique_ptr<Elec_IZ_ej<N_pt_v_pll, N_pt_v_perp, u_precision>> iz_ej =
+      std::make_unique<Elec_IZ_ej<N_pt_v_pll, N_pt_v_perp, u_precision>>();
   iz_ej->deserialize("IZ/G_N_ej.bin");
 
   // *******************************************************
@@ -98,7 +99,7 @@ int main() {
     // *******************************************************
 
     GyroDistrFct<N_pt_v_pll, N_pt_v_perp> S_in_e{};
-    iz_in->compute_term(S_in_e, f_e);
+    iz_in->compute_term(S_in_e, f_e, v_pll, v_perp);
     S_in_e = normalised_n_N * S_in_e;
     serialize(S_in_e, dir + "/S_in_e.bin");
 

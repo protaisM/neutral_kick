@@ -9,21 +9,23 @@ import os
 from matplotlib.animation import FuncAnimation
 
 import tools.loading_tools as load
+import tools.plotting_tools_common as plot
 
 
 def animate_GN(G_N, v_pll, v_perp, title):
 
     fig, ax = plt.subplots()
+    color_norm = plot._get_norm(norm="log", vmin=1e-14)
 
     im = ax.imshow(G_N[:, :, 0].T,
                    extent=[v_pll[0], v_pll[-1],
                            v_perp[0], v_perp[-1]],
-                   origin="lower", aspect="auto")
+                   origin="lower", aspect="auto", norm=color_norm)
     cbar = fig.colorbar(im, ax=ax)
     cbar.set_label(r"$G_N$")
     ax.set_xlabel(r"$v_\parallel$")
     ax.set_ylabel(r"$v_\perp$")
-    im.set_clim(G_N.min(), G_N.max())
+    im.set_clim(1e-14, G_N.max())
     ax.set_title(f"{title} : u=0")
 
     def update(frame):

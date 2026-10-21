@@ -12,8 +12,9 @@
 #include "normalisation.hpp"
 #include "numpy_like.hpp"
 
-template <std::size_t N_pt_vpll, std::size_t N_pt_vperp, std::size_t precision>
-inline std::array<double, precision>
+template <std::size_t N_pt_vpll, std::size_t N_pt_vperp,
+          std::size_t u_precision>
+inline std::array<double, u_precision>
 create_u_arr_sc(std::array<double, N_pt_vpll> const &v_pll_arr,
                 std::array<double, N_pt_vperp> const &v_perp_arr, double v_pll,
                 double v_perp, Normalisation_infos const &normalisation,
@@ -38,7 +39,8 @@ create_u_arr_sc(std::array<double, N_pt_vpll> const &v_pll_arr,
       std::sqrt(v_pll_arr[N_pt_vpll - 1] * v_pll_arr[N_pt_vpll - 1] +
                 v_perp_arr[N_pt_vperp - 1] * v_perp_arr[N_pt_vperp - 1]));
   double u_min = std::min(std::sqrt(2 * E_min), u_max);
-  std::array<double, precision> norm_u_arr = linspace<precision>(u_min, u_max);
+  std::array<double, u_precision> norm_u_arr =
+      linspace<u_precision>(u_min, u_max);
   return norm_u_arr;
 }
 
@@ -59,7 +61,7 @@ inline double compute_G_sc(double delta_v_pll, double v_perp, double w_perp,
       0.5 * (delta_v_pll * delta_v_pll + (v_perp - w_perp) * (v_perp - w_perp));
 
   std::array<double, theta_precision> integrand{};
-  for (unsigned int i_theta = 0; i_theta < theta_precision; i_theta++) {
+  for (std::size_t i_theta = 0; i_theta < theta_precision; i_theta++) {
     double E_theta =
         (E_min_I + 2 * v_perp * w_perp * sin2_theta<theta_precision>[i_theta]);
     if (E_theta == 0) {
@@ -68,7 +70,7 @@ inline double compute_G_sc(double delta_v_pll, double v_perp, double w_perp,
     }
     double velocity_theta = std::sqrt(2 * E_theta);
 
-    // ionization differential cross section
+    // ionization differential cross section (d sigma / d E)
     double dsigma = normalisation.T_0 * dsde_beb(normalisation.T_0 * E_u,
                                                  normalisation.T_0 * E_theta);
     integrand[i_theta] = dsigma / velocity_theta;
