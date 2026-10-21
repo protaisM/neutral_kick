@@ -20,6 +20,7 @@ int main() {
 
   constexpr std::size_t N_pt_v_pll = 128;
   constexpr std::size_t N_pt_v_perp = 64;
+  constexpr std::size_t vperp_precision = N_pt_v_perp * 2;
   constexpr double v_max = 8;
   constexpr double REL_PRECISION = 1e-3;
 
@@ -36,9 +37,9 @@ int main() {
   neutrals.temperature = 0;
   neutrals.v_fluid_pll = 0;
 
-  std::unique_ptr<Elec_IZ_in<N_pt_v_pll, N_pt_v_perp>> iz_in =
-      std::make_unique<Elec_IZ_in<N_pt_v_pll, N_pt_v_perp>>();
-  iz_in->precompute_neutrals(neutrals, v_pll, v_perp, normalisation);
+  std::unique_ptr<Elec_IZ_in<N_pt_v_pll, N_pt_v_perp, vperp_precision>> iz_in =
+      std::make_unique<Elec_IZ_in<N_pt_v_pll, N_pt_v_perp, vperp_precision>>();
+  iz_in->precompute_neutrals(neutrals, v_pll, v_max + 1, normalisation);
 
   std::array<double, 5> plasma_temp{0.5, 0.75, 1, 1.25, 1.5};
 
@@ -47,7 +48,7 @@ int main() {
         fill_drifting_maxwellian<N_pt_v_pll, N_pt_v_perp>(v_pll, v_perp, T_e,
                                                           0.);
     GyroDistrFct<N_pt_v_pll, N_pt_v_perp> S_in_e{};
-    iz_in->compute_term(S_in_e, f_e);
+    iz_in->compute_term(S_in_e, f_e, v_pll, v_perp);
 
     double n_in = density(S_in_e, v_pll, v_perp);
     double error =

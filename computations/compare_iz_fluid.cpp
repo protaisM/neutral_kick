@@ -19,7 +19,8 @@ int main() {
   // ************* To be changed every time ****************
   constexpr std::size_t N_pt_v_pll = 64;
   constexpr std::size_t N_pt_v_perp = 32;
-  constexpr std::size_t precision = 128;
+  constexpr std::size_t u_precision = N_pt_v_pll / 2;
+  constexpr std::size_t vperp_precision = N_pt_v_perp * 2;
   // *******************************************************
 
   double ratio_nN_ne = 1.;
@@ -49,16 +50,16 @@ int main() {
   std::array<double, N_pt_v_perp> v_perp =
       deserialize<N_pt_v_perp>("IZ/v_perp.bin");
 
-  std::unique_ptr<Elec_IZ_in<N_pt_v_pll, N_pt_v_perp>> iz_in =
-      std::make_unique<Elec_IZ_in<N_pt_v_pll, N_pt_v_perp>>();
+  std::unique_ptr<Elec_IZ_in<N_pt_v_pll, N_pt_v_perp, vperp_precision>> iz_in =
+      std::make_unique<Elec_IZ_in<N_pt_v_pll, N_pt_v_perp, vperp_precision>>();
   iz_in->deserialize("IZ/G_N_in.bin");
 
-  std::unique_ptr<Elec_IZ_sc<N_pt_v_pll, N_pt_v_perp, precision>> iz_sc =
-      std::make_unique<Elec_IZ_sc<N_pt_v_pll, N_pt_v_perp, precision>>();
+  std::unique_ptr<Elec_IZ_sc<N_pt_v_pll, N_pt_v_perp, u_precision>> iz_sc =
+      std::make_unique<Elec_IZ_sc<N_pt_v_pll, N_pt_v_perp, u_precision>>();
   iz_sc->deserialize("IZ/G_N_sc.bin");
 
-  std::unique_ptr<Elec_IZ_ej<N_pt_v_pll, N_pt_v_perp, precision>> iz_ej =
-      std::make_unique<Elec_IZ_ej<N_pt_v_pll, N_pt_v_perp, precision>>();
+  std::unique_ptr<Elec_IZ_ej<N_pt_v_pll, N_pt_v_perp, u_precision>> iz_ej =
+      std::make_unique<Elec_IZ_ej<N_pt_v_pll, N_pt_v_perp, u_precision>>();
   iz_ej->deserialize("IZ/G_N_ej.bin");
 
   // *******************************************************
@@ -115,7 +116,7 @@ int main() {
               v_pll, v_perp, temperature, velocity);
 
       GyroDistrFct<N_pt_v_pll, N_pt_v_perp> S_in_e{};
-      iz_in->compute_term(S_in_e, f_e);
+      iz_in->compute_term(S_in_e, f_e, v_pll, v_perp);
       GyroDistrFct<N_pt_v_pll, N_pt_v_perp> S_sc_e{};
       iz_sc->compute_term(S_sc_e, f_e, v_pll, v_perp, normalisation, neutrals);
       GyroDistrFct<N_pt_v_pll, N_pt_v_perp> S_ej_e{};

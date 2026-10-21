@@ -22,7 +22,8 @@ int main() {
   constexpr std::size_t N_pt_v_perp = 24;
   constexpr double v_max = 6;
   constexpr double PRECISION = 1e-4;
-  constexpr std::size_t term_precision = 64;
+  constexpr std::size_t u_precision = N_pt_v_pll / 2;
+  constexpr std::size_t vperp_precision = N_pt_v_pll / 2;
 
   Normalisation_infos normalisation;
   normalisation.B_0 = 30;
@@ -37,14 +38,14 @@ int main() {
   neutrals.temperature = 4;
   neutrals.v_fluid_pll = 0;
 
-  std::unique_ptr<Elec_IZ_in<N_pt_v_pll, N_pt_v_perp>> iz_in =
-      std::make_unique<Elec_IZ_in<N_pt_v_pll, N_pt_v_perp>>();
-  iz_in->precompute_neutrals(neutrals, v_pll, v_perp, normalisation);
-  std::unique_ptr<Elec_IZ_sc<N_pt_v_pll, N_pt_v_perp, term_precision>> iz_sc =
-      std::make_unique<Elec_IZ_sc<N_pt_v_pll, N_pt_v_perp, term_precision>>();
+  std::unique_ptr<Elec_IZ_in<N_pt_v_pll, N_pt_v_perp, vperp_precision>> iz_in =
+      std::make_unique<Elec_IZ_in<N_pt_v_pll, N_pt_v_perp, vperp_precision>>();
+  iz_in->precompute_neutrals(neutrals, v_pll, v_max + 1, normalisation);
+  std::unique_ptr<Elec_IZ_sc<N_pt_v_pll, N_pt_v_perp, u_precision>> iz_sc =
+      std::make_unique<Elec_IZ_sc<N_pt_v_pll, N_pt_v_perp, u_precision>>();
   iz_sc->precompute_neutrals(neutrals, v_pll, v_perp, normalisation);
-  std::unique_ptr<Elec_IZ_ej<N_pt_v_pll, N_pt_v_perp, term_precision>> iz_ej =
-      std::make_unique<Elec_IZ_ej<N_pt_v_pll, N_pt_v_perp, term_precision>>();
+  std::unique_ptr<Elec_IZ_ej<N_pt_v_pll, N_pt_v_perp, u_precision>> iz_ej =
+      std::make_unique<Elec_IZ_ej<N_pt_v_pll, N_pt_v_perp, u_precision>>();
   iz_ej->precompute_neutrals(neutrals, v_pll, v_perp, normalisation);
 
   std::array<double, 3> plasma_temp{0.5, 1, 1.5};
@@ -60,7 +61,7 @@ int main() {
           fill_drifting_maxwellian<N_pt_v_pll, N_pt_v_perp>(v_pll, v_perp, T_e,
                                                             v_e);
       GyroDistrFct<N_pt_v_pll, N_pt_v_perp> S_in_e{};
-      iz_in->compute_term(S_in_e, f_e);
+      iz_in->compute_term(S_in_e, f_e, v_pll, v_perp);
       GyroDistrFct<N_pt_v_pll, N_pt_v_perp> S_sc_e{};
       iz_sc->compute_term(S_sc_e, f_e, v_pll, v_perp, normalisation, neutrals);
       GyroDistrFct<N_pt_v_pll, N_pt_v_perp> S_ej_e{};
