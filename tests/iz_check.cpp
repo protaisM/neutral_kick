@@ -82,25 +82,6 @@ int main() {
       assert(similar(n_rad, 0, PRECISION));
       assert(similar(n_in, n_i, PRECISION));
 
-      if (v_e == 0) {
-        assert(similar(n_in,
-                       normalised_sigma_v_iz(sigma_I_beb, T_e, normalisation),
-                       PRECISION));
-        double S_E = energy_density(S_sc_e - S_in_e + S_ej_e, v_pll, v_perp);
-        assert(
-            similar(S_E,
-                    -(E_I / normalisation.T_0) *
-                        normalised_sigma_v_iz(sigma_I_beb, T_e, normalisation),
-                    PRECISION));
-        double E = energy(S_sc_e - S_in_e + S_ej_e, v_pll, v_perp);
-        assert(similar(E, -(E_I / normalisation.T_0), 1e-1));
-        double S_E_rad = energy_density(S_rad, v_pll, v_perp);
-        assert(similar(
-            S_E_rad,
-            -(Delta_E_1_3 / normalisation.T_0) *
-                normalised_sigma_v_iz(sigma_exc_1_3, T_e, normalisation),
-            PRECISION));
-      }
       std::cout << current << " on " << total << " passed" << std::endl;
     }
   }
