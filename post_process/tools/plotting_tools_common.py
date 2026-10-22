@@ -68,8 +68,8 @@ def _get_norm(norm="lin", vmin=None, vmax=None, linthresh=1e-6, data=None):
 
 
 def _heatmap_extent(v_pll, v_perp):
-    return [v_perp[0], min(v_perp[-1], 4),
-            max(v_pll[0], -4), min(v_pll[-1], 4)]
+    return [v_perp[0], v_perp[-1],
+            v_pll[0], v_pll[-1]]
 
 
 def _plot_heatmap(ax, data, v_pll, v_perp, cmap="viridis", norm="lin",

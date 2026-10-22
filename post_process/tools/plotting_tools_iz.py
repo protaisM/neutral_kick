@@ -75,7 +75,7 @@ def plot_all_kin_terms_iz(common, simulation,
 
     # Remove y ticks/labels from all but the and the first plot
     for ax in axs[1:]:
-        ax.set_xticks([1, 2, 3])
+        # ax.set_xticks([1, 2, 3])
         ax.set_yticks([])
 
     # Colorbars

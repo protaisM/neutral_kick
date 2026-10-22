@@ -2,6 +2,7 @@
 
 from pathlib import Path
 import numpy as np
+from math import floor
 import matplotlib.pyplot as plt
 import argparse
 import os
@@ -101,7 +102,7 @@ if __name__ == '__main__':
     location = Path(args.location)
 
     common = load.get_common_data(location)
-    shape = (common["nvpll"], common["nvperp"], 25)
+    shape = (common["nvpll"], common["nvperp"], floor(common["nvpll"]/2))
     with open(f"{location}/G_N_sc.bin", "rb") as f:
         G_N_sc = np.fromfile(f, dtype=np.float64,
                              count=np.prod(shape)).reshape(shape)
