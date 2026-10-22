@@ -1,4 +1,4 @@
-# KICK (Kinetic Inelastic Collision Kernel)
+# Neutral KICK (Kinetic Inelastic Collision Kernel)
 
 KICK is a module for kinetic plasma-neutral interactions.
 It produces gyrokinetic source and sink term for ionization,
