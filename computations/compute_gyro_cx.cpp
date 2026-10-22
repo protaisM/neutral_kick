@@ -68,15 +68,18 @@ int main() {
   std::cout << std::endl << "### Computation of the term ###" << std::endl;
 
   // CX for ions
-  double begin_time = clock();
+  auto begin_time = std::chrono::system_clock::now();
   GyroDistrFct<N_pt_v_pll, N_pt_v_perp> S_CX_pos;
   GyroDistrFct<N_pt_v_pll, N_pt_v_perp> S_CX_neg;
   ion_cx(S_CX_pos, S_CX_neg, f_i, v_pll, v_perp, neutrals, norm_infos);
-  std::cout << "Computation of (df_i/dt)_cx: "
-            << float(clock() - begin_time) / CLOCKS_PER_SEC << " seconds"
-            << std::endl;
   S_CX_pos = ratio_nN_ne * S_CX_pos;
   S_CX_neg = ratio_nN_ne * S_CX_neg;
+  auto end_time = std::chrono::system_clock::now();
+  auto elapsed_ns = std::chrono::duration_cast<std::chrono::nanoseconds>(
+                        end_time - begin_time)
+                        .count();
+  std::cout << "Computation of (df_i/dt)_cx: " << elapsed_ns * 1e-9
+            << " seconds" << std::endl;
 
   // *******************************************************
   // ******************* Verifications *********************

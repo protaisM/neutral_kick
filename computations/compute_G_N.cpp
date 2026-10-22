@@ -25,9 +25,9 @@ int main() {
   std::ofstream out;
   out.open("IZ/log.log");
 
+  out << "####### New simulation #######" << std::endl;
   auto now = std::chrono::system_clock::now();
   std::time_t now_time = std::chrono::system_clock::to_time_t(now);
-  out << "####### New simulation #######" << std::endl;
   out << std::ctime(&now_time) << std::endl;
 
   constexpr std::size_t N_pt_v_pll = 47;
@@ -109,33 +109,42 @@ int main() {
   out << std::endl << "### Precomputations ###" << std::endl;
 
   // sd_sink for electrons
-  double begin_time = clock();
+  auto begin_time = std::chrono::system_clock::now();
   std::unique_ptr<Elec_IZ_in<N_pt_v_pll, N_pt_v_perp>> iz_in =
       std::make_unique<Elec_IZ_in<N_pt_v_pll, N_pt_v_perp>>();
   iz_in->precompute_neutrals(neutrals, v_pll, v_perp, norm_infos);
   iz_in->serialize("IZ/G_N_in.bin");
-  out << "Precomputation of G_N_in: "
-      << float(clock() - begin_time) / CLOCKS_PER_SEC << " seconds"
+  auto end_time = std::chrono::system_clock::now();
+  auto elapsed_ns = std::chrono::duration_cast<std::chrono::nanoseconds>(
+                        end_time - begin_time)
+                        .count();
+  out << "Precomputation of G_N_in: " << elapsed_ns * 1e-9 << " seconds"
       << std::endl;
 
   // sd_source for electrons
-  begin_time = clock();
+  begin_time = std::chrono::system_clock::now();
   std::unique_ptr<Elec_IZ_sc<N_pt_v_pll, N_pt_v_perp, precision>> iz_sc =
       std::make_unique<Elec_IZ_sc<N_pt_v_pll, N_pt_v_perp, precision>>();
   iz_sc->precompute_neutrals(neutrals, v_pll, v_perp, norm_infos);
   iz_sc->serialize("IZ/G_N_sc.bin");
-  out << "Precomputation of G_N_sc: "
-      << float(clock() - begin_time) / CLOCKS_PER_SEC << " seconds"
+  end_time = std::chrono::system_clock::now();
+  elapsed_ns = std::chrono::duration_cast<std::chrono::nanoseconds>(end_time -
+                                                                    begin_time)
+                   .count();
+  out << "Precomputation of G_N_sc: " << elapsed_ns * 1e-9 << " seconds"
       << std::endl;
 
   // ejec for electrons
-  begin_time = clock();
+  begin_time = std::chrono::system_clock::now();
   std::unique_ptr<Elec_IZ_ej<N_pt_v_pll, N_pt_v_perp, precision>> iz_ej =
       std::make_unique<Elec_IZ_ej<N_pt_v_pll, N_pt_v_perp, precision>>();
   iz_ej->precompute_neutrals(neutrals, v_pll, v_perp, norm_infos);
   iz_ej->serialize("IZ/G_N_ej.bin");
-  out << "Precomputation of G_N_ej: "
-      << float(clock() - begin_time) / CLOCKS_PER_SEC << " seconds"
+  end_time = std::chrono::system_clock::now();
+  elapsed_ns = std::chrono::duration_cast<std::chrono::nanoseconds>(end_time -
+                                                                    begin_time)
+                   .count();
+  out << "Precomputation of G_N_ej: " << elapsed_ns * 1e-9 << " seconds"
       << std::endl;
   out.close();
 

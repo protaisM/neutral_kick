@@ -99,50 +99,65 @@ int main(int argc, char *argv[]) {
 
   std::cout << std::endl << "### Computation of the terms ###" << std::endl;
 
-  double begin_time = clock();
+  auto begin_time = std::chrono::system_clock::now();
   GyroDistrFct<N_pt_v_pll, N_pt_v_perp> S_in_e{};
   iz_in->compute_term(S_in_e, f_e);
   S_in_e = normalised_n_N * S_in_e;
-  std::cout << "Computation of (df_e/dt)_in: "
-            << float(clock() - begin_time) / CLOCKS_PER_SEC << " seconds"
-            << std::endl;
   serialize(S_in_e, dir + "/S_in_e.bin");
+  auto end_time = std::chrono::system_clock::now();
+  auto elapsed_ns = std::chrono::duration_cast<std::chrono::nanoseconds>(
+                        end_time - begin_time)
+                        .count();
+  std::cout << "Computation of (df_e/dt)_in: " << elapsed_ns * 1e-9
+            << " seconds" << std::endl;
 
-  begin_time = clock();
+  begin_time = std::chrono::system_clock::now();
   GyroDistrFct<N_pt_v_pll, N_pt_v_perp> S_sc_e{};
   iz_sc->compute_term(S_sc_e, f_e, v_pll, v_perp, normalisation, neutrals);
   S_sc_e = normalised_n_N * S_sc_e;
-  std::cout << "Computation of (df_e/dt)_sc: "
-            << float(clock() - begin_time) / CLOCKS_PER_SEC << " seconds"
-            << std::endl;
   serialize(S_sc_e, dir + "/S_sc_e.bin");
+  end_time = std::chrono::system_clock::now();
+  elapsed_ns = std::chrono::duration_cast<std::chrono::nanoseconds>(end_time -
+                                                                    begin_time)
+                   .count();
+  std::cout << "Computation of (df_e/dt)_sc: " << elapsed_ns * 1e-9
+            << " seconds" << std::endl;
 
-  begin_time = clock();
+  begin_time = std::chrono::system_clock::now();
   GyroDistrFct<N_pt_v_pll, N_pt_v_perp> S_ej_e{};
   iz_ej->compute_term(S_ej_e, f_e, v_pll, v_perp, normalisation, neutrals);
   S_ej_e = normalised_n_N * S_ej_e;
-  std::cout << "Computation of (df_e/dt)_ej: "
-            << float(clock() - begin_time) / CLOCKS_PER_SEC << " seconds"
-            << std::endl;
   serialize(S_ej_e, dir + "/S_ej_e.bin");
+  end_time = std::chrono::system_clock::now();
+  elapsed_ns = std::chrono::duration_cast<std::chrono::nanoseconds>(end_time -
+                                                                    begin_time)
+                   .count();
+  std::cout << "Computation of (df_e/dt)_ej: " << elapsed_ns * 1e-9
+            << " seconds" << std::endl;
 
-  begin_time = clock();
+  begin_time = std::chrono::system_clock::now();
   GyroDistrFct<N_pt_v_pll, N_pt_v_perp> S_rad{};
   elec_iz_rad(S_rad, f_e, v_pll, v_perp, normalisation);
   S_rad = normalised_n_N * S_rad;
-  std::cout << "Computation of S_rad: "
-            << float(clock() - begin_time) / CLOCKS_PER_SEC << " seconds"
-            << std::endl;
   serialize(S_rad, dir + "/S_rad.bin");
+  end_time = std::chrono::system_clock::now();
+  elapsed_ns = std::chrono::duration_cast<std::chrono::nanoseconds>(end_time -
+                                                                    begin_time)
+                   .count();
+  std::cout << "Computation of S_rad: " << elapsed_ns * 1e-9 << " seconds"
+            << std::endl;
 
-  begin_time = clock();
+  begin_time = std::chrono::system_clock::now();
   GyroDistrFct<N_pt_v_pll, N_pt_v_perp> S_i{};
   ion_iz(S_i, f_e, v_pll, v_perp, neutrals, normalisation);
   S_i = normalised_n_N * S_i;
-  std::cout << "Computation of S_i: "
-            << float(clock() - begin_time) / CLOCKS_PER_SEC << " seconds"
-            << std::endl;
   serialize(S_i, dir + "/S_i.bin");
+  end_time = std::chrono::system_clock::now();
+  elapsed_ns = std::chrono::duration_cast<std::chrono::nanoseconds>(end_time -
+                                                                    begin_time)
+                   .count();
+  std::cout << "Computation of S_i: " << elapsed_ns * 1e-9 << " seconds"
+            << std::endl;
 
   // *******************************************************
   // ******************* Verifications *********************
