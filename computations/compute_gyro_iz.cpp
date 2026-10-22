@@ -92,8 +92,10 @@ int main(int argc, char *argv[]) {
           Elec_IZ_sc<N_pt_v_pll, N_pt_v_perp, u_precision, vperp_precision>>();
   iz_sc->deserialize("IZ/G_N_sc.bin");
 
-  std::unique_ptr<Elec_IZ_ej<N_pt_v_pll, N_pt_v_perp, u_precision>> iz_ej =
-      std::make_unique<Elec_IZ_ej<N_pt_v_pll, N_pt_v_perp, u_precision>>();
+  std::unique_ptr<
+      Elec_IZ_ej<N_pt_v_pll, N_pt_v_perp, u_precision, vperp_precision>>
+      iz_ej = std::make_unique<
+          Elec_IZ_ej<N_pt_v_pll, N_pt_v_perp, u_precision, vperp_precision>>();
   iz_ej->deserialize("IZ/G_N_ej.bin");
 
   // *******************************************************

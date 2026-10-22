@@ -46,9 +46,11 @@ int main() {
       iz_sc = std::make_unique<
           Elec_IZ_sc<N_pt_v_pll, N_pt_v_perp, u_precision, vperp_precision>>();
   iz_sc->precompute_neutrals(neutrals, v_pll, v_max + 1, normalisation);
-  std::unique_ptr<Elec_IZ_ej<N_pt_v_pll, N_pt_v_perp, u_precision>> iz_ej =
-      std::make_unique<Elec_IZ_ej<N_pt_v_pll, N_pt_v_perp, u_precision>>();
-  iz_ej->precompute_neutrals(neutrals, v_pll, v_perp, normalisation);
+  std::unique_ptr<
+      Elec_IZ_ej<N_pt_v_pll, N_pt_v_perp, u_precision, vperp_precision>>
+      iz_ej = std::make_unique<
+          Elec_IZ_ej<N_pt_v_pll, N_pt_v_perp, u_precision, vperp_precision>>();
+  iz_ej->precompute_neutrals(neutrals, v_pll, v_max + 1, normalisation);
 
   std::array<double, 3> plasma_temp{0.5, 1, 1.5};
   std::array<double, 2> plasma_vel{0., 0.2};

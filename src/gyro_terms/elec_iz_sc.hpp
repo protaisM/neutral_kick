@@ -27,7 +27,7 @@ create_u_arr_sc(double v_pll, double v_perp, double norm_v_max,
   const double normalised_E_I = E_I / normalisation.T_0;
   const double E_v = 0.5 * (v_pll * v_pll + v_perp * v_perp);
   const double inv_mass_ratio =
-      1 / (normalisation.sqrt_mi_me * normalisation.sqrt_mi_me);
+      1. / (normalisation.sqrt_mi_me * normalisation.sqrt_mi_me);
   const double neutral_margin = std::max(
       0., norm_v_max * std::sqrt(E_v * inv_mass_ratio * neutrals.temperature /
                                  normalisation.T_0) -
@@ -88,10 +88,10 @@ struct Elec_IZ_sc {
       m_G_N;
   std::array<double, vperp_precision> m_vperp_arr_precomputation;
 
-  void precompute_neutrals(Neutrals_Infos neutrals,
+  void precompute_neutrals(Neutrals_Infos const &neutrals,
                            std::array<double, N_pt_vpll> const &v_pll_arr,
                            double const v_perp_max,
-                           Normalisation_infos normalisation) {
+                           Normalisation_infos const &normalisation) {
     m_vperp_arr_precomputation = linspace<vperp_precision>(0., v_perp_max);
 
     const double ratio_vTN_vTe =
@@ -158,7 +158,7 @@ struct Elec_IZ_sc {
                     std::array<double, N_pt_vpll> const &v_pll_arr,
                     std::array<double, N_pt_vperp> const &v_perp_arr,
                     Normalisation_infos const &normalisation,
-                    Neutrals_Infos const &neutrals) {
+                    Neutrals_Infos const &neutrals) const {
 
     const double norm_v_max =
         std::sqrt(v_pll_arr[N_pt_vpll - 1] * v_pll_arr[N_pt_vpll - 1] +
@@ -170,14 +170,14 @@ struct Elec_IZ_sc {
       for (unsigned int i_vperp = 0; i_vperp < N_pt_vperp; i_vperp++) {
         const double v_pll = v_pll_arr[i_vpll];
         const double v_perp = v_perp_arr[i_vperp];
-
         const double norm_v = std::sqrt(v_pll * v_pll + v_perp * v_perp);
 
-        // compute the integral in norm_u
-        std::array<double, norm_u_precision> integrand_norm_u{};
         const std::array<double, norm_u_precision> norm_u_arr =
             create_u_arr_sc<norm_u_precision>(v_pll, v_perp, norm_v_max,
                                               normalisation, neutrals);
+
+        // compute the integral in norm_u
+        std::array<double, norm_u_precision> integrand_norm_u{};
         for (unsigned int i_norm_u = 0; i_norm_u < norm_u_precision;
              i_norm_u++) {
           double f_e_value{};
@@ -202,7 +202,7 @@ struct Elec_IZ_sc {
   }
 
   inline double get_GN_value(std::size_t i_vpll, double v_perp,
-                             std::size_t i_norm_u) {
+                             std::size_t i_norm_u) const {
     if (v_perp > m_vperp_arr_precomputation[vperp_precision - 1] ||
         v_perp < 0) {
       return 0;
@@ -218,7 +218,7 @@ struct Elec_IZ_sc {
            x * m_G_N[i_vpll][i + 1][i_norm_u];
   }
 
-  void serialize(std::string filename) {
+  void serialize(std::string filename) const {
     std::ofstream out(filename, std::ios::binary);
     out.write(reinterpret_cast<const char *>(m_G_N.data()), sizeof(m_G_N));
     out.write(reinterpret_cast<const char *>(m_vperp_arr_precomputation.data()),
