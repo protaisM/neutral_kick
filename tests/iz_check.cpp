@@ -41,9 +41,11 @@ int main() {
   std::unique_ptr<Elec_IZ_in<N_pt_v_pll, N_pt_v_perp, vperp_precision>> iz_in =
       std::make_unique<Elec_IZ_in<N_pt_v_pll, N_pt_v_perp, vperp_precision>>();
   iz_in->precompute_neutrals(neutrals, v_pll, v_max + 1, normalisation);
-  std::unique_ptr<Elec_IZ_sc<N_pt_v_pll, N_pt_v_perp, u_precision>> iz_sc =
-      std::make_unique<Elec_IZ_sc<N_pt_v_pll, N_pt_v_perp, u_precision>>();
-  iz_sc->precompute_neutrals(neutrals, v_pll, v_perp, normalisation);
+  std::unique_ptr<
+      Elec_IZ_sc<N_pt_v_pll, N_pt_v_perp, u_precision, vperp_precision>>
+      iz_sc = std::make_unique<
+          Elec_IZ_sc<N_pt_v_pll, N_pt_v_perp, u_precision, vperp_precision>>();
+  iz_sc->precompute_neutrals(neutrals, v_pll, v_max + 1, normalisation);
   std::unique_ptr<Elec_IZ_ej<N_pt_v_pll, N_pt_v_perp, u_precision>> iz_ej =
       std::make_unique<Elec_IZ_ej<N_pt_v_pll, N_pt_v_perp, u_precision>>();
   iz_ej->precompute_neutrals(neutrals, v_pll, v_perp, normalisation);

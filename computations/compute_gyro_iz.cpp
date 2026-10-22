@@ -22,7 +22,7 @@ int main(int argc, char *argv[]) {
   constexpr std::size_t N_pt_v_pll = 48;
   constexpr std::size_t N_pt_v_perp = 24;
   constexpr std::size_t u_precision = N_pt_v_pll / 2;
-  constexpr std::size_t vperp_precision = N_pt_v_perp * 4;
+  constexpr std::size_t vperp_precision = N_pt_v_perp * 2;
   double normalised_n_N = 1.;
 
   std::array<double, N_pt_v_pll> v_pll =
@@ -86,8 +86,10 @@ int main(int argc, char *argv[]) {
       std::make_unique<Elec_IZ_in<N_pt_v_pll, N_pt_v_perp, vperp_precision>>();
   iz_in->deserialize("IZ/G_N_in.bin");
 
-  std::unique_ptr<Elec_IZ_sc<N_pt_v_pll, N_pt_v_perp, u_precision>> iz_sc =
-      std::make_unique<Elec_IZ_sc<N_pt_v_pll, N_pt_v_perp, u_precision>>();
+  std::unique_ptr<
+      Elec_IZ_sc<N_pt_v_pll, N_pt_v_perp, u_precision, vperp_precision>>
+      iz_sc = std::make_unique<
+          Elec_IZ_sc<N_pt_v_pll, N_pt_v_perp, u_precision, vperp_precision>>();
   iz_sc->deserialize("IZ/G_N_sc.bin");
 
   std::unique_ptr<Elec_IZ_ej<N_pt_v_pll, N_pt_v_perp, u_precision>> iz_ej =

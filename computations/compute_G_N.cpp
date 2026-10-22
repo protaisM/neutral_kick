@@ -35,7 +35,7 @@ int main() {
   constexpr double v_pll_max = 6;
   constexpr double v_perp_max = 6;
   constexpr std::size_t u_precision = N_pt_v_pll / 2;
-  constexpr std::size_t vperp_precision = N_pt_v_perp * 4;
+  constexpr std::size_t vperp_precision = N_pt_v_perp * 2;
 
   Normalisation_infos norm_infos;
   norm_infos.B_0 = 3;
@@ -114,7 +114,7 @@ int main() {
   auto begin_time = std::chrono::system_clock::now();
   std::unique_ptr<Elec_IZ_in<N_pt_v_pll, N_pt_v_perp, vperp_precision>> iz_in =
       std::make_unique<Elec_IZ_in<N_pt_v_pll, N_pt_v_perp, vperp_precision>>();
-  iz_in->precompute_neutrals(neutrals, v_pll, v_perp_max, norm_infos);
+  iz_in->precompute_neutrals(neutrals, v_pll, v_perp_max + 1, norm_infos);
   iz_in->serialize("IZ/G_N_in.bin");
   auto end_time = std::chrono::system_clock::now();
   auto elapsed_ns = std::chrono::duration_cast<std::chrono::nanoseconds>(
@@ -125,9 +125,11 @@ int main() {
 
   // sd_source for electrons
   begin_time = std::chrono::system_clock::now();
-  std::unique_ptr<Elec_IZ_sc<N_pt_v_pll, N_pt_v_perp, u_precision>> iz_sc =
-      std::make_unique<Elec_IZ_sc<N_pt_v_pll, N_pt_v_perp, u_precision>>();
-  iz_sc->precompute_neutrals(neutrals, v_pll, v_perp, norm_infos);
+  std::unique_ptr<
+      Elec_IZ_sc<N_pt_v_pll, N_pt_v_perp, u_precision, vperp_precision>>
+      iz_sc = std::make_unique<
+          Elec_IZ_sc<N_pt_v_pll, N_pt_v_perp, u_precision, vperp_precision>>();
+  iz_sc->precompute_neutrals(neutrals, v_pll, v_perp_max + 1, norm_infos);
   iz_sc->serialize("IZ/G_N_sc.bin");
   end_time = std::chrono::system_clock::now();
   elapsed_ns = std::chrono::duration_cast<std::chrono::nanoseconds>(end_time -
