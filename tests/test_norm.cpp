@@ -47,9 +47,9 @@ int main() {
       iz_sc_1 = std::make_unique<
           Elec_IZ_sc<N_pt_v_pll, N_pt_v_perp, u_precision, vperp_precision>>();
   iz_sc_1->precompute_neutrals(neutrals_1, v_pll, v_max + 1, norm_1);
-  std::unique_ptr<Elec_IZ_ej<N_pt_v_pll, N_pt_v_perp, u_precision>> iz_ej_1 =
-      std::make_unique<Elec_IZ_ej<N_pt_v_pll, N_pt_v_perp, u_precision>>();
-  iz_ej_1->precompute_neutrals(neutrals_1, v_pll, v_perp, norm_1);
+  std::unique_ptr<Elec_IZ_ej<N_pt_v_pll, N_pt_v_perp, u_precision, vperp_precision>> iz_ej_1 =
+      std::make_unique<Elec_IZ_ej<N_pt_v_pll, N_pt_v_perp, u_precision, vperp_precision>>();
+  iz_ej_1->precompute_neutrals(neutrals_1, v_pll, v_max + 1, norm_1);
 
   // second normalisation and neutrals
   Normalisation_infos norm_2;
@@ -71,9 +71,11 @@ int main() {
       iz_sc_2 = std::make_unique<
           Elec_IZ_sc<N_pt_v_pll, N_pt_v_perp, u_precision, vperp_precision>>();
   iz_sc_2->precompute_neutrals(neutrals_2, v_pll, v_max + 1, norm_2);
-  std::unique_ptr<Elec_IZ_ej<N_pt_v_pll, N_pt_v_perp, u_precision>> iz_ej_2 =
-      std::make_unique<Elec_IZ_ej<N_pt_v_pll, N_pt_v_perp, u_precision>>();
-  iz_ej_2->precompute_neutrals(neutrals_2, v_pll, v_perp, norm_2);
+  std::unique_ptr<
+      Elec_IZ_ej<N_pt_v_pll, N_pt_v_perp, u_precision, vperp_precision>>
+      iz_ej_2 = std::make_unique<
+          Elec_IZ_ej<N_pt_v_pll, N_pt_v_perp, u_precision, vperp_precision>>();
+  iz_ej_2->precompute_neutrals(neutrals_2, v_pll, v_max + 1, norm_2);
 
   // comparison
   std::array<double, 5> plasma_temp{0.5, 0.75, 1, 1.25, 1.5};

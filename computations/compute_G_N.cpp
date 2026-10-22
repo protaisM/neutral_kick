@@ -140,9 +140,11 @@ int main() {
 
   // ejec for electrons
   begin_time = std::chrono::system_clock::now();
-  std::unique_ptr<Elec_IZ_ej<N_pt_v_pll, N_pt_v_perp, u_precision>> iz_ej =
-      std::make_unique<Elec_IZ_ej<N_pt_v_pll, N_pt_v_perp, u_precision>>();
-  iz_ej->precompute_neutrals(neutrals, v_pll, v_perp, norm_infos);
+  std::unique_ptr<
+      Elec_IZ_ej<N_pt_v_pll, N_pt_v_perp, u_precision, vperp_precision>>
+      iz_ej = std::make_unique<
+          Elec_IZ_ej<N_pt_v_pll, N_pt_v_perp, u_precision, vperp_precision>>();
+  iz_ej->precompute_neutrals(neutrals, v_pll, v_perp_max + 1, norm_infos);
   iz_ej->serialize("IZ/G_N_ej.bin");
   end_time = std::chrono::system_clock::now();
   elapsed_ns = std::chrono::duration_cast<std::chrono::nanoseconds>(end_time -
