@@ -159,10 +159,7 @@ struct Elec_IZ_sc {
         std::sqrt(v_pll_arr[N_pt_vpll - 1] * v_pll_arr[N_pt_vpll - 1] +
                   v_perp_max * v_perp_max);
 
-<<<<<<< Updated upstream
-=======
-#pragma omp parallel for simd collapse(2)
->>>>>>> Stashed changes
+    #pragma omp parallel for simd collapse(2)
     for (unsigned int i_vpll = 0; i_vpll < N_pt_vpll; i_vpll++) {
       for (unsigned int i_vperp = 0; i_vperp < N_pt_table; i_vperp++) {
         const double v_pll = v_pll_arr[i_vpll];

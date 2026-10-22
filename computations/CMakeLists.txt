@@ -7,8 +7,10 @@ add_executable(compare_cx_fluid compare_cx_fluid.cpp)
 add_executable(scan_neutrals scan_neutrals.cpp)
 add_executable(time_evolution time_evolution.cpp)
 
+find_package(OpenMP)
+
 set(GYRO_TERMS_LIBS
-    # OpenMP::OpenMP_CXX
+    OpenMP::OpenMP_CXX
     utils
     gyro_terms)
 

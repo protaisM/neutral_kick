@@ -104,6 +104,8 @@ struct Elec_IZ_in {
                                        neutrals.v_fluid_pll);
 
     // computation of G_N at each (v_pll,v_perp) point
+
+    #pragma omp parallel for simd collapse(2)
     for (std::size_t i_vpll = 0; i_vpll < N_pt_vpll; i_vpll++) {
       for (std::size_t i_vperp = 0; i_vperp < N_pt_table; i_vperp++) {
         const double v_pll = v_pll_arr[i_vpll];

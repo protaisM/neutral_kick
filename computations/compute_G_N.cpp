@@ -30,8 +30,10 @@ int main() {
   std::time_t now_time = std::chrono::system_clock::to_time_t(now);
   out << std::ctime(&now_time) << std::endl;
 
-  constexpr std::size_t N_pt_v_pll = 48;
-  constexpr std::size_t N_pt_v_perp = 24;
+  constexpr std::size_t N_pt_v_pll = 256;
+  constexpr std::size_t N_pt_v_perp = 128;
+  // constexpr double vpll_max = 12.;
+  // constexpr double vperp_max = 9.239318156660696;
   constexpr double v_pll_max = 6;
   constexpr double v_perp_max = 6;
   constexpr std::size_t u_precision = N_pt_v_pll / 2;
