@@ -6,7 +6,8 @@
 #include <string>
 
 template <std::size_t Number_Points>
-std::array<double, Number_Points> linspace(double v_min, double v_max) {
+constexpr std::array<double, Number_Points> linspace(double v_min,
+                                                     double v_max) {
   static_assert(Number_Points > 1, "A dimension cannot have only one point");
   if (v_min > v_max) {
     throw std::runtime_error(
@@ -15,7 +16,7 @@ std::array<double, Number_Points> linspace(double v_min, double v_max) {
   }
   std::array<double, Number_Points> arr_result{};
   double v_step = (v_max - v_min) / (double)(Number_Points - 1);
-  for (unsigned int i = 0; i < Number_Points; i++) {
+  for (std::size_t i = 0; i < Number_Points; i++) {
     arr_result[i] = v_min + i * v_step;
   }
   return arr_result;
@@ -25,7 +26,7 @@ template <std::size_t Number_Points>
 inline double trapz_integrate(std::array<double, Number_Points> const &function,
                               std::array<double, Number_Points> const &v_arr) {
   double integral = 0;
-  for (unsigned int i = 1; i < Number_Points; i++) {
+  for (std::size_t i = 1; i < Number_Points; i++) {
     double h = v_arr[i] - v_arr[i - 1];
     integral += h * (function[i] + function[i - 1]) / 2;
   }

@@ -15,9 +15,9 @@
 template <std::size_t N_pt_vpll, std::size_t N_pt_vperp, std::size_t precision>
 inline std::array<double, precision>
 create_u_arr_sc(std::array<double, N_pt_vpll> const &v_pll_arr,
-             std::array<double, N_pt_vperp> const &v_perp_arr, double v_pll,
-             double v_perp, Normalisation_infos const &normalisation,
-             Neutrals_Infos neutrals) {
+                std::array<double, N_pt_vperp> const &v_perp_arr, double v_pll,
+                double v_perp, Normalisation_infos const &normalisation,
+                Neutrals_Infos neutrals) {
   double normalised_E_I = E_I / normalisation.T_0;
   double E_v = 0.5 * (v_pll * v_pll + v_perp * v_perp);
   double inv_mass_ratio =
@@ -54,18 +54,14 @@ inline double compute_G_sc(double delta_v_pll, double v_perp, double w_perp,
                                 normalisation.elec_thermal_velocity_T0() /
                                 normalisation.ion_cyclotron_freq();
 
-  static const std::array<double, theta_precision> theta_arr =
-      linspace<theta_precision>(0, M_PI / 2);
-  static const std::array<double, theta_precision> sin2_theta =
-      compute_sin2_theta(theta_arr);
-  std::array<double, theta_precision> integrand{};
-
   double E_u = 0.5 * norm_u * norm_u;
   double E_min_I =
       0.5 * (delta_v_pll * delta_v_pll + (v_perp - w_perp) * (v_perp - w_perp));
 
+  std::array<double, theta_precision> integrand{};
   for (unsigned int i_theta = 0; i_theta < theta_precision; i_theta++) {
-    double E_theta = (E_min_I + 2 * v_perp * w_perp * sin2_theta[i_theta]);
+    double E_theta =
+        (E_min_I + 2 * v_perp * w_perp * sin2_theta<theta_precision>[i_theta]);
     if (E_theta == 0) {
       integrand[i_theta] = 0;
       continue;
@@ -77,7 +73,8 @@ inline double compute_G_sc(double delta_v_pll, double v_perp, double w_perp,
                                                  normalisation.T_0 * E_theta);
     integrand[i_theta] = dsigma / velocity_theta;
   }
-  return 2 * normalisation_factor * trapz_integrate(integrand, theta_arr);
+  return 2 * normalisation_factor *
+         trapz_integrate(integrand, theta_arr<theta_precision>);
 }
 
 template <std::size_t N_pt_vpll, std::size_t N_pt_vperp,
@@ -128,7 +125,7 @@ struct Elec_IZ_sc {
             for (unsigned int i_wperp = 0; i_wperp < N_pt_vperp; i_wperp++) {
               double w_perp = v_perp_arr[i_wperp]; // normalised to vTN
               double G_sc =
-                  compute_G_sc<10>(delta_vpll, v_perp, ratio_vTN_vTe * w_perp,
+                  compute_G_sc<8>(delta_vpll, v_perp, ratio_vTN_vTe * w_perp,
                                   norm_u, normalisation);
               integrand_wperp[i_wperp] = w_perp * f_N_w[i_wpll][i_wperp] * G_sc;
             }

@@ -5,8 +5,8 @@
 #include <string>
 
 template <std::size_t precision>
-std::array<double, precision>
-compute_sin2_theta(std::array<double, precision> theta_arr) {
+std::array<double, precision> constexpr compute_sin2_theta(
+    std::array<double, precision> theta_arr) {
   std::array<double, precision> sin2_theta;
   for (std::size_t t = 0; t < precision; t++) {
     double s = std::sin(theta_arr[t]);
@@ -15,7 +15,13 @@ compute_sin2_theta(std::array<double, precision> theta_arr) {
   return sin2_theta;
 }
 
-// Using neutral infos
+template <std::size_t theta_precision>
+static constexpr std::array<double, theta_precision> theta_arr =
+    linspace<theta_precision>(0, M_PI / 2);
+template <std::size_t theta_precision>
+static constexpr std::array<double, theta_precision> sin2_theta =
+    compute_sin2_theta(linspace<theta_precision>(0, M_PI / 2));
+
 struct Neutrals_Infos {
   double v_fluid_pll;
   double temperature;

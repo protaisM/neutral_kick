@@ -46,18 +46,14 @@ inline double compute_G_ej(double delta_v_pll, double v_perp, double w_perp,
                                 normalisation.elec_thermal_velocity_T0() /
                                 normalisation.ion_cyclotron_freq();
 
-  static const std::array<double, theta_precision> theta_arr =
-      linspace<theta_precision>(0, M_PI / 2);
-  static const std::array<double, theta_precision> sin2_theta =
-      compute_sin2_theta(theta_arr);
-  std::array<double, theta_precision> integrand{};
-
   double E_u = 0.5 * norm_u * norm_u;
   double E_min_I =
       0.5 * (delta_v_pll * delta_v_pll + (v_perp - w_perp) * (v_perp - w_perp));
+  std::array<double, theta_precision> integrand{};
 
   for (unsigned int i_theta = 0; i_theta < theta_precision; i_theta++) {
-    double E_theta = (E_min_I + 2 * v_perp * w_perp * sin2_theta[i_theta]);
+    double E_theta =
+        (E_min_I + 2 * v_perp * w_perp * sin2_theta<theta_precision>[i_theta]);
     if (E_theta == 0) {
       integrand[i_theta] = 0;
       continue;
@@ -69,7 +65,8 @@ inline double compute_G_ej(double delta_v_pll, double v_perp, double w_perp,
     double dsigma = normalisation.T_0 * dsde_beb(normalisation.T_0 * E_u, Eej);
     integrand[i_theta] = dsigma / velocity_theta;
   }
-  return 2 * normalisation_factor * trapz_integrate(integrand, theta_arr);
+  return 2 * normalisation_factor *
+         trapz_integrate(integrand, theta_arr<theta_precision>);
 }
 
 template <std::size_t N_pt_vpll, std::size_t N_pt_vperp,
