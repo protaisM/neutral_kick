@@ -14,9 +14,10 @@ void ion_iz(GyroDistrFct<N_pt_vpll, N_pt_vperp> &out,
 
   // both v_pll and v_perp are normalised to v_T_i
   // because it is the final normalisation of the term
+  #pragma omp parallel for simd collapse(2)
   for (std::size_t i_vpll = 0; i_vpll < N_pt_vpll; i_vpll++) {
-    double v_pll = v_pll_arr[i_vpll];
     for (std::size_t i_vperp = 0; i_vperp < N_pt_vperp; i_vperp++) {
+      double v_pll = v_pll_arr[i_vpll];
       double v_perp = v_perp_arr[i_vperp];
 
       // double integration in w_pll and w_perp

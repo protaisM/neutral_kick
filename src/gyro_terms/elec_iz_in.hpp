@@ -14,7 +14,6 @@ inline double compute_G_I(double delta_v_pll, double v_perp, double w_perp,
                           Normalisation_infos const normalisation) {
   // all the velocitites are assumed to be normalised to the electron thermal
   // velocity
-
   double normalisation_factor = normalisation.n_0 *
                                 normalisation.elec_thermal_velocity_T0() /
                                 normalisation.ion_cyclotron_freq();
@@ -47,10 +46,10 @@ template <std::size_t N_pt_vpll, std::size_t N_pt_vperp> struct Elec_IZ_in {
                            std::sqrt(normalisation.T_0 / neutrals.temperature);
     double ratio_vTN_vTe = 1. / ratio_vTe_vTN;
 
+    #pragma omp parallel for simd collapse(2)
     for (std::size_t i_vpll = 0; i_vpll < N_pt_vpll; i_vpll++) {
-      double v_pll = v_pll_arr[i_vpll];
-
       for (std::size_t i_vperp = 0; i_vperp < N_pt_vperp; i_vperp++) {
+        double v_pll = v_pll_arr[i_vpll];
         double v_perp = v_perp_arr[i_vperp];
 
         // computations of G_N

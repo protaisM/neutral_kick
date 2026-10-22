@@ -7,8 +7,9 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 
 # find_package(OpenMP REQUIRED)
 
-add_compile_options(-fopenmp -Wall -Wpedantic -Wextra -g)
+add_compile_options(-Wall -Wpedantic -Wextra -g -march=native -fsanitize=address)
 add_compile_options(-O3)
+add_link_options(-fsanitize=address)
 # add_compile_options(-O0)
 
 option(ENABLE_COVERAGE "Enable code coverage" ON)

@@ -91,9 +91,10 @@ struct Elec_IZ_ej {
                                  1., // = T_N / T_N
                                  neutrals.v_fluid_pll);
 
+    #pragma omp parallel for simd collapse(2)
     for (unsigned int i_vpll = 0; i_vpll < N_pt_vpll; i_vpll++) {
-      double v_pll = v_pll_arr[i_vpll];
       for (unsigned int i_vperp = 0; i_vperp < N_pt_vperp; i_vperp++) {
+        double v_pll = v_pll_arr[i_vpll];
         double v_perp = v_perp_arr[i_vperp];
         std::array<double, norm_u_precision> norm_u_arr =
             create_u_arr_ej<N_pt_vpll, N_pt_vperp, norm_u_precision>(

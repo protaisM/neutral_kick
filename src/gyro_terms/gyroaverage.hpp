@@ -16,10 +16,10 @@ std::array<double, precision> constexpr compute_sin2_theta(
 }
 
 template <std::size_t theta_precision>
-static constexpr std::array<double, theta_precision> theta_arr =
+static const std::array<double, theta_precision> theta_arr =
     linspace<theta_precision>(0, M_PI / 2);
 template <std::size_t theta_precision>
-static constexpr std::array<double, theta_precision> sin2_theta =
+static const std::array<double, theta_precision> sin2_theta =
     compute_sin2_theta(linspace<theta_precision>(0, M_PI / 2));
 
 struct Neutrals_Infos {
