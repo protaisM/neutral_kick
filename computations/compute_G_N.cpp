@@ -30,12 +30,12 @@ int main() {
   std::time_t now_time = std::chrono::system_clock::to_time_t(now);
   out << std::ctime(&now_time) << std::endl;
 
-  constexpr std::size_t N_pt_v_pll = 47;
+  constexpr std::size_t N_pt_v_pll = 48;
   constexpr std::size_t N_pt_v_perp = 24;
   constexpr double v_pll_max = 6;
   constexpr double v_perp_max = 6;
   constexpr std::size_t u_precision = N_pt_v_pll / 2;
-  constexpr std::size_t vperp_precision = N_pt_v_perp * 2;
+  constexpr std::size_t vperp_precision = N_pt_v_perp * 4;
 
   Normalisation_infos norm_infos;
   norm_infos.B_0 = 3;
@@ -112,9 +112,9 @@ int main() {
 
   // sd_sink for electrons
   auto begin_time = std::chrono::system_clock::now();
-  std::unique_ptr<Elec_IZ_in<N_pt_v_pll, N_pt_v_perp>> iz_in =
-      std::make_unique<Elec_IZ_in<N_pt_v_pll, N_pt_v_perp>>();
-  iz_in->precompute_neutrals(neutrals, v_pll, v_perp_max + 1, norm_infos);
+  std::unique_ptr<Elec_IZ_in<N_pt_v_pll, N_pt_v_perp, vperp_precision>> iz_in =
+      std::make_unique<Elec_IZ_in<N_pt_v_pll, N_pt_v_perp, vperp_precision>>();
+  iz_in->precompute_neutrals(neutrals, v_pll, v_perp_max, norm_infos);
   iz_in->serialize("IZ/G_N_in.bin");
   auto end_time = std::chrono::system_clock::now();
   auto elapsed_ns = std::chrono::duration_cast<std::chrono::nanoseconds>(
