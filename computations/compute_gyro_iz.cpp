@@ -52,8 +52,8 @@ int main(int argc, char *argv[]) {
     deserialize(f_e, filename);
 
     // TODO:Change
-    v_0 = 0;
-    norm_Te = 0;
+    v_0 = pll_fluid_velocity(f_e, v_pll, v_perp);
+    norm_Te = temperature(f_e, v_pll, v_perp);
 
   } else {
     std::cout << "No f_e file provided" << std::endl;

@@ -240,3 +240,12 @@ double energy(GyroDistrFct<N_pt_vpll, N_pt_vperp> const &f,
               std::array<double, N_pt_vperp> const &v_perp) {
   return energy_density(f, v_pll, v_perp) / density(f, v_pll, v_perp);
 }
+
+template <std::size_t N_pt_vpll, std::size_t N_pt_vperp>
+double temperature(GyroDistrFct<N_pt_vpll, N_pt_vperp> const &f,
+                   std::array<double, N_pt_vpll> const &v_pll,
+                   std::array<double, N_pt_vperp> const &v_perp) {
+  return 2 / 3 *
+         (energy(f, v_pll, v_perp) -
+          0.5 * std::pow(pll_fluid_velocity(f, v_pll, v_perp), 2));
+}
