@@ -46,9 +46,9 @@ int main() {
         assert(similar(G_I_1, G_I_2, M_PRECISION));
 
         std::array<double, term_precision> u_arr =
-            create_u_arr_sc<N_pt_v_pll, N_pt_v_perp, term_precision>(
-                v_pll_arr, v_perp_arr, delta_v_pll, v_perp, normalisation,
-                neutrals);
+            create_u_arr_sc<term_precision>(delta_v_pll, v_perp,
+                                            std::sqrt(2 * v_max * v_max),
+                                            normalisation, neutrals);
         for (double u : u_arr) {
           double G_sc_1 =
               compute_G_sc(delta_v_pll, v_perp, w_perp, u, normalisation);
