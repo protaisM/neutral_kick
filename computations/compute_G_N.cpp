@@ -32,7 +32,8 @@ int main() {
 
   constexpr std::size_t N_pt_v_pll = 47;
   constexpr std::size_t N_pt_v_perp = 24;
-  constexpr double v_max = 6;
+  constexpr double vpll_max = 6;
+  constexpr double vperp_max = 6;
   constexpr std::size_t precision = N_pt_v_pll / 2;
 
   Normalisation_infos norm_infos;
@@ -58,7 +59,8 @@ int main() {
 
   out << "Size v_pll: " << N_pt_v_pll << ", v_perp: " << N_pt_v_perp
       << std::endl;
-  out << "v_max: " << v_max << std::endl;
+  out << "vpll_max: " << vpll_max << std::endl;
+  out << "vperp_max: " << vperp_max << std::endl;
   out << "Precision for source and ejec: " << precision << std::endl;
   out << "Temperature of normalisation plasma [eV]: " << norm_infos.T_0
       << std::endl;
@@ -67,8 +69,9 @@ int main() {
   out << "Parallel fluid velocity of the neutrals (normalised to v_{T_N}): "
       << neutrals.v_fluid_pll << std::endl;
 
-  std::array<double, N_pt_v_pll> v_pll = linspace<N_pt_v_pll>(-v_max, v_max);
-  std::array<double, N_pt_v_perp> v_perp = linspace<N_pt_v_perp>(0, v_max);
+  std::array<double, N_pt_v_pll> v_pll =
+      linspace<N_pt_v_pll>(-vpll_max, vpll_max);
+  std::array<double, N_pt_v_perp> v_perp = linspace<N_pt_v_perp>(0, vperp_max);
   serialize(v_pll, "IZ/v_pll.bin");
   serialize(v_perp, "IZ/v_perp.bin");
 
@@ -94,7 +97,8 @@ int main() {
              << "\n";
 
   param_file << "\n# Resolution\n";
-  param_file << "v_max: " << v_max << "\n";
+  param_file << "vpll_max: " << vpll_max << "\n";
+  param_file << "vperp_max: " << vperp_max << "\n";
   param_file << "N_vpll: " << N_pt_v_pll << "\n";
   param_file << "N_vperp: " << N_pt_v_perp << "\n";
 
