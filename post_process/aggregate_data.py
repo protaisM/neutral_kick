@@ -31,8 +31,9 @@ if __name__ == '__main__':
             else:
                 data[key] = value.copy()
 
+    plot_iz.plot_data_discr_w_temp(data)
     plot_iz.plot_discr_w_temp(data)
-    plt.savefig("pdf_plots/discr.pdf")
+    # plt.savefig("pdf_plots/discr.pdf")
 
     if SHOW_FIG:
         plt.show()

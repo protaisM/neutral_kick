@@ -632,7 +632,7 @@ def get_discr_w_temp(common, terms_arr):
     return out
 
 
-def plot_discr_w_temp(to_plot):
+def plot_data_discr_w_temp(to_plot):
     temperatures = to_plot["temperatures"]
     fluid_ej = to_plot["fluid_ej"]
     kin_ej = to_plot["kin_ej"]
@@ -647,12 +647,12 @@ def plot_discr_w_temp(to_plot):
     tools._set_plot_style()
     fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(12, 5))
 
-    quantities = [(fluid_ej, kin_ej, "o", "(1)"),
-                  (fluid_diff, kin_diff, "x", "(2)"),
-                  (fluid_tails, kin_tails, "D", "(3)")]
+    quantities = [(fluid_ej, kin_ej, "o", "-", "(1)"),
+                  (fluid_diff, kin_diff, "x", "-", "(2)"),
+                  (fluid_tails, kin_tails, "", "--", "(3)")]
 
-    for fluid, kin, marker, label in quantities:
-        style = dict(linestyle="-", linewidth=1.5,
+    for fluid, kin, marker, line, label in quantities:
+        style = dict(linestyle=line, linewidth=1.5,
                      marker=marker, markersize=5,
                      markeredgewidth=1.2)
         fluid = np.array(fluid)
@@ -693,3 +693,49 @@ def plot_discr_w_temp(to_plot):
 
     fig.tight_layout()
     fig.savefig("pdf_plots/discr.pdf")
+
+
+def plot_discr_w_temp(to_plot):
+    temperatures = to_plot["temperatures"]
+    fluid_ej = to_plot["fluid_ej"]
+    kin_ej = to_plot["kin_ej"]
+    fluid_diff = to_plot["fluid_diff"]
+    kin_diff = to_plot["kin_diff"]
+    fluid_tails = to_plot["fluid_tails"]
+    kin_tails = to_plot["kin_tails"]
+
+    tools._set_plot_style()
+    fig, (ax1) = plt.subplots(1, 1, figsize=(7.5, 5))
+
+    quantities = [(fluid_ej, kin_ej, "o", "-", "(1)"),
+                  (fluid_diff, kin_diff, "x", "-", "(2)"),
+                  (fluid_tails, kin_tails, "", "--", "(3)")]
+
+    for fluid, kin, marker, line, label in quantities:
+        style = dict(linestyle=line, linewidth=1.5,
+                     marker=marker, markersize=5,
+                     markeredgewidth=1.2)
+        fluid = np.array(fluid)
+        kin = np.array(kin)
+
+        ax1.plot(temperatures, np.abs(kin - fluid), color="black",
+                 mfc="white", mec="black",
+                 label=f"Difference {label}", **style)
+
+    crossing_pt = np.argmin(np.abs(kin_diff) + np.abs(fluid_diff))
+    x_cross = temperatures[crossing_pt]
+    ax1.axhline(0, color="tab:green", linewidth=1)
+    ax1.axvline(x_cross, color="black", linestyle="dashed", linewidth=1)
+    ticks = sorted([*ax1.get_xticks(), x_cross])
+    ax1.set_xticks(ticks)
+    ax1.set_xticklabels([f"{tick:.2f}" if np.isclose(
+        tick, x_cross) else f"{tick:g}" for tick in ticks])
+    ax1.grid(visible=True, which="both", linewidth=0.5)
+    ax1.set_xlabel(r"$T_e[eV]$")
+    ax1.tick_params(direction="in", top=True, right=True)
+
+    ax1.legend(frameon=True, fontsize=8, loc="upper left")
+    ax1.set_ylabel(r"$S^{(r)}_{n,e}\ [n_0\Omega_{c,i}]$")
+
+    fig.tight_layout()
+    fig.savefig("pdf_plots/discr_diff.pdf")

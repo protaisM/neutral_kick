@@ -52,8 +52,9 @@ if __name__ == '__main__':
         comparison_terms.append(terms)
 
     diff = plot_iz.get_discr_w_temp(common, comparison_terms)
+    plot_iz.plot_data_discr_w_temp(diff)
     plot_iz.plot_discr_w_temp(diff)
-    np.save(f"discr_{T_0}", diff)
+    # np.save(f"discr_{T_0}", diff)
 
     if SHOW_FIG:
         plt.show()
