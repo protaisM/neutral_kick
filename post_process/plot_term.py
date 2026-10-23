@@ -33,14 +33,5 @@ if __name__ == '__main__':
         plt.colorbar()
         plt.savefig(f"{location}.pdf")
 
-    term1 = np.fromfile(
-        locations[0], dtype=np.float64).reshape((nvpll, nvperp))
-    term2 = np.fromfile(
-        locations[1], dtype=np.float64).reshape((nvpll, nvperp))
-    fig = plt.figure(layout="constrained", dpi=400)
-    im = plt.imshow(term1-term2)
-    plt.colorbar()
-    plt.savefig(f"{locations[0]}-{locations[1]}.pdf")
-
     if SHOW_FIG:
         plt.show()

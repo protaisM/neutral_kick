@@ -10,6 +10,15 @@
 #include "normalisation.hpp"
 #include <filesystem>
 
+template <std::size_t N_r, std::size_t N_theta, std::size_t N_phi,
+          std::size_t N_pll, std::size_t N_mu>
+using FullGyroDft =
+    std::array<std::array<std::array<GyroDistrFct<N_pll, N_mu>, N_theta>, N_r>,
+               N_phi>;
+template <std::size_t N_r, std::size_t N_theta, std::size_t N_phi>
+using Space_array =
+    std::array<std::array<std::array<double, N_theta>, N_r>, N_phi>;
+
 template <std::size_t N_pt>
 std::array<double, N_pt>
 from_mu_to_vperp(std::array<double, N_pt> const &mu_arr, double B) {
@@ -88,7 +97,7 @@ public:
     const double vperp_max = std::sqrt(2 * m_grid_mu[N_pt_mu - 1] * m_B_max);
     std::array<double, vperp_precision> vperp_arr =
         linspace<vperp_precision>(0., vperp_max);
-    serialize_array(vperp_arr, "IZ/v_perp_arr");
+    serialize_array(vperp_arr, "IZ/v_perp_arr.bin");
   }
 
   void precompute_all(std::ofstream &log) {
@@ -119,21 +128,13 @@ public:
   }
 
   template <std::size_t N_r, std::size_t N_theta, std::size_t N_phi>
-  using FullGyroDft = std::array<
-      std::array<std::array<GyroDistrFct<N_pt_vpll, N_pt_mu>, N_theta>, N_r>,
-      N_phi>;
-  template <std::size_t N_r, std::size_t N_theta, std::size_t N_phi>
-  using Space_array =
-      std::array<std::array<std::array<double, N_theta>, N_r>, N_phi>;
-
-  template <std::size_t N_r, std::size_t N_theta, std::size_t N_phi>
-  void compute_sources(FullGyroDft<N_r, N_theta, N_phi> &elec_term,
-                       FullGyroDft<N_r, N_theta, N_phi> &ion_term,
-                       FullGyroDft<N_r, N_theta, N_phi> const &f_e,
-                       FullGyroDft<N_r, N_theta, N_phi> const &f_i,
-                       Space_array<N_r, N_theta, N_phi> const &B,
-                       Space_array<N_r, N_theta, N_phi> const &neutral_density,
-                       double dt) {
+  void compute_sources(
+      FullGyroDft<N_r, N_theta, N_phi, N_pt_vpll, N_pt_mu> &elec_term,
+      FullGyroDft<N_r, N_theta, N_phi, N_pt_vpll, N_pt_mu> &ion_term,
+      FullGyroDft<N_r, N_theta, N_phi, N_pt_vpll, N_pt_mu> const &f_e,
+      FullGyroDft<N_r, N_theta, N_phi, N_pt_vpll, N_pt_mu> const &f_i,
+      Space_array<N_r, N_theta, N_phi> const &B,
+      Space_array<N_r, N_theta, N_phi> const &neutral_density, double dt) {
 
     for (std::size_t i_phi = 0; i_phi < N_phi; i_phi++) {
       for (std::size_t i_r = 0; i_r < N_r; i_r++) {
@@ -153,45 +154,47 @@ private:
                            GyroDistrFct<N_pt_vpll, N_pt_mu> const &f_e,
                            GyroDistrFct<N_pt_vpll, N_pt_mu> const &f_i,
                            double dt, double B, double neutral_density) {
-    std::array<double, N_pt_mu> v_perp_arr = from_mu_to_vperp(m_grid_mu, B);
+    std::array<double, N_pt_mu> grid_vperp = from_mu_to_vperp(m_grid_mu, B);
 
     // Ionization
     GyroDistrFct<N_pt_vpll, N_pt_mu> S_in_e{};
-    m_iz_in.compute_term(S_in_e, f_e, m_grid_vpll, v_perp_arr);
+    m_iz_in.compute_term(S_in_e, f_e, m_grid_vpll, grid_vperp);
 
     GyroDistrFct<N_pt_vpll, N_pt_mu> S_sc_e{};
-    m_iz_sc.compute_term(S_sc_e, f_e, m_grid_vpll, v_perp_arr);
+    m_iz_sc.compute_term(S_sc_e, f_e, m_grid_vpll, grid_vperp, m_norm,
+                         m_neutrals);
 
     GyroDistrFct<N_pt_vpll, N_pt_mu> S_ej_e{};
-    m_iz_ej.compute_term(S_ej_e, f_e, m_grid_vpll, v_perp_arr);
+    m_iz_ej.compute_term(S_ej_e, f_e, m_grid_vpll, grid_vperp, m_norm,
+                         m_neutrals);
 
     GyroDistrFct<N_pt_vpll, N_pt_mu> S_rad{};
-    elec_iz_rad(S_rad, f_e, m_grid_vpll, v_perp_arr, m_norm);
+    elec_iz_rad(S_rad, f_e, m_grid_vpll, grid_vperp, m_norm);
 
     GyroDistrFct<N_pt_vpll, N_pt_mu> S_i{};
-    ion_iz(S_i, f_e, m_grid_vpll, v_perp_arr, m_neutrals, m_norm);
+    ion_iz(S_i, f_e, m_grid_vpll, grid_vperp, m_neutrals, m_norm);
 
     // TODO: dressing
 
     // Charge exchange
     GyroDistrFct<N_pt_vpll, N_pt_mu> S_CX_pos{};
     GyroDistrFct<N_pt_vpll, N_pt_mu> S_CX_neg{};
-    ion_cx(S_CX_pos, S_CX_neg, f_i, m_grid_vpll, v_perp_arr, m_neutrals,
+    ion_cx(S_CX_pos, S_CX_neg, f_i, m_grid_vpll, grid_vperp, m_neutrals,
            m_norm);
 
     // Enforce the densities to match
-    double n_in = density(S_in_e, m_grid_vpll, v_perp_arr);
-    double n_sc = density(S_sc_e, m_grid_vpll, v_perp_arr);
-    double n_ej = density(S_ej_e, m_grid_vpll, v_perp_arr);
-    double n_i = density(S_i, m_grid_vpll, v_perp_arr);
-    double n_pos = density(S_CX_pos, m_grid_vpll, v_perp_arr);
-    double n_neg = density(S_CX_neg, m_grid_vpll, v_perp_arr);
+    double n_in = density(S_in_e, m_grid_vpll, grid_vperp);
+    double n_sc = density(S_sc_e, m_grid_vpll, grid_vperp);
+    double n_ej = density(S_ej_e, m_grid_vpll, grid_vperp);
+    double n_i = density(S_i, m_grid_vpll, grid_vperp);
+    double n_pos = density(S_CX_pos, m_grid_vpll, grid_vperp);
+    double n_neg = density(S_CX_neg, m_grid_vpll, grid_vperp);
     S_sc_e = (n_in / n_sc) * S_sc_e;
     S_ej_e = (n_in / n_ej) * S_ej_e;
     S_i = (n_in / n_i) * S_i;
     S_CX_pos = (n_neg / n_pos) * S_CX_pos;
 
-    elec_term = dt * neutral_density * (-S_in_e + S_sc_e + S_sc_e + S_rad);
+    elec_term = dt * neutral_density * (S_sc_e - S_in_e + S_sc_e + S_rad);
     ion_term = dt * neutral_density * (S_i + S_CX_pos - S_CX_neg);
 
     return;

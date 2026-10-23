@@ -16,11 +16,11 @@ int main() {
   constexpr std::size_t N_pt_mu = 24;
 
   constexpr double v_pll_max = 6;
-  constexpr double mu_max = 6;
+  constexpr double mu_max = 18;
 
   constexpr double B_0 = 3;
   constexpr double n_0 = 1e20;
-  constexpr double T_0 = 1e3;
+  constexpr double T_0 = 20;
   constexpr double mass_ratio = 1836;
 
   constexpr double T_N = 4;
@@ -46,6 +46,32 @@ int main() {
   std::ofstream param_file("IZ/input.yaml");
   neutrals.output_params(param_file);
   param_file.close();
+
+  std::size_t constexpr N_r = 1;
+  std::size_t constexpr N_phi = 1;
+  std::size_t constexpr N_theta = 1;
+  FullGyroDft<N_r, N_theta, N_phi, N_pt_v_pll, N_pt_mu> f_e{};
+  FullGyroDft<N_r, N_theta, N_phi, N_pt_v_pll, N_pt_mu> f_i{};
+  Space_array<N_r, N_theta, N_phi> B{};
+  Space_array<N_r, N_theta, N_phi> n_N{};
+  for (std::size_t i_phi = 0; i_phi < N_phi; i_phi++) {
+    for (std::size_t i_r = 0; i_r < N_r; i_r++) {
+      for (std::size_t i_theta = 0; i_theta < N_theta; i_theta++) {
+        f_e[i_phi][i_r][i_theta] =
+            fill_drifting_maxwellian(v_pll_grid, mu_grid, 1., 0.);
+        f_i[i_phi][i_r][i_theta] =
+            fill_drifting_maxwellian(v_pll_grid, mu_grid, 1., 0.);
+        B[i_phi][i_r][i_theta] = 1.;
+        n_N[i_phi][i_r][i_theta] = 0.1;
+      }
+    }
+  }
+
+  FullGyroDft<N_r, N_theta, N_phi, N_pt_v_pll, N_pt_mu> source_e{};
+  FullGyroDft<N_r, N_theta, N_phi, N_pt_v_pll, N_pt_mu> source_i{};
+  neutrals.compute_sources(source_e, source_i, f_e, f_i, B, n_N, 0.5);
+  serialize_2darray(source_e[0][0][0], "IZ/S_e.bin");
+  serialize_2darray(source_i[0][0][0], "IZ/S_i.bin");
 
   return 0;
 }
