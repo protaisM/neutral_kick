@@ -46,20 +46,20 @@ int main() {
 
   std::array<double, N_pt_v_pll> v_pll = linspace<N_pt_v_pll>(-v_max, v_max);
   std::array<double, N_pt_v_perp> v_perp = linspace<N_pt_v_perp>(0, v_max);
-  serialize(v_pll, "CX/v_pll.bin");
-  serialize(v_perp, "CX/v_perp.bin");
+  serialize_array(v_pll, "CX/v_pll.bin");
+  serialize_array(v_perp, "CX/v_perp.bin");
 
   // ions
   GyroDistrFct<N_pt_v_pll, N_pt_v_perp> f_i =
       fill_drifting_maxwellian<N_pt_v_pll, N_pt_v_perp>(v_pll, v_perp, 1., v_0);
-  serialize(f_i, "CX/f_i.bin");
+  serialize_2darray(f_i, "CX/f_i.bin");
 
   // store f_N
   GyroDistrFct<N_pt_v_pll, N_pt_v_perp> f_N =
       fill_drifting_maxwellian<N_pt_v_pll, N_pt_v_perp>(
           v_pll, v_perp, neutrals.temperature / norm_infos.T_0,
           neutrals.v_fluid_pll);
-  serialize(f_N, "CX/f_N.bin");
+  serialize_2darray(f_N, "CX/f_N.bin");
 
   // *******************************************************
   // ***************** Terms computations ******************
@@ -93,8 +93,8 @@ int main() {
   std::cout << "Pos: " << n_pos << std::endl;
   std::cout << "Neg: " << n_neg << std::endl;
 
-  serialize(S_CX_neg, "CX/S_CX_neg.bin");
-  serialize((n_neg / n_pos) * S_CX_pos, "CX/S_CX_pos.bin");
+  serialize_2darray(S_CX_neg, "CX/S_CX_neg.bin");
+  serialize_2darray((n_neg / n_pos) * S_CX_pos, "CX/S_CX_pos.bin");
 
   return 0;
 }

@@ -73,14 +73,14 @@ int main() {
   std::array<double, N_pt_v_pll> v_pll =
       linspace<N_pt_v_pll>(-v_pll_max, v_pll_max);
   std::array<double, N_pt_v_perp> v_perp = linspace<N_pt_v_perp>(0, v_perp_max);
-  serialize(v_pll, "IZ/v_pll.bin");
-  serialize(v_perp, "IZ/v_perp.bin");
+  serialize_array(v_pll, "IZ/v_pll.bin");
+  serialize_array(v_perp, "IZ/v_perp.bin");
 
   // store f_N
   GyroDistrFct<N_pt_v_pll, N_pt_v_perp> f_N = fill_drifting_maxwellian(
       v_pll, v_perp, neutrals.temperature / norm_infos.T_0,
       neutrals.v_fluid_pll);
-  serialize(f_N, "IZ/f_N.bin");
+  serialize_2darray(f_N, "IZ/f_N.bin");
   norm_infos.serialize("IZ/normalisation.bin");
   neutrals.serialize("IZ/neutrals.bin");
 

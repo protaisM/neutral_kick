@@ -1,0 +1,51 @@
+#include <array>
+#include <chrono>
+#include <cmath>
+#include <ctime>
+#include <filesystem>
+#include <fstream>
+#include <iostream>
+#include <memory>
+
+#include "neutrals.hpp"
+#include "numpy_like.hpp"
+
+int main() {
+
+  constexpr std::size_t N_pt_v_pll = 48;
+  constexpr std::size_t N_pt_mu = 24;
+
+  constexpr double v_pll_max = 6;
+  constexpr double mu_max = 6;
+
+  constexpr double B_0 = 3;
+  constexpr double n_0 = 1e20;
+  constexpr double T_0 = 1e3;
+  constexpr double mass_ratio = 1836;
+
+  constexpr double T_N = 4;
+  constexpr double u_pll_N = 0.;
+
+  constexpr double epsilon = 0.3;
+
+  std::array<double, N_pt_v_pll> v_pll_grid =
+      linspace<N_pt_v_pll>(-v_pll_max, v_pll_max);
+  std::array<double, N_pt_mu> mu_grid = linspace<N_pt_mu>(0, mu_max);
+
+  Neutrals<N_pt_v_pll, N_pt_mu> neutrals(v_pll_grid, mu_grid, B_0, n_0, T_0,
+                                         mass_ratio, T_N, u_pll_N,
+                                         1. / (1. - epsilon));
+
+  std::ofstream out;
+  out.open("log.log");
+  neutrals.precompute_all(out);
+  out.close();
+
+  neutrals.serialize();
+
+  std::ofstream param_file("IZ/input.yaml");
+  neutrals.output_params(param_file);
+  param_file.close();
+
+  return 0;
+}

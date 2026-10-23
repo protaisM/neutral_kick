@@ -150,8 +150,8 @@ inline double interp2D_uniform(GyroDistrFct<N_pt_vpll, N_pt_vperp> const &f,
 }
 
 template <std::size_t N_pt_vpll, std::size_t N_pt_vperp>
-void serialize(GyroDistrFct<N_pt_vpll, N_pt_vperp> const &stored_array,
-               std::string filename) {
+void serialize_2darray(GyroDistrFct<N_pt_vpll, N_pt_vperp> const &stored_array,
+                       std::string filename) {
   std::ofstream out(filename, std::ios::binary);
   out.write(reinterpret_cast<const char *>(stored_array.data()),
             sizeof(stored_array));
@@ -159,8 +159,8 @@ void serialize(GyroDistrFct<N_pt_vpll, N_pt_vperp> const &stored_array,
 }
 
 template <std::size_t N_pt_vpll, std::size_t N_pt_vperp>
-void deserialize(GyroDistrFct<N_pt_vpll, N_pt_vperp> &stored_array,
-                 std::string filename) {
+void deserialize_2darray(GyroDistrFct<N_pt_vpll, N_pt_vperp> &stored_array,
+                         std::string filename) {
   std::ifstream in(filename, std::ios::binary);
   if (!in) {
     throw std::runtime_error("Failed to open file for reading");

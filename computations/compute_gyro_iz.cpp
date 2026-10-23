@@ -26,9 +26,9 @@ int main(int argc, char *argv[]) {
   double normalised_n_N = 1.;
 
   std::array<double, N_pt_v_pll> v_pll =
-      deserialize<N_pt_v_pll>("IZ/v_pll.bin");
+      deserialize_array<N_pt_v_pll>("IZ/v_pll.bin");
   std::array<double, N_pt_v_perp> v_perp =
-      deserialize<N_pt_v_perp>("IZ/v_perp.bin");
+      deserialize_array<N_pt_v_perp>("IZ/v_perp.bin");
 
   Normalisation_infos normalisation;
   normalisation.deserialize("IZ/normalisation.bin");
@@ -50,9 +50,8 @@ int main(int argc, char *argv[]) {
     std::string filename = argv[1];
     std::cout << "Using file for f_e: " << filename << '\n';
     dir = "IZ/input_fe";
-    deserialize(f_e, filename);
+    deserialize_2darray(f_e, filename);
 
-    // TODO:Change
     v_0 = pll_fluid_velocity(f_e, v_pll, v_perp);
     norm_Te = temperature(f_e, v_pll, v_perp);
 
@@ -74,7 +73,7 @@ int main(int argc, char *argv[]) {
   file << "T_e: " << norm_Te << " # normalized to T_0" << "\n";
   file << "u_e: " << v_0 << " # normalized to v_{T_0}" << "\n";
   file.close();
-  serialize(f_e, dir + "/f_e.bin");
+  serialize_2darray(f_e, dir + "/f_e.bin");
 
   // *******************************************************
   // ****************** Deserialization ********************
@@ -108,7 +107,7 @@ int main(int argc, char *argv[]) {
   GyroDistrFct<N_pt_v_pll, N_pt_v_perp> S_in_e{};
   iz_in->compute_term(S_in_e, f_e, v_pll, v_perp);
   S_in_e = normalised_n_N * S_in_e;
-  serialize(S_in_e, dir + "/S_in_e.bin");
+  serialize_2darray(S_in_e, dir + "/S_in_e.bin");
   auto end_time = std::chrono::system_clock::now();
   auto elapsed_ns = std::chrono::duration_cast<std::chrono::nanoseconds>(
                         end_time - begin_time)
@@ -120,7 +119,7 @@ int main(int argc, char *argv[]) {
   GyroDistrFct<N_pt_v_pll, N_pt_v_perp> S_sc_e{};
   iz_sc->compute_term(S_sc_e, f_e, v_pll, v_perp, normalisation, neutrals);
   S_sc_e = normalised_n_N * S_sc_e;
-  serialize(S_sc_e, dir + "/S_sc_e.bin");
+  serialize_2darray(S_sc_e, dir + "/S_sc_e.bin");
   end_time = std::chrono::system_clock::now();
   elapsed_ns = std::chrono::duration_cast<std::chrono::nanoseconds>(end_time -
                                                                     begin_time)
@@ -132,7 +131,7 @@ int main(int argc, char *argv[]) {
   GyroDistrFct<N_pt_v_pll, N_pt_v_perp> S_ej_e{};
   iz_ej->compute_term(S_ej_e, f_e, v_pll, v_perp, normalisation, neutrals);
   S_ej_e = normalised_n_N * S_ej_e;
-  serialize(S_ej_e, dir + "/S_ej_e.bin");
+  serialize_2darray(S_ej_e, dir + "/S_ej_e.bin");
   end_time = std::chrono::system_clock::now();
   elapsed_ns = std::chrono::duration_cast<std::chrono::nanoseconds>(end_time -
                                                                     begin_time)
@@ -144,7 +143,7 @@ int main(int argc, char *argv[]) {
   GyroDistrFct<N_pt_v_pll, N_pt_v_perp> S_rad{};
   elec_iz_rad(S_rad, f_e, v_pll, v_perp, normalisation);
   S_rad = normalised_n_N * S_rad;
-  serialize(S_rad, dir + "/S_rad.bin");
+  serialize_2darray(S_rad, dir + "/S_rad.bin");
   end_time = std::chrono::system_clock::now();
   elapsed_ns = std::chrono::duration_cast<std::chrono::nanoseconds>(end_time -
                                                                     begin_time)
@@ -156,7 +155,7 @@ int main(int argc, char *argv[]) {
   GyroDistrFct<N_pt_v_pll, N_pt_v_perp> S_i{};
   ion_iz(S_i, f_e, v_pll, v_perp, neutrals, normalisation);
   S_i = normalised_n_N * S_i;
-  serialize(S_i, dir + "/S_i.bin");
+  serialize_2darray(S_i, dir + "/S_i.bin");
   end_time = std::chrono::system_clock::now();
   elapsed_ns = std::chrono::duration_cast<std::chrono::nanoseconds>(end_time -
                                                                     begin_time)

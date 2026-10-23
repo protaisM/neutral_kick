@@ -39,8 +39,8 @@ inline bool similar(double const x, double const y, double const precision) {
 
 // serialization
 template <std::size_t Size>
-void serialize(std::array<double, Size> const &stored_array,
-               std::string filename) {
+void serialize_array(std::array<double, Size> const &stored_array,
+                     std::string filename) {
   std::ofstream out(filename, std::ios::binary);
   out.write(reinterpret_cast<const char *>(stored_array.data()),
             stored_array.size() * sizeof(double));
@@ -48,7 +48,7 @@ void serialize(std::array<double, Size> const &stored_array,
 }
 
 template <std::size_t Size>
-std::array<double, Size> deserialize(const std::string &filename) {
+std::array<double, Size> deserialize_array(const std::string &filename) {
   std::array<double, Size> loaded_array;
   std::ifstream in(filename, std::ios::binary);
   if (!in) {

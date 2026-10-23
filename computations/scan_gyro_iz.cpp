@@ -77,9 +77,9 @@ int main() {
   std::array<double, N_temp> temp_arr = linspace<N_temp>(T_e_min, T_e_max);
 
   std::array<double, N_pt_v_pll> v_pll =
-      deserialize<N_pt_v_pll>("IZ/v_pll.bin");
+      deserialize_array<N_pt_v_pll>("IZ/v_pll.bin");
   std::array<double, N_pt_v_perp> v_perp =
-      deserialize<N_pt_v_perp>("IZ/v_perp.bin");
+      deserialize_array<N_pt_v_perp>("IZ/v_perp.bin");
 
   for (std::size_t i_temp = 0; i_temp < N_temp; i_temp++) {
     double norm_Te = temp_arr[i_temp];
@@ -96,7 +96,8 @@ int main() {
     GyroDistrFct<N_pt_v_pll, N_pt_v_perp> f_e =
         fill_drifting_maxwellian<N_pt_v_pll, N_pt_v_perp>(v_pll, v_perp,
                                                           norm_Te, v_0);
-    serialize(f_e, dir + "/f_e.bin");
+    serialize_2darray(
+        f_e, dir + "/f_e.bin");
 
     // *******************************************************
     // ***************** Terms computations ******************
@@ -105,27 +106,28 @@ int main() {
     GyroDistrFct<N_pt_v_pll, N_pt_v_perp> S_in_e{};
     iz_in->compute_term(S_in_e, f_e, v_pll, v_perp);
     S_in_e = normalised_n_N * S_in_e;
-    serialize(S_in_e, dir + "/S_in_e.bin");
+    serialize_2darray(
+        S_in_e, dir + "/S_in_e.bin");
 
     GyroDistrFct<N_pt_v_pll, N_pt_v_perp> S_sc_e{};
     iz_sc->compute_term(S_sc_e, f_e, v_pll, v_perp, normalisation, neutrals);
     S_sc_e = normalised_n_N * S_sc_e;
-    serialize(S_sc_e, dir + "/S_sc_e.bin");
+    serialize_2darray(S_sc_e, dir + "/S_sc_e.bin");
 
     GyroDistrFct<N_pt_v_pll, N_pt_v_perp> S_ej_e{};
     iz_ej->compute_term(S_ej_e, f_e, v_pll, v_perp, normalisation, neutrals);
     S_ej_e = normalised_n_N * S_ej_e;
-    serialize(S_ej_e, dir + "/S_ej_e.bin");
+    serialize_2darray(S_ej_e, dir + "/S_ej_e.bin");
 
     GyroDistrFct<N_pt_v_pll, N_pt_v_perp> S_rad{};
     elec_iz_rad(S_rad, f_e, v_pll, v_perp, normalisation);
     S_rad = normalised_n_N * S_rad;
-    serialize(S_rad, dir + "/S_rad.bin");
+    serialize_2darray(S_rad, dir + "/S_rad.bin");
 
     GyroDistrFct<N_pt_v_pll, N_pt_v_perp> S_i{};
     ion_iz(S_i, f_e, v_pll, v_perp, neutrals, normalisation);
     S_i = normalised_n_N * S_i;
-    serialize(S_i, dir + "/S_i.bin");
+    serialize_2darray(S_i, dir + "/S_i.bin");
 
     std::cout << "Terms computed: " << i_temp + 1 << " on " << N_temp
               << std::endl;

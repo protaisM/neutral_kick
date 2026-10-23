@@ -52,15 +52,15 @@ int main() {
 
   std::array<double, N_pt_v_pll> v_pll = linspace<N_pt_v_pll>(-v_max, v_max);
   std::array<double, N_pt_v_perp> v_perp = linspace<N_pt_v_perp>(0, v_max);
-  serialize(v_pll, dir + "/v_pll.bin");
-  serialize(v_perp, dir + "/v_perp.bin");
+  serialize_array(v_pll, dir + "/v_pll.bin");
+  serialize_array(v_perp, dir + "/v_perp.bin");
 
   // store f_N
   GyroDistrFct<N_pt_v_pll, N_pt_v_perp> f_N =
       fill_drifting_maxwellian<N_pt_v_pll, N_pt_v_perp>(
           v_pll, v_perp, neutrals.temperature / normalisation.T_0,
           neutrals.v_fluid_pll);
-  serialize(f_N, dir + "/f_N.bin");
+  serialize_2darray(f_N, dir + "/f_N.bin");
   normalisation.serialize(dir + "/normalisation.bin");
   neutrals.serialize(dir + "/neutrals.bin");
 
@@ -95,8 +95,8 @@ int main() {
   constexpr std::size_t N_vel = 16;
   std::array<double, N_temp> temp_arr = linspace<N_temp>(T_e_min, T_e_max);
   std::array<double, N_vel> vel_arr = linspace<N_vel>(v_e_min, v_e_max);
-  serialize(temp_arr, dir + "/T_arr.bin");
-  serialize(vel_arr, dir + "/u_arr.bin");
+  serialize_array(temp_arr, dir + "/T_arr.bin");
+  serialize_array(vel_arr, dir + "/u_arr.bin");
 
   // *******************************************************
   // ***************** Terms computations ******************
@@ -176,13 +176,13 @@ int main() {
   // ******************* Serialization *********************
   // *******************************************************
 
-  serialize(kin_density, dir + "/kin_density.bin");
-  serialize(kin_flux, dir + "/kin_flux.bin");
-  serialize(kin_energy, dir + "/kin_energy.bin");
+  serialize_2darray(kin_density, dir + "/kin_density.bin");
+  serialize_2darray(kin_flux, dir + "/kin_flux.bin");
+  serialize_2darray(kin_energy, dir + "/kin_energy.bin");
 
-  serialize(fluid_density, dir + "/fluid_density.bin");
-  serialize(fluid_flux, dir + "/fluid_flux.bin");
-  serialize(fluid_energy, dir + "/fluid_energy.bin");
+  serialize_2darray(fluid_density, dir + "/fluid_density.bin");
+  serialize_2darray(fluid_flux, dir + "/fluid_flux.bin");
+  serialize_2darray(fluid_energy, dir + "/fluid_energy.bin");
 
   return 0;
 }

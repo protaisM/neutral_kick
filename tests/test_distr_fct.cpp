@@ -120,8 +120,8 @@ int main() {
 
   // test of serialization
   std::array<double, 500> to_serialize = linspace<500>(1, 2);
-  serialize(to_serialize, "serialization");
-  std::array<double, 500> serialized = deserialize<500>("serialization");
+  serialize_array(to_serialize, "serialization");
+  std::array<double, 500> serialized = deserialize_array<500>("serialization");
   double error = 0;
   for (unsigned int i = 0; i < 500; i++) {
     error += std::abs(to_serialize[i] - serialized[i]);

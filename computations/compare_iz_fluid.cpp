@@ -46,9 +46,9 @@ int main() {
             << std::pow(normalisation.sqrt_mi_me, 2) << std::endl;
 
   std::array<double, N_pt_v_pll> v_pll =
-      deserialize<N_pt_v_pll>("IZ/v_pll.bin");
+      deserialize_array<N_pt_v_pll>("IZ/v_pll.bin");
   std::array<double, N_pt_v_perp> v_perp =
-      deserialize<N_pt_v_perp>("IZ/v_perp.bin");
+      deserialize_array<N_pt_v_perp>("IZ/v_perp.bin");
 
   std::unique_ptr<Elec_IZ_in<N_pt_v_pll, N_pt_v_perp, vperp_precision>> iz_in =
       std::make_unique<Elec_IZ_in<N_pt_v_pll, N_pt_v_perp, vperp_precision>>();
@@ -89,8 +89,8 @@ int main() {
 
   std::array<double, N_temp> temp_arr = linspace<N_temp>(T_e_min, T_e_max);
   std::array<double, N_vel> vel_arr = linspace<N_vel>(v_e_min, v_e_max);
-  serialize(temp_arr, "COMP/T_arr.bin");
-  serialize(vel_arr, "COMP/u_arr.bin");
+  serialize_array(temp_arr, "COMP/T_arr.bin");
+  serialize_array(vel_arr, "COMP/u_arr.bin");
 
   // *******************************************************
   // ***************** Terms computations ******************
@@ -172,13 +172,13 @@ int main() {
   // ******************* Serialization *********************
   // *******************************************************
 
-  serialize(kin_density, "COMP/kin_density");
-  serialize(kin_flux, "COMP/kin_flux");
-  serialize(kin_energy, "COMP/kin_energy");
+  serialize_2darray(kin_density, "COMP/kin_density");
+  serialize_2darray(kin_flux, "COMP/kin_flux");
+  serialize_2darray(kin_energy, "COMP/kin_energy");
 
-  serialize(fluid_density, "COMP/fluid_density");
-  serialize(fluid_flux, "COMP/fluid_flux");
-  serialize(fluid_energy, "COMP/fluid_energy");
+  serialize_2darray(fluid_density, "COMP/fluid_density");
+  serialize_2darray(fluid_flux, "COMP/fluid_flux");
+  serialize_2darray(fluid_energy, "COMP/fluid_energy");
 
   return 0;
 }
