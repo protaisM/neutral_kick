@@ -645,7 +645,7 @@ def plot_data_discr_w_temp(to_plot):
     kin_total = np.array(to_plot["kin_total"])
 
     tools._set_plot_style()
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(12, 5))
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(9, 4), dpi=400)
 
     quantities = [(fluid_ej, kin_ej, "o", "-", "(1)"),
                   (fluid_diff, kin_diff, "x", "-", "(2)"),
@@ -687,7 +687,7 @@ def plot_data_discr_w_temp(to_plot):
         ax.set_xlabel(r"$T_e[eV]$")
         ax.tick_params(direction="in", top=True, right=True)
 
-    ax1.legend(frameon=True, fontsize=8, loc="upper left")
+    ax1.legend(frameon=True, loc="upper left")
     ax1.set_ylabel(r"$S^{(r)}_{n,e}\ [n_0\Omega_{c,i}]$")
     ax2.set_ylabel(r"$S^{(r)}_{n,e}/S_{n,e}^\mathrm{iz}\ [/]$")
 
@@ -705,7 +705,7 @@ def plot_discr_w_temp(to_plot):
     kin_tails = to_plot["kin_tails"]
 
     tools._set_plot_style()
-    fig, (ax1) = plt.subplots(1, 1, figsize=(7.5, 5))
+    fig, (ax1) = plt.subplots(1, 1, figsize=(6, 4), dpi=400)
 
     quantities = [(fluid_ej, kin_ej, "o", "-", "(1)"),
                   (fluid_diff, kin_diff, "x", "-", "(2)"),
@@ -734,7 +734,7 @@ def plot_discr_w_temp(to_plot):
     ax1.set_xlabel(r"$T_e[eV]$")
     ax1.tick_params(direction="in", top=True, right=True)
 
-    ax1.legend(frameon=True, fontsize=8, loc="upper left")
+    ax1.legend(frameon=True, loc="upper left")
     ax1.set_ylabel(r"$S^{(r)}_{n,e}\ [n_0\Omega_{c,i}]$")
 
     fig.tight_layout()
