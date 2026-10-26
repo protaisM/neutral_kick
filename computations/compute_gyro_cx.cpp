@@ -42,8 +42,6 @@ int main(int argc, char *argv[]) {
   std::array<double, N_pt_v_pll> v_pll =
       linspace<N_pt_v_pll>(-vpll_max, vpll_max);
   std::array<double, N_pt_v_perp> v_perp = linspace<N_pt_v_perp>(0, vperp_max);
-  serialize_array(v_pll, "CX/v_pll.bin");
-  serialize_array(v_perp, "CX/v_perp.bin");
 
   std::string dir{};
   GyroDistrFct<N_pt_v_pll, N_pt_v_perp> f_i{};
@@ -85,6 +83,8 @@ int main(int argc, char *argv[]) {
   file << "v_N: " << neutrals.v_fluid_pll << " # normalized to v_{T_N}" << "\n";
   file.close();
   serialize_2darray(f_i, dir + "/f_i.bin");
+  serialize_array(v_pll, dir + "/v_pll.bin");
+  serialize_array(v_perp, dir + "/v_perp.bin");
 
   // store f_N
   GyroDistrFct<N_pt_v_pll, N_pt_v_perp> f_N =
