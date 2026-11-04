@@ -30,7 +30,10 @@ int main() {
 
   std::array<double, N_pt_v_pll> v_pll_grid =
       linspace<N_pt_v_pll>(-v_pll_max, v_pll_max);
-  std::array<double, N_pt_mu> mu_grid = linspace<N_pt_mu>(0, mu_max);
+  std::array<double, N_pt_mu> mu_grid = linspace<N_pt_mu>(0, std::sqrt(mu_max));
+  for (std::size_t i_mu = 0; i_mu < N_pt_mu; i_mu++) {
+    mu_grid[i_mu] = mu_grid[i_mu] * mu_grid[i_mu];
+  }
 
   Neutrals<N_pt_v_pll, N_pt_mu> neutrals(v_pll_grid, mu_grid, B_0, n_0, T_0,
                                          mass_ratio, T_N, u_pll_N,
