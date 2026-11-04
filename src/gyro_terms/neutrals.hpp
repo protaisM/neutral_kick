@@ -194,7 +194,7 @@ private:
     S_i = (n_in / n_i) * S_i;
     S_CX_pos = (n_neg / n_pos) * S_CX_pos;
 
-    elec_term = dt * neutral_density * (S_sc_e - S_in_e + S_sc_e + S_rad);
+    elec_term = dt * neutral_density * (S_sc_e - S_in_e + S_ej_e + S_rad);
     ion_term = dt * neutral_density * (S_i + S_CX_pos - S_CX_neg);
 
     return;
