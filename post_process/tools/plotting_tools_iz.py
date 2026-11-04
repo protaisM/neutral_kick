@@ -75,7 +75,7 @@ def plot_all_kin_terms_iz(common, simulation,
 
     # Remove y ticks/labels from all but the and the first plot
     for ax in axs[1:]:
-        # ax.set_xticks([1, 2, 3])
+        # ax.set_xticks([0, 2, 4])
         ax.set_yticks([])
 
     # Colorbars
@@ -84,9 +84,15 @@ def plot_all_kin_terms_iz(common, simulation,
         ax.set_xlabel(r"$v_\perp[v_{T_0}]$")
         tools._add_zero_line(ax)
         cbar = fig.colorbar(im, ax=ax, fraction=0.03,
-                            pad=0.09, shrink=0.9,
+                            pad=0.09, shrink=0.9, aspect=9,
                             orientation="horizontal")
+        if im == im_ej:
+            cbar_ej = cbar
+        if im == im_rad:
+            cbar_rad = cbar
         cbar.ax.tick_params(labelsize=7)
+    cbar_ej.set_ticks([0, 1e-6, 1e-4, 1e-2])
+    cbar_rad.set_ticks([-1e-5, 0, 1e-5])
 
     axs_1d = (ax_fe_1d, ax_fN_1d, ax_in_1d,
               ax_sc_1d, ax_ej_1d, ax_rad_1d)

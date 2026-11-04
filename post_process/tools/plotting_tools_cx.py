@@ -83,6 +83,9 @@ def plot_error_grid(scans):
                                       aspect="auto", cmap="plasma",
                                       vmin=vmin, vmax=vmax,
                                       interpolation="nearest", rasterized=True)
+            contours = axs[row, col].contour(error, 5,
+                                             colors="black", origin="lower", extent=extent)
+            plt.clabel(contours, fmt='%2.2f', inline=True)
 
             name = "Momentum" if quantity == "flux" else "Energy"
             print(TN)

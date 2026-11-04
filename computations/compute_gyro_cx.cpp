@@ -15,8 +15,8 @@
 
 int main(int argc, char *argv[]) {
 
-  constexpr std::size_t N_pt_v_pll = 128;
-  constexpr std::size_t N_pt_v_perp = 64;
+  constexpr std::size_t N_pt_v_pll = 256;
+  constexpr std::size_t N_pt_v_perp = 128;
   constexpr double vpll_max = 6;
   constexpr double vperp_max = 6;
 
