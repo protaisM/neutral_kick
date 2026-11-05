@@ -1,6 +1,7 @@
 #pragma once
 
 #include "distr_fct.hpp"
+#include "dressing.hpp"
 #include "elec_iz_ej.hpp"
 #include "elec_iz_in.hpp"
 #include "elec_iz_rad.hpp"
@@ -102,6 +103,7 @@ public:
 
   void precompute_all(std::ofstream &log) {
     const double vperp_max = std::sqrt(2 * m_grid_mu[N_pt_mu - 1] * m_B_max);
+
     auto begin_time = std::chrono::system_clock::now();
     m_iz_in.precompute_neutrals(m_neutrals, m_grid_vpll, vperp_max, m_norm);
     auto elapsed_ns = std::chrono::duration_cast<std::chrono::nanoseconds>(
@@ -154,6 +156,7 @@ private:
                            GyroDistrFct<N_pt_vpll, N_pt_mu> const &f_e,
                            GyroDistrFct<N_pt_vpll, N_pt_mu> const &f_i,
                            double dt, double B, double neutral_density) {
+
     std::array<double, N_pt_mu> grid_vperp = from_mu_to_vperp(m_grid_mu, B);
 
     // Ionization
@@ -174,7 +177,18 @@ private:
     GyroDistrFct<N_pt_vpll, N_pt_mu> S_i{};
     ion_iz(S_i, f_e, m_grid_vpll, grid_vperp, m_neutrals, m_norm);
 
-    // TODO: dressing
+    // dressing of the terms
+    const double norm_Te = temperature(f_e, m_grid_vpll, grid_vperp);
+    const double norm_ne = density(f_e, m_grid_vpll, grid_vperp);
+    std::cout << norm_Te << std::endl;
+    std::cout << norm_ne << std::endl;
+    const double D_n = density_dressing(norm_Te, norm_ne, m_norm);
+    const double D_E = energy_dressing(norm_Te, norm_ne, m_norm);
+    S_in_e = D_n * S_in_e;
+    S_sc_e = D_n * S_sc_e;
+    S_ej_e = D_n * S_ej_e;
+    S_rad = D_E * S_rad;
+    S_i = D_n * S_i;
 
     // Charge exchange
     GyroDistrFct<N_pt_vpll, N_pt_mu> S_CX_pos{};
@@ -183,12 +197,12 @@ private:
            m_norm);
 
     // Enforce the densities to match
-    double n_in = density(S_in_e, m_grid_vpll, grid_vperp);
-    double n_sc = density(S_sc_e, m_grid_vpll, grid_vperp);
-    double n_ej = density(S_ej_e, m_grid_vpll, grid_vperp);
-    double n_i = density(S_i, m_grid_vpll, grid_vperp);
-    double n_pos = density(S_CX_pos, m_grid_vpll, grid_vperp);
-    double n_neg = density(S_CX_neg, m_grid_vpll, grid_vperp);
+    const double n_in = density(S_in_e, m_grid_vpll, grid_vperp);
+    const double n_sc = density(S_sc_e, m_grid_vpll, grid_vperp);
+    const double n_ej = density(S_ej_e, m_grid_vpll, grid_vperp);
+    const double n_i = density(S_i, m_grid_vpll, grid_vperp);
+    const double n_pos = density(S_CX_pos, m_grid_vpll, grid_vperp);
+    const double n_neg = density(S_CX_neg, m_grid_vpll, grid_vperp);
     S_sc_e = (n_in / n_sc) * S_sc_e;
     S_ej_e = (n_in / n_ej) * S_ej_e;
     S_i = (n_in / n_i) * S_i;
