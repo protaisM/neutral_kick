@@ -62,7 +62,7 @@ def plot_error_grid(scans):
             fluid = -data[f"fluid_{quantity}"]
 
             error = np.where(np.abs(kin) > 1e-14,
-                             100 * (kin - fluid) / kin, 0.0)
+                             100 * (kin - fluid) / fluid, 0.0)
             errors.append(error)
 
     # Shared color limits across all four plots.

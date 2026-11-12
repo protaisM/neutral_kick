@@ -540,10 +540,10 @@ def _plot_diff_ratio(ax, common, sim, cmap="RdBu_r"):
     v_pll = common["v_pll"]
     v_perp = common["v_perp"]
     extent = tools._heatmap_extent(v_pll, v_perp)
-    color_norm = Normalize(vmin=-1, vmax=1)
+    color_norm = Normalize(vmin=-2, vmax=2)
 
     mask_agree = (sim["kin"] * sim["fluid"] > 0)
-    data = np.abs(sim["kin"] - sim["fluid"]) / \
+    data = 2 * np.abs(sim["kin"] - sim["fluid"]) / \
         (np.abs(sim["kin"]) + np.abs(sim["fluid"]))
     signed_data = np.where(mask_agree, data, -data)
 
