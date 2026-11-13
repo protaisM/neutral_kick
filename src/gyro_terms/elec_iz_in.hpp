@@ -35,17 +35,19 @@ inline double compute_G_I(double delta_v_pll, double v_perp, double w_perp,
          trapz_integrate(integrand, theta_arr<theta_precision>);
 }
 
-template <std::size_t N_pt_vpll, std::size_t N_pt_vperp,
-          std::size_t vperp_precision>
+template <std::size_t N_pt_vpll, std::size_t N_pt_vperp, std::size_t N_pt_table,
+          std::size_t N_pt_wperp = N_pt_table>
 struct Elec_IZ_in {
-  GyroDistrFct<N_pt_vpll, vperp_precision> m_G_N;
-  std::array<double, vperp_precision> m_vperp_arr_precomputation;
+  GyroDistrFct<N_pt_vpll, N_pt_table> m_G_N;
+  std::array<double, N_pt_table> m_vperp_table;
+  std::array<double, N_pt_wperp> m_wperp_table;
 
   void precompute_neutrals(Neutrals_Infos const neutrals,
                            std::array<double, N_pt_vpll> const &v_pll_arr,
                            double const v_perp_max,
                            Normalisation_infos const normalisation) {
-    m_vperp_arr_precomputation = linspace<vperp_precision>(0., v_perp_max);
+    m_vperp_table = linspace<N_pt_table>(0., v_perp_max);
+    m_wperp_table = linspace<N_pt_wperp>(0., v_perp_max);
 
     double ratio_vTe_vTN = normalisation.sqrt_mi_me *
                            std::sqrt(normalisation.T_0 / neutrals.temperature);
@@ -54,8 +56,8 @@ struct Elec_IZ_in {
     for (std::size_t i_vpll = 0; i_vpll < N_pt_vpll; i_vpll++) {
       double v_pll = v_pll_arr[i_vpll];
 
-      for (std::size_t i_vperp = 0; i_vperp < vperp_precision; i_vperp++) {
-        double v_perp = m_vperp_arr_precomputation[i_vperp];
+      for (std::size_t i_vperp = 0; i_vperp < N_pt_table; i_vperp++) {
+        double v_perp = m_vperp_table[i_vperp];
 
         // computations of G_N
         // double integration in w_pll and w_perp
@@ -65,10 +67,9 @@ struct Elec_IZ_in {
           double delta_vpll =
               v_pll - ratio_vTN_vTe * w_pll; // normalised to vTe
 
-          std::array<double, vperp_precision> integrand_wperp{};
-          for (std::size_t i_wperp = 0; i_wperp < vperp_precision; i_wperp++) {
-            double w_perp =
-                m_vperp_arr_precomputation[i_wperp]; // normalised to vTN
+          std::array<double, N_pt_wperp> integrand_wperp{};
+          for (std::size_t i_wperp = 0; i_wperp < N_pt_wperp; i_wperp++) {
+            double w_perp = m_wperp_table[i_wperp]; // normalised to vTN
 
             double G_I = compute_G_I<8>(delta_vpll, v_perp,
                                         ratio_vTN_vTe * w_perp, normalisation);
@@ -82,7 +83,7 @@ struct Elec_IZ_in {
           }
           // integrate once
           integrand_wpll[i_wpll] =
-              trapz_integrate(integrand_wperp, m_vperp_arr_precomputation);
+              trapz_integrate(integrand_wperp, m_wperp_table);
         }
 
         // integrate twice
@@ -103,8 +104,8 @@ struct Elec_IZ_in {
         double v_perp = v_perp_arr[i_vperp];
         double v_pll = v_pll_arr[i_vpll];
 
-        double G_N = interp2D_uniform(
-            m_G_N, v_pll_arr, m_vperp_arr_precomputation, v_pll, v_perp);
+        double G_N =
+            interp2D_uniform(m_G_N, v_pll_arr, m_vperp_table, v_pll, v_perp);
         out[i_vpll][i_vperp] = 2 * f_e_v * G_N;
       }
     }
@@ -113,8 +114,8 @@ struct Elec_IZ_in {
   void serialize(std::string filename) const {
     std::ofstream out(filename, std::ios::binary);
     out.write(reinterpret_cast<const char *>(m_G_N.data()), sizeof(m_G_N));
-    out.write(reinterpret_cast<const char *>(m_vperp_arr_precomputation.data()),
-              sizeof(m_vperp_arr_precomputation));
+    out.write(reinterpret_cast<const char *>(m_vperp_table.data()),
+              sizeof(m_vperp_table));
     out.close();
   }
 
@@ -125,8 +126,8 @@ struct Elec_IZ_in {
     }
 
     in.read(reinterpret_cast<char *>(m_G_N.data()), sizeof(m_G_N));
-    in.read(reinterpret_cast<char *>(m_vperp_arr_precomputation.data()),
-            sizeof(m_vperp_arr_precomputation));
+    in.read(reinterpret_cast<char *>(m_vperp_table.data()),
+            sizeof(m_vperp_table));
     if (!in) {
       throw std::runtime_error("Failed to read array data");
     }
