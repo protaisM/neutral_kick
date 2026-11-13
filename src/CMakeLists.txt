@@ -1,4 +1,4 @@
 add_subdirectory(gyro_terms)
 add_subdirectory(fluid_terms)
-add_subdirectory(data)
+add_subdirectory(utils)
 add_subdirectory(physical_quantities)

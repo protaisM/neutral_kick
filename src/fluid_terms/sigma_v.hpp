@@ -24,7 +24,7 @@ double normalised_sigma_v_iz(std::function<double(double)> cross_section,
     double v = v_arr[i];
     double E = 0.5 * v * v;
     double sigma = cross_section(E * temperature);
-    integrand[i] = sigma * std::abs(std::pow(v, 3)) * fe_v[i];
+    integrand[i] = sigma * std::abs(std::pow(v, 3.)) * fe_v[i];
   }
   return norm.elec_thermal_velocity_T0() * std::sqrt(norm_temperature) *
          norm.n_0 * trapz_integrate(integrand, v_arr) /
