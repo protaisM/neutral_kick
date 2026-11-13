@@ -44,6 +44,7 @@ int main() {
   neutrals.temperature = 4;
   neutrals.v_fluid_pll = 0;
 
+  // test for the incident term
   Elec_IZ_in<N_pt_v_pll, N_pt_v_perp, vperp_precision_low, w_perp_precision>
       iz_in_low;
   Elec_IZ_in<N_pt_v_pll, N_pt_v_perp, vperp_precision_mid, w_perp_precision>
@@ -54,12 +55,6 @@ int main() {
   iz_in_mid.precompute_neutrals(neutrals, v_pll, v_max, normalisation);
   iz_in_high.precompute_neutrals(neutrals, v_pll, v_max, normalisation);
 
-  // std::unique_ptr<
-  //     Elec_IZ_sc<N_pt_v_pll, N_pt_v_perp, u_precision, vperp_precision_low>>
-  //     iz_sc = std::make_unique<
-  //         Elec_IZ_sc<N_pt_v_pll, N_pt_v_perp, u_precision,
-  //         vperp_precision>>();
-  // iz_sc->precompute_neutrals(neutrals, v_pll, v_max + 1, normalisation);
   // std::unique_ptr<
   //     Elec_IZ_ej<N_pt_v_pll, N_pt_v_perp, u_precision, vperp_precision>>
   //     iz_ej = std::make_unique<
@@ -78,9 +73,6 @@ int main() {
   GFct S_in_high{};
   iz_in_high.compute_term(S_in_high, f_e, v_pll, v_perp);
 
-  // GyroDistrFct<N_pt_v_pll, N_pt_v_perp> S_sc_e{};
-  // iz_sc->compute_term(S_sc_e, f_e, v_pll, v_perp, normalisation,
-  // neutrals); GyroDistrFct<N_pt_v_pll, N_pt_v_perp> S_ej_e{};
   // iz_ej->compute_term(S_ej_e, f_e, v_pll, v_perp, normalisation,
   // neutrals); GyroDistrFct<N_pt_v_pll, N_pt_v_perp> S_rad{};
   // elec_iz_rad(S_rad, f_e, v_pll, v_perp, normalisation);
@@ -90,6 +82,33 @@ int main() {
   assert(similar(abs_max(S_in_low - S_in_mid) / abs_max(S_in_low + S_in_mid),
                  0., M_PRECISION));
   assert(similar(abs_max(S_in_mid - S_in_high) / abs_max(S_in_mid + S_in_high),
+                 0., M_PRECISION));
+
+  // test for the scattered term
+  Elec_IZ_sc<N_pt_v_pll, N_pt_v_perp, u_precision, vperp_precision_low,
+             w_perp_precision>
+      iz_sc_low;
+  Elec_IZ_sc<N_pt_v_pll, N_pt_v_perp, u_precision, vperp_precision_mid,
+             w_perp_precision>
+      iz_sc_mid;
+  Elec_IZ_sc<N_pt_v_pll, N_pt_v_perp, u_precision, vperp_precision_high,
+             w_perp_precision>
+      iz_sc_high;
+  iz_sc_low.precompute_neutrals(neutrals, v_pll, v_max, normalisation);
+  iz_sc_mid.precompute_neutrals(neutrals, v_pll, v_max, normalisation);
+  iz_sc_high.precompute_neutrals(neutrals, v_pll, v_max, normalisation);
+
+  GFct S_sc_low{};
+  iz_sc_low.compute_term(S_sc_low, f_e, v_pll, v_perp, normalisation, neutrals);
+  GFct S_sc_mid{};
+  iz_sc_mid.compute_term(S_sc_mid, f_e, v_pll, v_perp, normalisation, neutrals);
+  GFct S_sc_high{};
+  iz_sc_high.compute_term(S_sc_high, f_e, v_pll, v_perp, normalisation,
+                          neutrals);
+
+  assert(similar(abs_max(S_sc_low - S_sc_mid) / abs_max(S_sc_low + S_sc_mid),
+                 0., M_PRECISION));
+  assert(similar(abs_max(S_sc_mid - S_sc_high) / abs_max(S_sc_mid + S_sc_high),
                  0., M_PRECISION));
 
   return 0;

@@ -20,8 +20,9 @@ create_u_arr_sc(double v_pll, double v_perp, double norm_v_max,
   /*
    * This function takes a point in velocity (v_pll, v_perp)
    * and output the grid in u that needs to be considered for electrons
-   * scattering. For this, it needs to have the maximal velocity norm that could
-   * be considered, along with all the normalisation and neutral informations.
+   * scattering. For this, it needs to have the maximal velocity norm
+   * (norm_v_max) that could be considered, along with all the normalisation
+   * (normalisation) and neutral informations (neutrals).
    */
 
   const double normalised_E_I = E_I / normalisation.T_0;
@@ -81,18 +82,21 @@ inline double compute_G_sc(double delta_v_pll, double v_perp, double w_perp,
 }
 
 template <std::size_t N_pt_vpll, std::size_t N_pt_vperp,
-          std::size_t norm_u_precision, std::size_t vperp_precision>
+          std::size_t norm_u_precision, std::size_t N_pt_table,
+          std::size_t N_pt_wperp = N_pt_table>
 struct Elec_IZ_sc {
-  std::array<std::array<std::array<double, norm_u_precision>, vperp_precision>,
+  std::array<std::array<std::array<double, norm_u_precision>, N_pt_table>,
              N_pt_vpll>
       m_G_N;
-  std::array<double, vperp_precision> m_vperp_arr_precomputation;
+  std::array<double, N_pt_table> m_vperp_table;
 
   void precompute_neutrals(Neutrals_Infos const &neutrals,
                            std::array<double, N_pt_vpll> const &v_pll_arr,
                            double const v_perp_max,
                            Normalisation_infos const &normalisation) {
-    m_vperp_arr_precomputation = linspace<vperp_precision>(0., v_perp_max);
+    m_vperp_table = linspace<N_pt_table>(0., v_perp_max);
+    const std::array<double, N_pt_wperp> wperp_arr =
+        linspace<N_pt_wperp>(0., v_perp_max);
 
     const double ratio_vTN_vTe =
         1. / (normalisation.sqrt_mi_me *
@@ -102,16 +106,15 @@ struct Elec_IZ_sc {
         std::sqrt(v_pll_arr[N_pt_vpll - 1] * v_pll_arr[N_pt_vpll - 1] +
                   v_perp_max * v_perp_max);
 
-    // we take the same grid in w as in v
-    GyroDistrFct<N_pt_vpll, vperp_precision> f_N_w =
-        fill_drifting_maxwellian(v_pll_arr, m_vperp_arr_precomputation,
+    GyroDistrFct<N_pt_vpll, N_pt_wperp> f_N_w =
+        fill_drifting_maxwellian(v_pll_arr, wperp_arr,
                                  1., // = T_N / T_N
                                  neutrals.v_fluid_pll);
 
     for (unsigned int i_vpll = 0; i_vpll < N_pt_vpll; i_vpll++) {
-      for (unsigned int i_vperp = 0; i_vperp < vperp_precision; i_vperp++) {
+      for (unsigned int i_vperp = 0; i_vperp < N_pt_table; i_vperp++) {
         const double v_pll = v_pll_arr[i_vpll];
-        const double v_perp = m_vperp_arr_precomputation[i_vperp];
+        const double v_perp = m_vperp_table[i_vperp];
 
         // the grid in u depends on v to not integrate a bunch of zeros
         const std::array<double, norm_u_precision> norm_u_arr =
@@ -130,11 +133,9 @@ struct Elec_IZ_sc {
             const double delta_vpll =
                 std::abs(v_pll - ratio_vTN_vTe * w_pll); // normalised to vTe
 
-            std::array<double, vperp_precision> integrand_wperp{};
-            for (unsigned int i_wperp = 0; i_wperp < vperp_precision;
-                 i_wperp++) {
-              const double w_perp =
-                  m_vperp_arr_precomputation[i_wperp]; // normalised to vTN
+            std::array<double, N_pt_wperp> integrand_wperp{};
+            for (unsigned int i_wperp = 0; i_wperp < N_pt_wperp; i_wperp++) {
+              const double w_perp = wperp_arr[i_wperp]; // normalised to vTN
               const double G_sc =
                   compute_G_sc<8>(delta_vpll, v_perp, ratio_vTN_vTe * w_perp,
                                   norm_u, normalisation);
@@ -142,7 +143,7 @@ struct Elec_IZ_sc {
             }
             // integrate once
             integrand_deltavpll[i_wpll] =
-                trapz_integrate(integrand_wperp, m_vperp_arr_precomputation);
+                trapz_integrate(integrand_wperp, wperp_arr);
           }
 
           const double average_fN =
@@ -160,10 +161,9 @@ struct Elec_IZ_sc {
                     Normalisation_infos const &normalisation,
                     Neutrals_Infos const &neutrals) const {
 
-    const double norm_v_max =
-        std::sqrt(v_pll_arr[N_pt_vpll - 1] * v_pll_arr[N_pt_vpll - 1] +
-                  m_vperp_arr_precomputation[vperp_precision - 1] *
-                      m_vperp_arr_precomputation[vperp_precision - 1]);
+    const double norm_v_max = std::sqrt(
+        v_pll_arr[N_pt_vpll - 1] * v_pll_arr[N_pt_vpll - 1] +
+        m_vperp_table[N_pt_table - 1] * m_vperp_table[N_pt_table - 1]);
 
     // at every point in (vpll, vperp)
     for (unsigned int i_vpll = 0; i_vpll < N_pt_vpll; i_vpll++) {
@@ -203,14 +203,12 @@ struct Elec_IZ_sc {
 
   inline double get_GN_value(std::size_t i_vpll, double v_perp,
                              std::size_t i_norm_u) const {
-    if (v_perp > m_vperp_arr_precomputation[vperp_precision - 1] ||
-        v_perp < 0) {
+    if (v_perp > m_vperp_table[N_pt_table - 1] || v_perp < 0) {
       return 0;
     }
     // assume uniform
-    const double delta =
-        m_vperp_arr_precomputation[1] - m_vperp_arr_precomputation[0];
-    const double coord = (v_perp - m_vperp_arr_precomputation[0]) / delta;
+    const double delta = m_vperp_table[1] - m_vperp_table[0];
+    const double coord = (v_perp - m_vperp_table[0]) / delta;
     const int i = static_cast<int>(coord);
     const double x = coord - i;
 
@@ -221,8 +219,8 @@ struct Elec_IZ_sc {
   void serialize(std::string filename) const {
     std::ofstream out(filename, std::ios::binary);
     out.write(reinterpret_cast<const char *>(m_G_N.data()), sizeof(m_G_N));
-    out.write(reinterpret_cast<const char *>(m_vperp_arr_precomputation.data()),
-              sizeof(m_vperp_arr_precomputation));
+    out.write(reinterpret_cast<const char *>(m_vperp_table.data()),
+              sizeof(m_vperp_table));
     out.close();
   }
 
@@ -233,8 +231,8 @@ struct Elec_IZ_sc {
     }
 
     in.read(reinterpret_cast<char *>(m_G_N.data()), sizeof(m_G_N));
-    in.read(reinterpret_cast<char *>(m_vperp_arr_precomputation.data()),
-            sizeof(m_vperp_arr_precomputation));
+    in.read(reinterpret_cast<char *>(m_vperp_table.data()),
+            sizeof(m_vperp_table));
     if (!in) {
       throw std::runtime_error("Failed to read array data");
     }
