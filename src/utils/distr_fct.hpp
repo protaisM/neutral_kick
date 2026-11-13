@@ -63,6 +63,19 @@ operator/(GyroDistrFct<N_pt_vpll, N_pt_vperp> const &f, double x) {
   return (1 / x) * f;
 }
 
+template <std::size_t N_pt_vpll, std::size_t N_pt_vperp>
+GyroDistrFct<N_pt_vpll, N_pt_vperp>
+operator*(GyroDistrFct<N_pt_vpll, N_pt_vperp> const &f,
+          GyroDistrFct<N_pt_vpll, N_pt_vperp> const &g) {
+  GyroDistrFct<N_pt_vpll, N_pt_vperp> result;
+  for (unsigned int i = 0; i < N_pt_vpll; i++) {
+    for (unsigned int j = 0; j < N_pt_vperp; j++) {
+      result[i][j] = f[i][j] * g[i][j];
+    }
+  }
+  return result;
+}
+
 // Everything related to maxwellians
 inline double normalised_drifting_maxwellian_gyro(double v_pll, double v_perp,
                                                   double normalised_temperature,
@@ -130,19 +143,22 @@ inline double interp2D_uniform(GyroDistrFct<N_pt_vpll, N_pt_vperp> const &f,
   // assume uniform grids
   const double delta_pll = vpll_arr[1] - vpll_arr[0];
   const double delta_perp = vperp_arr[1] - vperp_arr[0];
-  double coord_pll = (vpll - vpll_arr[0]) / delta_pll;
-  double coord_perp = (vperp - vperp_arr[0]) / delta_perp;
+  const double coord_pll = (vpll - vpll_arr[0]) / delta_pll;
+  const double coord_perp = (vperp - vperp_arr[0]) / delta_perp;
 
-  int i = static_cast<int>(coord_pll);
-  int j = static_cast<int>(coord_perp);
+  const int i =
+      std::min(static_cast<int>(coord_pll), static_cast<int>(N_pt_vpll) - 2);
 
-  double x = coord_pll - i;
-  double y = coord_perp - j;
+  const int j =
+      std::min(static_cast<int>(coord_perp), static_cast<int>(N_pt_vperp) - 2);
 
-  double f00 = f[i][j];
-  double f10 = f[i + 1][j];
-  double f01 = f[i][j + 1];
-  double f11 = f[i + 1][j + 1];
+  const double x = coord_pll - i;
+  const double y = coord_perp - j;
+
+  const double f00 = f[i][j];
+  const double f10 = f[i + 1][j];
+  const double f01 = f[i][j + 1];
+  const double f11 = f[i + 1][j + 1];
 
   // Bilinear interpolation
   return (1.0 - x) * (1.0 - y) * f00 + x * (1.0 - y) * f10 +
