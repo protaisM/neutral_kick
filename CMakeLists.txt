@@ -12,7 +12,7 @@ add_compile_options(-fopenmp -Wall -Wpedantic -Wextra -g)
 add_compile_options(-O3)
 # add_compile_options(-O0)
 
-option(DEBUG "Enable debug options" ON)
+option(DEBUG "Enable debug options" OFF)
 if(DEBUG)
     add_compile_options(
         -fsanitize=address,undefined
@@ -20,7 +20,7 @@ if(DEBUG)
     add_link_options(-fsanitize=address,undefined)
 endif()
 
-option(COVERAGE "Enable code coverage" ON)
+option(COVERAGE "Enable code coverage" OFF)
 if(COVERAGE)
     add_compile_options(--coverage)
     add_link_options(--coverage)

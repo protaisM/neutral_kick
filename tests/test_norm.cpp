@@ -38,18 +38,18 @@ int main() {
   neutrals_1.temperature = 40;
   neutrals_1.v_fluid_pll = 0;
 
-  std::unique_ptr<Elec_IZ_in<N_pt_v_pll, N_pt_v_perp, vperp_precision>>
-      iz_in_1 = std::make_unique<
-          Elec_IZ_in<N_pt_v_pll, N_pt_v_perp, vperp_precision>>();
-  iz_in_1->precompute_neutrals(neutrals_1, v_pll, v_max + 1, norm_1);
-  std::unique_ptr<
-      Elec_IZ_sc<N_pt_v_pll, N_pt_v_perp, u_precision, vperp_precision>>
-      iz_sc_1 = std::make_unique<
-          Elec_IZ_sc<N_pt_v_pll, N_pt_v_perp, u_precision, vperp_precision>>();
-  iz_sc_1->precompute_neutrals(neutrals_1, v_pll, v_max + 1, norm_1);
-  std::unique_ptr<Elec_IZ_ej<N_pt_v_pll, N_pt_v_perp, u_precision, vperp_precision>> iz_ej_1 =
-      std::make_unique<Elec_IZ_ej<N_pt_v_pll, N_pt_v_perp, u_precision, vperp_precision>>();
-  iz_ej_1->precompute_neutrals(neutrals_1, v_pll, v_max + 1, norm_1);
+  using IZ_IN = Elec_IZ_in<N_pt_v_pll, N_pt_v_perp, vperp_precision>;
+  using IZ_SC =
+      Elec_IZ_sc<N_pt_v_pll, N_pt_v_perp, u_precision, vperp_precision>;
+  using IZ_EJ =
+      Elec_IZ_ej<N_pt_v_pll, N_pt_v_perp, u_precision, vperp_precision>;
+
+  IZ_IN iz_in_1;
+  iz_in_1.precompute_neutrals(neutrals_1, v_pll, v_max + 1, norm_1);
+  IZ_SC iz_sc_1;
+  iz_sc_1.precompute_neutrals(neutrals_1, v_pll, v_max + 1, norm_1);
+  IZ_EJ iz_ej_1;
+  iz_ej_1.precompute_neutrals(neutrals_1, v_pll, v_max + 1, norm_1);
 
   // second normalisation and neutrals
   Normalisation_infos norm_2;
@@ -62,72 +62,57 @@ int main() {
   neutrals_2.temperature = 40. * 4.;
   neutrals_2.v_fluid_pll = 0;
 
-  std::unique_ptr<Elec_IZ_in<N_pt_v_pll, N_pt_v_perp, vperp_precision>>
-      iz_in_2 = std::make_unique<
-          Elec_IZ_in<N_pt_v_pll, N_pt_v_perp, vperp_precision>>();
-  iz_in_2->precompute_neutrals(neutrals_2, v_pll, v_max + 1, norm_2);
-  std::unique_ptr<
-      Elec_IZ_sc<N_pt_v_pll, N_pt_v_perp, u_precision, vperp_precision>>
-      iz_sc_2 = std::make_unique<
-          Elec_IZ_sc<N_pt_v_pll, N_pt_v_perp, u_precision, vperp_precision>>();
-  iz_sc_2->precompute_neutrals(neutrals_2, v_pll, v_max + 1, norm_2);
-  std::unique_ptr<
-      Elec_IZ_ej<N_pt_v_pll, N_pt_v_perp, u_precision, vperp_precision>>
-      iz_ej_2 = std::make_unique<
-          Elec_IZ_ej<N_pt_v_pll, N_pt_v_perp, u_precision, vperp_precision>>();
-  iz_ej_2->precompute_neutrals(neutrals_2, v_pll, v_max + 1, norm_2);
+  IZ_IN iz_in_2;
+  iz_in_2.precompute_neutrals(neutrals_2, v_pll, v_max + 1, norm_2);
+  IZ_SC iz_sc_2;
+  iz_sc_2.precompute_neutrals(neutrals_2, v_pll, v_max + 1, norm_2);
+  IZ_EJ iz_ej_2;
+  iz_ej_2.precompute_neutrals(neutrals_2, v_pll, v_max + 1, norm_2);
 
   // comparison
-  std::array<double, 5> plasma_temp{0.5, 0.75, 1, 1.25, 1.5};
-  std::array<double, 3> plasma_vel{0., 0.2, 0.4};
+  const std::array<double, 5> plasma_temp{0.5, 0.75, 1, 1.25, 1.5};
+  const std::array<double, 3> plasma_vel{0., 0.2, 0.4};
 
   std::size_t current = 0;
-  std::size_t total = 5 * 3;
+  const std::size_t total = 5 * 3;
+
+  using GFct = GyroDistrFct<N_pt_v_pll, N_pt_v_perp>;
 
   for (double T_e : plasma_temp) {
     for (double v_e : plasma_vel) {
       current++;
-      GyroDistrFct<N_pt_v_pll, N_pt_v_perp> f_e =
-          fill_drifting_maxwellian<N_pt_v_pll, N_pt_v_perp>(v_pll, v_perp, T_e,
-                                                            v_e);
-      GyroDistrFct<N_pt_v_pll, N_pt_v_perp> S_in_e_1{};
-      iz_in_1->compute_term(S_in_e_1, f_e, v_pll, v_perp);
-      GyroDistrFct<N_pt_v_pll, N_pt_v_perp> S_sc_e_1{};
-      iz_sc_1->compute_term(S_sc_e_1, f_e, v_pll, v_perp, norm_1, neutrals_1);
-      GyroDistrFct<N_pt_v_pll, N_pt_v_perp> S_ej_e_1{};
-      iz_ej_1->compute_term(S_ej_e_1, f_e, v_pll, v_perp, norm_1, neutrals_1);
+      GFct f_e = fill_drifting_maxwellian<N_pt_v_pll, N_pt_v_perp>(
+          v_pll, v_perp, T_e, v_e);
+      GFct S_in_e_1{};
+      iz_in_1.compute_term(S_in_e_1, f_e, v_pll, v_perp);
+      GFct S_sc_e_1{};
+      iz_sc_1.compute_term(S_sc_e_1, f_e, v_pll, v_perp, norm_1, neutrals_1);
+      GFct S_ej_e_1{};
+      iz_ej_1.compute_term(S_ej_e_1, f_e, v_pll, v_perp, norm_1, neutrals_1);
 
-      GyroDistrFct<N_pt_v_pll, N_pt_v_perp> S_i_1{};
-      // for the moment it takes too long to compute this
-      // ion_iz(S_i_1, f_e, v_pll, v_perp, neutrals_1, norm_1);
-
-      GyroDistrFct<N_pt_v_pll, N_pt_v_perp> S_in_e_2{};
-      iz_in_2->compute_term(S_in_e_2, f_e, v_pll, v_perp);
-      GyroDistrFct<N_pt_v_pll, N_pt_v_perp> S_sc_e_2{};
-      iz_sc_2->compute_term(S_sc_e_2, f_e, v_pll, v_perp, norm_2, neutrals_2);
-      GyroDistrFct<N_pt_v_pll, N_pt_v_perp> S_ej_e_2{};
-      iz_ej_2->compute_term(S_ej_e_2, f_e, v_pll, v_perp, norm_2, neutrals_2);
-
-      GyroDistrFct<N_pt_v_pll, N_pt_v_perp> S_i_2{};
-      // ion_iz(S_i_2, f_e, v_pll, v_perp, neutrals_2, norm_2);
+      GFct S_in_e_2{};
+      iz_in_2.compute_term(S_in_e_2, f_e, v_pll, v_perp);
+      GFct S_sc_e_2{};
+      iz_sc_2.compute_term(S_sc_e_2, f_e, v_pll, v_perp, norm_2, neutrals_2);
+      GFct S_ej_e_2{};
+      iz_ej_2.compute_term(S_ej_e_2, f_e, v_pll, v_perp, norm_2, neutrals_2);
 
       S_in_e_2 = (norm_1.sqrt_mi_me / norm_2.sqrt_mi_me) * S_in_e_2;
       S_sc_e_2 = (norm_1.sqrt_mi_me / norm_2.sqrt_mi_me) * S_sc_e_2;
       S_ej_e_2 = (norm_1.sqrt_mi_me / norm_2.sqrt_mi_me) * S_ej_e_2;
 
-      double abs_error_in = abs_max(S_in_e_1 - S_in_e_2);
-      double rel_error_in =
+      const double abs_error_in = abs_max(S_in_e_1 - S_in_e_2);
+      const double rel_error_in =
           abs_error_in / (abs_max(S_in_e_1) + abs_max(S_in_e_2));
       assert(similar(rel_error_in, 0., M_PRECISION));
 
-      double abs_error_sc = abs_max(S_sc_e_1 - S_sc_e_2);
-      double rel_error_sc =
+      const double abs_error_sc = abs_max(S_sc_e_1 - S_sc_e_2);
+      const double rel_error_sc =
           abs_error_sc / (abs_max(S_sc_e_1) + abs_max(S_sc_e_2));
-      std::cout << rel_error_sc << std::endl;
       assert(similar(rel_error_sc, 0., M_PRECISION));
 
-      double abs_error_ej = abs_max(S_ej_e_1 - S_ej_e_2);
-      double rel_error_ej =
+      const double abs_error_ej = abs_max(S_ej_e_1 - S_ej_e_2);
+      const double rel_error_ej =
           abs_error_ej / (abs_max(S_ej_e_1) + abs_max(S_ej_e_2));
       assert(similar(rel_error_ej, 0., M_PRECISION));
 
