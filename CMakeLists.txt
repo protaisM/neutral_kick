@@ -8,13 +8,17 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 # find_package(OpenMP REQUIRED)
 
 add_compile_options(-fopenmp -Wall -Wpedantic -Wextra -g)
+
 add_compile_options(-O3)
 # add_compile_options(-O0)
 
-option(ENABLE_COVERAGE "Enable code coverage" ON)
-if(ENABLE_COVERAGE)
-    add_compile_options(--coverage)
+option(DEBUG "Enable code coverage and debug options" ON)
+if(DEBUG)
+    add_compile_options(--coverage
+        -fsanitize=address,undefined
+        -fno-omit-frame-pointer)
     add_link_options(--coverage)
+    add_link_options(-fsanitize=address,undefined)
 endif()
 
 
