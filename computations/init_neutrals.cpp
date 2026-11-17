@@ -46,7 +46,7 @@ int main() {
 
   neutrals.serialize();
 
-  std::ofstream param_file("IZ/input.yaml");
+  std::ofstream param_file("NEUTRALS/input.yaml");
   neutrals.output_params(param_file);
   param_file.close();
 
@@ -73,8 +73,24 @@ int main() {
   FullGyroDft<N_r, N_theta, N_phi, N_pt_v_pll, N_pt_mu> source_e{};
   FullGyroDft<N_r, N_theta, N_phi, N_pt_v_pll, N_pt_mu> source_i{};
   neutrals.compute_sources(source_e, source_i, f_e, f_i, B, n_N, 0.5);
-  serialize_2darray(source_e[0][0][0], "IZ/S_e.bin");
-  serialize_2darray(source_i[0][0][0], "IZ/S_i.bin");
+
+  for (std::size_t i_phi = 0; i_phi < N_phi; i_phi++) {
+    for (std::size_t i_r = 0; i_r < N_r; i_r++) {
+      for (std::size_t i_theta = 0; i_theta < N_theta; i_theta++) {
+        const std::string dir = "NEUTRALS/phi_" + std::to_string(i_phi) +
+                                "_r_" + std::to_string(i_r) + "_theta_" +
+                                std::to_string(i_theta);
+        std::filesystem::create_directories(dir);
+        serialize_2darray(source_e[0][0][0], dir + "/S_e.bin");
+        serialize_2darray(source_i[0][0][0], dir + "/S_i.bin");
+        serialize_2darray(f_e[0][0][0], dir + "/f_e.bin");
+        serialize_2darray(f_i[0][0][0], dir + "/f_i.bin");
+        std::ofstream fields(dir + "/fields.yaml");
+        fields << "B: " << B[i_phi][i_r][i_theta] << std::endl;
+        fields << "n_N: " << n_N[i_phi][i_r][i_theta] << std::endl;
+      }
+    }
+  }
 
   return 0;
 }

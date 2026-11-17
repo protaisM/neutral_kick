@@ -33,12 +33,12 @@ from_mu_to_vperp(std::array<double, N_pt> const &mu_arr, double B) {
 template <std::size_t N_pt_vpll, std::size_t N_pt_mu> class Neutrals {
 public:
   static constexpr std::size_t u_precision = N_pt_vpll / 2;
-  static constexpr std::size_t vperp_precision = N_pt_mu * 2;
+  static constexpr std::size_t vperp_table_precision = N_pt_mu * 2;
 
 private:
-  Elec_IZ_in<N_pt_vpll, N_pt_mu, vperp_precision> m_iz_in;
-  Elec_IZ_sc<N_pt_vpll, N_pt_mu, u_precision, vperp_precision> m_iz_sc;
-  Elec_IZ_ej<N_pt_vpll, N_pt_mu, u_precision, vperp_precision> m_iz_ej;
+  Elec_IZ_in<N_pt_vpll, N_pt_mu, vperp_table_precision> m_iz_in;
+  Elec_IZ_sc<N_pt_vpll, N_pt_mu, u_precision, vperp_table_precision> m_iz_sc;
+  Elec_IZ_ej<N_pt_vpll, N_pt_mu, u_precision, vperp_table_precision> m_iz_ej;
 
   std::array<double, N_pt_vpll> m_grid_vpll;
   std::array<double, N_pt_mu> m_grid_mu;
@@ -73,32 +73,32 @@ public:
          << "\n";
 
     file << "\n# Resolution\n";
-    file << "v_pll_max: " << m_grid_vpll[N_pt_vpll - 1] << "\n";
-    file << "mu_max: " << m_grid_mu[N_pt_mu - 1] << "\n";
     file << "N_vpll: " << N_pt_vpll << "\n";
+    file << "v_pll_max: " << m_grid_vpll[N_pt_vpll - 1] << "\n";
     file << "N_mu: " << N_pt_mu << "\n";
-    file << "N_u" << u_precision << "\n";
+    file << "mu_max: " << m_grid_mu[N_pt_mu - 1] << "\n";
+    file << "N_u: " << u_precision << "\n";
 
     file << "\n# Precomputation\n";
     file << "v_perp_max: " << std::sqrt(2 * m_grid_mu[N_pt_mu - 1] * m_B_max)
          << "\n";
-    file << "N_vperp: " << vperp_precision << "\n";
+    file << "N_vperp_table: " << vperp_table_precision << "\n";
   }
 
   void serialize() {
-    std::filesystem::create_directories("./IZ");
-    serialize_array(m_grid_vpll, "IZ/v_pll_grid.bin");
-    serialize_array(m_grid_mu, "IZ/mu_grid.bin");
-    m_norm.serialize("IZ/normalisation.bin");
-    m_neutrals.serialize("IZ/neutrals.bin");
-    m_iz_in.serialize("IZ/G_N_in.bin");
-    m_iz_sc.serialize("IZ/G_N_sc.bin");
-    m_iz_ej.serialize("IZ/G_N_ej.bin");
+    std::filesystem::create_directories("./NEUTRALS");
+    serialize_array(m_grid_vpll, "NEUTRALS/v_pll_grid.bin");
+    serialize_array(m_grid_mu, "NEUTRALS/mu_grid.bin");
+    m_norm.serialize("NEUTRALS/normalisation.bin");
+    m_neutrals.serialize("NEUTRALS/neutrals.bin");
+    m_iz_in.serialize("NEUTRALS/G_N_in.bin");
+    m_iz_sc.serialize("NEUTRALS/G_N_sc.bin");
+    m_iz_ej.serialize("NEUTRALS/G_N_ej.bin");
 
     const double vperp_max = std::sqrt(2 * m_grid_mu[N_pt_mu - 1] * m_B_max);
-    std::array<double, vperp_precision> vperp_arr =
-        linspace<vperp_precision>(0., vperp_max);
-    serialize_array(vperp_arr, "IZ/v_perp_arr.bin");
+    std::array<double, vperp_table_precision> vperp_table =
+        linspace<vperp_table_precision>(0., vperp_max);
+    serialize_array(vperp_table, "NEUTRALS/v_perp_table.bin");
   }
 
   void precompute_all(std::ofstream &log) {
@@ -180,8 +180,6 @@ private:
     // dressing of the terms
     const double norm_Te = temperature(f_e, m_grid_vpll, grid_vperp);
     const double norm_ne = density(f_e, m_grid_vpll, grid_vperp);
-    std::cout << norm_Te << std::endl;
-    std::cout << norm_ne << std::endl;
     const double D_n = density_dressing(norm_Te, norm_ne, m_norm);
     const double D_E = energy_dressing(norm_Te, norm_ne, m_norm);
     S_in_e = D_n * S_in_e;
