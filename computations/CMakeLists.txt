@@ -8,7 +8,7 @@ add_executable(init_neutrals init_neutrals.cpp)
 
 set(GYRO_TERMS_LIBS
     # OpenMP::OpenMP_CXX
-    data
+    utils
     gyro_terms)
 
 set(FLUID_COMPARE_LIBS

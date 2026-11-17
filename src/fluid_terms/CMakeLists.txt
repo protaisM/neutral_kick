@@ -7,6 +7,6 @@ target_include_directories(fluid_terms
 
 target_link_libraries(fluid_terms
     INTERFACE
-        data
+        utils
         physical_quantities
 )

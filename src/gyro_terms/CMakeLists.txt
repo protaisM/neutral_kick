@@ -7,6 +7,6 @@ target_include_directories(gyro_terms
 
 target_link_libraries(gyro_terms
     INTERFACE
-        data
+        utils
         physical_quantities
 )

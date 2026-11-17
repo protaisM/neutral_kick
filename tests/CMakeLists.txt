@@ -17,7 +17,7 @@ set(tests test_distr_fct test_cross_section
           test_vperp_computation test_wperp_convergence
           test_vperp_convergence)
 
-set(src data physical_quantities
+set(src utils physical_quantities
         fluid_terms gyro_terms)
 
 foreach(test IN LISTS tests)
@@ -25,52 +25,6 @@ foreach(test IN LISTS tests)
         PUBLIC
             ${src})
 endforeach()
-# target_link_libraries(test_distr_fct
-#     PUBLIC
-#         data)
-#
-# target_link_libraries(test_cross_section
-#     PUBLIC
-#         physical_quantities
-#         data
-#         fluid_terms)
-#
-# target_link_libraries(cx_check
-#     PUBLIC
-#         physical_quantities
-#         data
-#         gyro_terms)
-#
-# target_link_libraries(iz_check
-#     PUBLIC
-#         physical_quantities
-#         data
-#         gyro_terms
-#         fluid_terms)
-#
-# target_link_libraries(test_GN
-#     PUBLIC
-#         physical_quantities
-#         data
-#         gyro_terms)
-#
-# target_link_libraries(test_norm
-#     PUBLIC
-#         physical_quantities
-#         data
-#         gyro_terms)
-#
-# target_link_libraries(test_iz_fluid
-#     PUBLIC
-#         physical_quantities
-#         data
-#         gyro_terms
-#         fluid_terms)
-#
-# target_link_libraries(test_dressing
-#     PUBLIC
-#         data
-#         fluid_terms)
 
 add_test(NAME DistrFctTest COMMAND test_distr_fct)
 add_test(NAME CrossSectionsTest COMMAND test_cross_section)
