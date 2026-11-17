@@ -44,8 +44,7 @@ int main() {
           current++;
           neutrals.v_fluid_pll = v_N;
           GyroDistrFct<N_pt_v_pll, N_pt_v_perp> f_i =
-              fill_drifting_maxwellian<N_pt_v_pll, N_pt_v_perp>(v_pll, v_perp,
-                                                                1., v_0);
+              maxwellian_pll_perp_normalised(v_pll, v_perp, 1., v_0);
           GyroDistrFct<N_pt_v_pll, N_pt_v_perp> S_CX_pos{};
           GyroDistrFct<N_pt_v_pll, N_pt_v_perp> S_CX_neg{};
           ion_cx(S_CX_pos, S_CX_neg, f_i, v_pll, v_perp, neutrals, norm_infos);

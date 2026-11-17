@@ -77,9 +77,9 @@ int main() {
   serialize_array(v_perp, "IZ/v_perp.bin");
 
   // store f_N
-  GyroDistrFct<N_pt_v_pll, N_pt_v_perp> f_N = fill_drifting_maxwellian(
+  GyroDistrFct<N_pt_v_pll, N_pt_v_perp> f_N = maxwellian_pll_perp_normalised(
       v_pll, v_perp, neutrals.temperature / norm_infos.T_0,
-      neutrals.v_fluid_pll);
+      neutrals.v_fluid_pll / norm_infos.elec_thermal_velocity_T0());
   serialize_2darray(f_N, "IZ/f_N.bin");
   norm_infos.serialize("IZ/normalisation.bin");
   neutrals.serialize("IZ/neutrals.bin");

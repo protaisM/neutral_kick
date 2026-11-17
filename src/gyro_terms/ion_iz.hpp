@@ -44,7 +44,7 @@ void ion_iz(GyroDistrFct<N_pt_vpll, N_pt_vperp> &out,
 
       double ratio_vTi_vTN =
           std::sqrt(normalisation.T_0 / neutrals.temperature);
-      double f_N_v = normalised_drifting_maxwellian_gyro(
+      double f_N_v = _maxwellian_pll_perp_normalised(
           v_pll, v_perp, neutrals.temperature / normalisation.T_0,
           neutrals.v_fluid_pll / ratio_vTi_vTN);
       out[i_vpll][i_vperp] = 2 * f_N_v * G_e;

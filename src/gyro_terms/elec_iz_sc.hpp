@@ -107,9 +107,9 @@ struct Elec_IZ_sc {
                   v_perp_max * v_perp_max);
 
     GyroDistrFct<N_pt_vpll, N_pt_wperp> f_N_w =
-        fill_drifting_maxwellian(v_pll_arr, wperp_arr,
-                                 1., // = T_N / T_N
-                                 neutrals.v_fluid_pll);
+        maxwellian_pll_perp_normalised(v_pll_arr, wperp_arr,
+                                       1., // = T_N / T_N
+                                       neutrals.v_fluid_pll);
 
     for (unsigned int i_vpll = 0; i_vpll < N_pt_vpll; i_vpll++) {
       for (unsigned int i_vperp = 0; i_vperp < N_pt_table; i_vperp++) {

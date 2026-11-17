@@ -76,7 +76,7 @@ struct Elec_IZ_in {
                 delta_vpll, v_perp, ratio_vTN_vTe * w_perp, normalisation);
 
             const double f_N_w =
-                normalised_drifting_maxwellian_gyro(w_pll, w_perp,
+                _maxwellian_pll_perp_normalised(w_pll, w_perp,
                                                     1., // = T_N / T_N
                                                     neutrals.v_fluid_pll);
 

@@ -26,7 +26,6 @@ if(COVERAGE)
     add_link_options(--coverage)
 endif()
 
-
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
 add_subdirectory(src)

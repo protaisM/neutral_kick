@@ -52,7 +52,7 @@ void ion_cx(GyroDistrFct<N_pt_vpll, N_pt_vperp> &out_pos,
   for (std::size_t iwpll = 0; iwpll < N_pt_vpll; ++iwpll) {
     for (std::size_t iwperp = 0; iwperp < N_pt_vperp; ++iwperp) {
       f_N_i[iwpll][iwperp] =
-          std::pow(ratio_vTi_vTN, 3) * normalised_drifting_maxwellian_gyro(
+          std::pow(ratio_vTi_vTN, 3) * _maxwellian_pll_perp_normalised(
                                            v_pll_arr[iwpll] * ratio_vTi_vTN,
                                            v_perp_arr[iwperp] * ratio_vTi_vTN,
                                            1.0, neutrals.v_fluid_pll);

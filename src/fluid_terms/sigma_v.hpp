@@ -18,7 +18,7 @@ double normalised_sigma_v_iz(std::function<double(double)> cross_section,
   double v_max = 6.;
   std::array<double, N_pt_v> v_arr = linspace<N_pt_v>(-v_max, v_max);
 
-  std::array<double, N_pt_v> fe_v = fill_1d_norm_maxwellian(v_arr);
+  std::array<double, N_pt_v> fe_v = normalised_1d_maxwellian(v_arr);
   std::array<double, N_pt_v> integrand{};
   for (std::size_t i = 0; i < N_pt_v; i++) {
     double v = v_arr[i];
@@ -40,7 +40,7 @@ double normalised_sigma_v_cx(std::function<double(double)> cross_section,
   double v_max = 6.;
   std::array<double, N_pt_v> v_arr = linspace<N_pt_v>(-v_max, v_max);
 
-  std::array<double, N_pt_v> fi_v = fill_1d_norm_maxwellian(v_arr);
+  std::array<double, N_pt_v> fi_v = normalised_1d_maxwellian(v_arr);
   std::array<double, N_pt_v> integrand{};
   for (std::size_t i = 0; i < N_pt_v; i++) {
     double v = v_arr[i];

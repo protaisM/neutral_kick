@@ -24,12 +24,10 @@ int main() {
   double const temp_f = 2.;
   double const u_pll_f = 0.5;
   GyroDistrFct<N_pt_v_pll, N_pt_v_perp> f =
-      fill_drifting_maxwellian<N_pt_v_pll, N_pt_v_perp>(v_pll_arr, v_perp_arr,
-                                                        temp_f, u_pll_f);
+      maxwellian_pll_perp_normalised(v_pll_arr, v_perp_arr, temp_f, u_pll_f);
   double const temp_g = 1.;
   GyroDistrFct<N_pt_v_pll, N_pt_v_perp> g =
-      fill_centred_maxwellian<N_pt_v_pll, N_pt_v_perp>(v_pll_arr, v_perp_arr,
-                                                       temp_g);
+      maxwellian_pll_perp_normalised(v_pll_arr, v_perp_arr, temp_g);
 
   std::cout << "### Density cheks ###" << std::endl;
   assert(similar(density(f, v_pll_arr, v_perp_arr), 1., PRECISION));
@@ -70,7 +68,7 @@ int main() {
       double interpolated =
           interp2D_uniform(f, v_pll_arr, v_perp_arr, w_pll, w_perp);
       double real =
-          normalised_drifting_maxwellian_gyro(w_pll, w_perp, temp_f, u_pll_f);
+          _maxwellian_pll_perp_normalised(w_pll, w_perp, temp_f, u_pll_f);
       avg_error += std::abs(interpolated - real);
       if (std::abs(interpolated + real) > 0) {
         avg_rel_error +=
@@ -95,10 +93,10 @@ int main() {
     for (std::size_t i_vperp = 0; i_vperp < N_pt_v_perp; i_vperp++) {
       double v_perp = v_perp_arr[i_vperp];
       double first = std::pow(thermal_ratio, 3) *
-                     normalised_drifting_maxwellian_gyro(v_pll * thermal_ratio,
-                                                         v_perp * thermal_ratio,
-                                                         1.0, fluid_pll);
-      double second = normalised_drifting_maxwellian_gyro(
+                     _maxwellian_pll_perp_normalised(v_pll * thermal_ratio,
+                                                     v_perp * thermal_ratio,
+                                                     1.0, fluid_pll);
+      double second = _maxwellian_pll_perp_normalised(
           v_pll, v_perp, temperature_ratio, fluid_pll / thermal_ratio);
       cum_error += std::abs(first - second);
     }

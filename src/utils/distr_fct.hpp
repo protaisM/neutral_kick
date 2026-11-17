@@ -77,18 +77,7 @@ operator*(GyroDistrFct<N_pt_vpll, N_pt_vperp> const &f,
 }
 
 // Everything related to maxwellians
-inline double normalised_drifting_maxwellian_gyro(double v_pll, double v_perp,
-                                                  double normalised_temperature,
-                                                  double v_fluid_pll,
-                                                  double v_fluid_perp = 0) {
-  double norm_sq = (v_pll - v_fluid_pll) * (v_pll - v_fluid_pll) +
-                   (v_perp - v_fluid_perp) * (v_perp - v_fluid_perp);
-  double factor =
-      1 / std::pow(std::sqrt(2 * M_PI * normalised_temperature), 3.);
-  return factor * std::exp(-0.5 * norm_sq / normalised_temperature);
-}
-
-inline double norm_1d_maxwellian(double v) {
+inline double _normalised_1d_maxwellian(double v) {
   double norm_sq = v * v;
   double factor = 1 / std::sqrt(2 * M_PI);
   return factor * std::exp(-0.5 * norm_sq);
@@ -96,24 +85,35 @@ inline double norm_1d_maxwellian(double v) {
 
 template <std::size_t N_pt>
 std::array<double, N_pt>
-fill_1d_norm_maxwellian(std::array<double, N_pt> const &v_arr) {
+normalised_1d_maxwellian(std::array<double, N_pt> const &v_arr) {
   std::array<double, N_pt> result;
   for (std::size_t i = 0; i < N_pt; i++) {
-    result[i] = norm_1d_maxwellian(v_arr[i]);
+    result[i] = _normalised_1d_maxwellian(v_arr[i]);
   }
   return result;
 }
 
+inline double _maxwellian_pll_perp_normalised(double v_pll, double v_perp,
+                                              double normalised_temperature,
+                                              double v_fluid_pll,
+                                              double v_fluid_perp = 0.) {
+  double norm_sq = (v_pll - v_fluid_pll) * (v_pll - v_fluid_pll) +
+                   (v_perp - v_fluid_perp) * (v_perp - v_fluid_perp);
+  double factor =
+      1 / std::pow(std::sqrt(2 * M_PI * normalised_temperature), 3.);
+  return factor * std::exp(-0.5 * norm_sq / normalised_temperature);
+}
+
 template <std::size_t N_pt_vpll, std::size_t N_pt_vperp>
 GyroDistrFct<N_pt_vpll, N_pt_vperp>
-fill_drifting_maxwellian(std::array<double, N_pt_vpll> const &v_pll,
-                         std::array<double, N_pt_vperp> const &v_perp,
-                         double norm_temperature, double v_fluid_pll,
-                         double v_fluid_perp = 0.) {
+maxwellian_pll_perp_normalised(std::array<double, N_pt_vpll> const &v_pll,
+                               std::array<double, N_pt_vperp> const &v_perp,
+                               double norm_temperature, double v_fluid_pll = 0.,
+                               double v_fluid_perp = 0.) {
   GyroDistrFct<N_pt_vpll, N_pt_vperp> result{};
   for (unsigned int i_pll = 0; i_pll < N_pt_vpll; i_pll++) {
     for (unsigned int i_perp = 0; i_perp < N_pt_vperp; i_perp++) {
-      result[i_pll][i_perp] = normalised_drifting_maxwellian_gyro(
+      result[i_pll][i_perp] = _maxwellian_pll_perp_normalised(
           v_pll[i_pll], v_perp[i_perp], norm_temperature, v_fluid_pll,
           v_fluid_perp);
     }
@@ -121,12 +121,28 @@ fill_drifting_maxwellian(std::array<double, N_pt_vpll> const &v_pll,
   return result;
 }
 
-template <std::size_t N_pt_vpll, std::size_t N_pt_vperp>
-GyroDistrFct<N_pt_vpll, N_pt_vperp>
-fill_centred_maxwellian(std::array<double, N_pt_vpll> const &v_pll,
-                        std::array<double, N_pt_vperp> const &v_perp,
-                        double const temp = 1.) {
-  return fill_drifting_maxwellian(v_pll, v_perp, temp, 0., 0.);
+inline double _maxwellian_pll_mu_normalised(double v_pll, double mu,
+                                            double normalised_temperature,
+                                            double B, double v_fluid_pll) {
+  const double v_perp = std::sqrt(2 * mu * B);
+  return _maxwellian_pll_perp_normalised(v_pll, v_perp, normalised_temperature,
+                                         v_fluid_pll);
+}
+
+template <std::size_t N_pt_vpll, std::size_t N_pt_mu>
+GyroDistrFct<N_pt_vpll, N_pt_mu>
+maxwellian_pll_mu_normalised(std::array<double, N_pt_vpll> const &v_pll,
+                             std::array<double, N_pt_mu> const &mu,
+                             double norm_temperature, double B = 1.,
+                             double v_fluid_pll = 0.) {
+  GyroDistrFct<N_pt_vpll, N_pt_mu> result{};
+  for (unsigned int i_pll = 0; i_pll < N_pt_vpll; i_pll++) {
+    for (unsigned int i_mu = 0; i_mu < N_pt_mu; i_mu++) {
+      result[i_pll][i_mu] = _maxwellian_pll_mu_normalised(
+          v_pll[i_pll], mu[i_mu], norm_temperature, B, v_fluid_pll);
+    }
+  }
+  return result;
 }
 
 template <std::size_t N_pt_vpll, std::size_t N_pt_vperp>

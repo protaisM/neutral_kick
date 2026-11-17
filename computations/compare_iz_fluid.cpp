@@ -116,7 +116,7 @@ int main() {
                 << ", u_e = " << velocity << std::endl;
 
       GyroDistrFct<N_pt_v_pll, N_pt_v_perp> f_e =
-          fill_drifting_maxwellian<N_pt_v_pll, N_pt_v_perp>(
+          maxwellian_pll_perp_normalised<N_pt_v_pll, N_pt_v_perp>(
               v_pll, v_perp, temperature, velocity);
 
       GyroDistrFct<N_pt_v_pll, N_pt_v_perp> S_in_e{};

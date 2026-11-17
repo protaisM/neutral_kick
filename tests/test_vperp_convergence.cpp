@@ -46,8 +46,7 @@ int main() {
   neutrals.v_fluid_pll = 0.;
 
   using GFct = GyroDistrFct<N_pt_v_pll, N_pt_v_perp>;
-  const GFct f_e = fill_drifting_maxwellian<N_pt_v_pll, N_pt_v_perp>(
-      v_pll, v_perp, 0.8, 0.2);
+  const GFct f_e = maxwellian_pll_perp_normalised(v_pll, v_perp, 0.8, 0.2);
 
   {
     Elec_IZ_in<N_pt_v_pll, N_pt_v_perp, N_v_1, N_wperp> iz_in_1;

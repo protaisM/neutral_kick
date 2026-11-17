@@ -94,10 +94,8 @@ int main() {
 
     // electrons
     GyroDistrFct<N_pt_v_pll, N_pt_v_perp> f_e =
-        fill_drifting_maxwellian<N_pt_v_pll, N_pt_v_perp>(v_pll, v_perp,
-                                                          norm_Te, v_0);
-    serialize_2darray(
-        f_e, dir + "/f_e.bin");
+        maxwellian_pll_perp_normalised(v_pll, v_perp, norm_Te, v_0);
+    serialize_2darray(f_e, dir + "/f_e.bin");
 
     // *******************************************************
     // ***************** Terms computations ******************
@@ -106,8 +104,7 @@ int main() {
     GyroDistrFct<N_pt_v_pll, N_pt_v_perp> S_in_e{};
     iz_in->compute_term(S_in_e, f_e, v_pll, v_perp);
     S_in_e = normalised_n_N * S_in_e;
-    serialize_2darray(
-        S_in_e, dir + "/S_in_e.bin");
+    serialize_2darray(S_in_e, dir + "/S_in_e.bin");
 
     GyroDistrFct<N_pt_v_pll, N_pt_v_perp> S_sc_e{};
     iz_sc->compute_term(S_sc_e, f_e, v_pll, v_perp, normalisation, neutrals);

@@ -45,8 +45,7 @@ int main() {
 
   for (double T_e : plasma_temp) {
     GyroDistrFct<N_pt_v_pll, N_pt_v_perp> f_e =
-        fill_drifting_maxwellian<N_pt_v_pll, N_pt_v_perp>(v_pll, v_perp, T_e,
-                                                          0.);
+        maxwellian_pll_perp_normalised(v_pll, v_perp, T_e, 0.);
     GyroDistrFct<N_pt_v_pll, N_pt_v_perp> S_in_e{};
     iz_in->compute_term(S_in_e, f_e, v_pll, v_perp);
 

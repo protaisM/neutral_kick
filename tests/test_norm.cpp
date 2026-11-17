@@ -81,8 +81,7 @@ int main() {
   for (double T_e : plasma_temp) {
     for (double v_e : plasma_vel) {
       current++;
-      GFct f_e = fill_drifting_maxwellian<N_pt_v_pll, N_pt_v_perp>(
-          v_pll, v_perp, T_e, v_e);
+      GFct f_e = maxwellian_pll_perp_normalised(v_pll, v_perp, T_e, v_e);
       GFct S_in_e_1{};
       iz_in_1.compute_term(S_in_e_1, f_e, v_pll, v_perp);
       GFct S_sc_e_1{};

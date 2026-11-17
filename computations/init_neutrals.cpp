@@ -5,6 +5,7 @@
 #include <fstream>
 #include <iostream>
 
+#include "distr_fct.hpp"
 #include "full_distr_fct.hpp"
 #include "neutrals.hpp"
 #include "numpy_like.hpp"
@@ -52,19 +53,29 @@ int main() {
   std::size_t constexpr N_r = 1;
   std::size_t constexpr N_phi = 1;
   std::size_t constexpr N_theta = 1;
-  FullGyroDft<N_phi, N_r, N_theta, N_pt_v_pll, N_pt_mu> f_e{};
-  FullGyroDft<N_phi, N_r, N_theta, N_pt_v_pll, N_pt_mu> f_i{};
+
+  // magnetic field and neutral density
   Space_array<N_phi, N_r, N_theta> B{};
   Space_array<N_phi, N_r, N_theta> n_N{};
   for (std::size_t i_phi = 0; i_phi < N_phi; i_phi++) {
     for (std::size_t i_r = 0; i_r < N_r; i_r++) {
       for (std::size_t i_theta = 0; i_theta < N_theta; i_theta++) {
         B[i_phi][i_r][i_theta] = 1.;
-        n_N[i_phi][i_r][i_theta] = 0.1;
-        f_e[i_phi][i_r][i_theta] =
-            fill_drifting_maxwellian(v_pll_grid, mu_grid, 1., 0.);
-        f_i[i_phi][i_r][i_theta] =
-            fill_drifting_maxwellian(v_pll_grid, mu_grid, 1., 0.);
+        n_N[i_phi][i_r][i_theta] = 1.;
+      }
+    }
+  }
+
+  // both distribution function
+  FullGyroDft<N_phi, N_r, N_theta, N_pt_v_pll, N_pt_mu> f_e{};
+  FullGyroDft<N_phi, N_r, N_theta, N_pt_v_pll, N_pt_mu> f_i{};
+  for (std::size_t i_phi = 0; i_phi < N_phi; i_phi++) {
+    for (std::size_t i_r = 0; i_r < N_r; i_r++) {
+      for (std::size_t i_theta = 0; i_theta < N_theta; i_theta++) {
+        f_e[i_phi][i_r][i_theta] = maxwellian_pll_mu_normalised(
+            v_pll_grid, mu_grid, 1., B[i_phi][i_r][i_theta], 0.);
+        f_i[i_phi][i_r][i_theta] = maxwellian_pll_mu_normalised(
+            v_pll_grid, mu_grid, 1., B[i_phi][i_r][i_theta], 0.);
       }
     }
   }
@@ -78,7 +89,7 @@ int main() {
   // actual computation
   FullGyroDft<N_phi, N_r, N_theta, N_pt_v_pll, N_pt_mu> source_e{};
   FullGyroDft<N_phi, N_r, N_theta, N_pt_v_pll, N_pt_mu> source_i{};
-  neutrals.compute_sources(source_e, source_i, f_e, f_i, B, n_N, 0.5);
+  neutrals.compute_sources(source_e, source_i, f_e, f_i, B, n_N, 1.0);
 
   for (std::size_t i_phi = 0; i_phi < N_phi; i_phi++) {
     for (std::size_t i_r = 0; i_r < N_r; i_r++) {

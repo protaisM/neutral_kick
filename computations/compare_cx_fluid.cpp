@@ -56,10 +56,9 @@ int main() {
   serialize_array(v_perp, dir + "/v_perp.bin");
 
   // store f_N
-  GyroDistrFct<N_pt_v_pll, N_pt_v_perp> f_N =
-      fill_drifting_maxwellian<N_pt_v_pll, N_pt_v_perp>(
-          v_pll, v_perp, neutrals.temperature / normalisation.T_0,
-          neutrals.v_fluid_pll);
+  GyroDistrFct<N_pt_v_pll, N_pt_v_perp> f_N = maxwellian_pll_perp_normalised(
+      v_pll, v_perp, neutrals.temperature / normalisation.T_0,
+      neutrals.v_fluid_pll / normalisation.ion_thermal_velocity_T0());
   serialize_2darray(f_N, dir + "/f_N.bin");
   normalisation.serialize(dir + "/normalisation.bin");
   neutrals.serialize(dir + "/neutrals.bin");
@@ -125,8 +124,7 @@ int main() {
       double velocity = vel_arr[i_vel];
 
       GyroDistrFct<N_pt_v_pll, N_pt_v_perp> f_i =
-          fill_drifting_maxwellian<N_pt_v_pll, N_pt_v_perp>(
-              v_pll, v_perp, temperature, velocity);
+          maxwellian_pll_perp_normalised(v_pll, v_perp, temperature, velocity);
 
       GyroDistrFct<N_pt_v_pll, N_pt_v_perp> S_CX_pos{};
       GyroDistrFct<N_pt_v_pll, N_pt_v_perp> S_CX_neg{};

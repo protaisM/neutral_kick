@@ -69,8 +69,8 @@ int main(int argc, char *argv[]) {
     dir = "CX/T0_" + std::to_string(norm_infos.T_0) + "_ui_" +
           std::to_string(v_0) + "_TN_" + std::to_string(neutrals.temperature) +
           "_vN_" + std::to_string(neutrals.v_fluid_pll);
-    f_i = fill_drifting_maxwellian<N_pt_v_pll, N_pt_v_perp>(v_pll, v_perp,
-                                                            norm_Ti, v_0);
+    f_i = maxwellian_pll_perp_normalised<N_pt_v_pll, N_pt_v_perp>(v_pll, v_perp,
+                                                                  norm_Ti, v_0);
   }
 
   // store f_i and input parameters
@@ -88,9 +88,9 @@ int main(int argc, char *argv[]) {
 
   // store f_N
   GyroDistrFct<N_pt_v_pll, N_pt_v_perp> f_N =
-      fill_drifting_maxwellian<N_pt_v_pll, N_pt_v_perp>(
+      maxwellian_pll_perp_normalised<N_pt_v_pll, N_pt_v_perp>(
           v_pll, v_perp, neutrals.temperature / norm_infos.T_0,
-          neutrals.v_fluid_pll);
+          neutrals.v_fluid_pll / norm_infos.ion_thermal_velocity_T0());
   serialize_2darray(f_N, dir + "/f_N.bin");
 
   // *******************************************************

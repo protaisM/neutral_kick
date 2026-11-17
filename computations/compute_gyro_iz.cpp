@@ -63,8 +63,7 @@ int main(int argc, char *argv[]) {
     std::cout << "Any fluid velocity in the parallel direction? ";
     std::cin >> v_0;
     dir = "IZ/Te_" + std::to_string(norm_Te) + "_ue_" + std::to_string(v_0);
-    f_e = fill_drifting_maxwellian<N_pt_v_pll, N_pt_v_perp>(v_pll, v_perp,
-                                                            norm_Te, v_0);
+    f_e = maxwellian_pll_perp_normalised(v_pll, v_perp, norm_Te, v_0);
   }
 
   // store f_e and T_e, u_e
