@@ -61,4 +61,5 @@ def get_neutral_loc_data(location, n_vpll, n_mu):
     return {"T_e": T_e, "T_i": T_i,
             "u_e": u_e, "u_i": u_i,
             "f_e": f_e, "f_i": f_i,
-            "S_e": S_e, "S_i": S_i}
+            "S_e": S_e, "S_i": S_i,
+            "B": B, "n_N": n_N}
