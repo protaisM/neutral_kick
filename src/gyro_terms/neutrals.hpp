@@ -11,15 +11,6 @@
 #include "normalisation.hpp"
 #include <filesystem>
 
-template <std::size_t N_r, std::size_t N_theta, std::size_t N_phi,
-          std::size_t N_pll, std::size_t N_mu>
-using FullGyroDft =
-    std::array<std::array<std::array<GyroDistrFct<N_pll, N_mu>, N_theta>, N_r>,
-               N_phi>;
-template <std::size_t N_r, std::size_t N_theta, std::size_t N_phi>
-using Space_array =
-    std::array<std::array<std::array<double, N_theta>, N_r>, N_phi>;
-
 template <std::size_t N_pt>
 std::array<double, N_pt>
 from_mu_to_vperp(std::array<double, N_pt> const &mu_arr, double B) {
