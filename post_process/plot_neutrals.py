@@ -29,8 +29,8 @@ if __name__ == '__main__':
     parent_dir = locations[0].parent
     common = load.get_neutrals_common_data(parent_dir)
     T_0 = common["T_0"]
-    simulations = [load.get_neutral_loc_data(location, common["n_vpll"],
-                                             common["n_mu"])
+    simulations = [load.get_neutral_loc_data(location, common["N_vpll"],
+                                             common["N_mu"])
                    for location in locations]
 
     v_pll_grid = common["v_pll_grid"]
@@ -48,6 +48,13 @@ if __name__ == '__main__':
 
         plot_neutrals.plot_kinetic_terms_mu(common, sim)
         plot_neutrals.plot_kinetic_terms_vperp(common, sim)
+
+        plot_neutrals.plot_GN_in(
+            common["G_N_in"], v_pll_grid, common["v_perp_table"], "lin", 0)
+        plot_neutrals.plot_GN_curves(
+            common["G_N_sc"], v_pll_grid, common["v_perp_table"], "G_N_sc")
+        plot_neutrals.plot_GN_curves(
+            common["G_N_ej"], v_pll_grid, common["v_perp_table"], "G_N_ej")
         #
         # S_I = term.get_kin_term(common, sim)
         # fluid_source_term = term.get_fluid_term(common, sim)

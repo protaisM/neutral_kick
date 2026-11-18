@@ -67,15 +67,9 @@ def plot_GN_curves(G_N, v_pll, v_perp, title):
     cbar_pll = fig.colorbar(sm_pll, ax=ax_pll)
     cbar_pll.set_label(r"$v_\parallel$")
 
-    # 2. Curves for every v_perp at v_pll ~= 0
     for j, vp in enumerate(v_perp):
-        ax_perp.plot(
-            k,
-            G_N[i_pll_0, j, :],
-            color=cmap_perp(norm_perp(vp)),
-            linewidth=1.2,
-            alpha=0.8
-        )
+        ax_perp.plot(k, G_N[i_pll_0, j, :], color=cmap_perp(
+            norm_perp(vp)), linewidth=1.2, alpha=0.8)
 
     ax_perp.set_xlabel("u index")
     ax_perp.set_ylabel(r"$G_N$")

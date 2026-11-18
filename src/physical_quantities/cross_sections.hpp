@@ -83,7 +83,7 @@ inline double dsde_beb(double E0, double Esc) {
   assert(E0 >= 0);
   assert(Esc >= 0);
   // /!\ not normalised
-  if (E0 <= Esc + E_I || 2 * Esc <= E0 - E_I) {
+  if (E0 < Esc + E_I || 2 * Esc < E0 - E_I) {
     return 0.;
   }
 

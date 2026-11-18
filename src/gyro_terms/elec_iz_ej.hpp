@@ -33,10 +33,10 @@ create_u_arr_ej(double v_pll, double v_perp, double norm_v_max,
       0., norm_v_max * std::sqrt(E_v * me_over_mi * neutrals.temperature /
                                  normalisation.T_0) -
               me_over_mi * neutrals.temperature / normalisation.T_0);
-  double E_min = 2 * E_v + normalised_E_I;
+  double E_min = 2 * (E_v - neutral_margin) + normalised_E_I;
 
   // Apply the margin for the effect of neutrals
-  E_min = std::max(0., E_min - neutral_margin);
+  E_min = std::max(0., E_min - 2 * neutral_margin);
 
   const double u_max = norm_v_max;
   const double u_min = std::min(std::sqrt(2 * E_min), u_max);
@@ -101,7 +101,7 @@ template <std::size_t N_pt_vpll, std::size_t N_pt_vperp,
           std::size_t N_pt_wperp = N_pt_table>
 struct Elec_IZ_ej {
   /*
-   * This class is used to compute the ejected electron term for
+   * This struct is used to compute the ejected electron term for
    * ionization
    * The output will be a term for the electron species in
    * (v_pll, v_perp). Before computing it, it precomputes the kernel,
@@ -306,6 +306,14 @@ struct Elec_IZ_ej {
     out.write(reinterpret_cast<const char *>(m_G_N.data()), sizeof(m_G_N));
     out.write(reinterpret_cast<const char *>(m_vperp_table.data()),
               sizeof(m_vperp_table));
+    out.close();
+  }
+
+  void serialize_kernel(std::string filename) const {
+    /* Dump the kernel to a binary file */
+
+    std::ofstream out(filename, std::ios::binary);
+    out.write(reinterpret_cast<const char *>(m_G_N.data()), sizeof(m_G_N));
     out.close();
   }
 

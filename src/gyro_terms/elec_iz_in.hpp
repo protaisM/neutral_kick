@@ -178,6 +178,14 @@ struct Elec_IZ_in {
     out.close();
   }
 
+  void serialize_kernel(std::string filename) const {
+    /* Dump the kernel to a binary file */
+
+    std::ofstream out(filename, std::ios::binary);
+    out.write(reinterpret_cast<const char *>(m_G_N.data()), sizeof(m_G_N));
+    out.close();
+  }
+
   void deserialize(const std::string &filename) {
     /* Restore the object from a binary file */
 

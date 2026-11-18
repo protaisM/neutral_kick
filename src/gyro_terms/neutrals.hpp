@@ -80,11 +80,9 @@ public:
     std::filesystem::create_directories("./NEUTRALS");
     serialize_array(m_grid_vpll, "NEUTRALS/v_pll_grid.bin");
     serialize_array(m_grid_mu, "NEUTRALS/mu_grid.bin");
-    m_norm.serialize("NEUTRALS/normalisation.bin");
-    m_neutrals.serialize("NEUTRALS/neutrals.bin");
-    m_iz_in.serialize("NEUTRALS/G_N_in.bin");
-    m_iz_sc.serialize("NEUTRALS/G_N_sc.bin");
-    m_iz_ej.serialize("NEUTRALS/G_N_ej.bin");
+    m_iz_in.serialize_kernel("NEUTRALS/G_N_in.bin");
+    m_iz_sc.serialize_kernel("NEUTRALS/G_N_sc.bin");
+    m_iz_ej.serialize_kernel("NEUTRALS/G_N_ej.bin");
 
     const double vperp_max = std::sqrt(2 * m_grid_mu[N_pt_mu - 1] * m_B_max);
     std::array<double, vperp_table_precision> vperp_table =

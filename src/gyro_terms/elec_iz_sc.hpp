@@ -41,7 +41,7 @@ create_u_arr_sc(double v_pll, double v_perp, double norm_v_max,
 
   // Apply the margin for the effect of neutrals
   E_min = std::max(0., E_min - neutral_margin);
-  E_max = E_max + neutral_margin;
+  E_max = E_max + 2 * neutral_margin;
 
   const double u_max = std::min(std::sqrt(2 * E_max), norm_v_max);
   const double u_min = std::min(std::sqrt(2 * E_min), u_max);
@@ -308,6 +308,14 @@ struct Elec_IZ_sc {
     out.write(reinterpret_cast<const char *>(m_G_N.data()), sizeof(m_G_N));
     out.write(reinterpret_cast<const char *>(m_vperp_table.data()),
               sizeof(m_vperp_table));
+    out.close();
+  }
+
+  void serialize_kernel(std::string filename) const {
+    /* Dump the kernel to a binary file */
+
+    std::ofstream out(filename, std::ios::binary);
+    out.write(reinterpret_cast<const char *>(m_G_N.data()), sizeof(m_G_N));
     out.close();
   }
 

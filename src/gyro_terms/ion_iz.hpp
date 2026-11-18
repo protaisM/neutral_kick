@@ -24,7 +24,7 @@ void ion_iz(GyroDistrFct<N_pt_vpll, N_pt_vperp> &out,
       std::array<double, N_pt_vpll> integrand_wpll{};
       for (std::size_t i_wpll = 0; i_wpll < N_pt_vpll; i_wpll++) {
         double w_pll = v_pll_arr[i_wpll];
-        double delta_vpll = v_pll / normalisation.sqrt_mi_me - w_pll;
+        double delta_vpll = std::abs(v_pll / normalisation.sqrt_mi_me - w_pll);
 
         std::array<double, N_pt_vperp> integrand_wperp{};
         for (std::size_t i_wperp = 0; i_wperp < N_pt_vperp; i_wperp++) {
