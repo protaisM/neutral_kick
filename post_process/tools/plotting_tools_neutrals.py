@@ -90,8 +90,7 @@ def plot_kinetic_terms_mu(common, simulation,
     cbar_Selog.set_ticks([-1e-5, -1e-3, 0, 1e-3, 1e-5])
     cbar_Silog.set_ticks([-1e-5, -1e-3, 0, 1e-3, 1e-5])
 
-    axs_1d = (ax_fe_1d, ax_fi_1d, ax_Se_1d,
-              ax_Si_1d)
+    axs_1d = (ax_fe_1d, ax_fi_1d, ax_Se_1d, ax_Si_1d)
     datas = (f_e, f_i, S_e, S_i)
     i_mu_0 = np.argmin(np.abs(mu_grid))
     i_mu_th = np.argmin(np.abs(mu_grid - 1))
@@ -129,6 +128,7 @@ def plot_kinetic_terms_mu(common, simulation,
     ax_fe_1d.legend(frameon=True, fontsize=8, loc="upper left")
     ax_Silog_1d.yaxis.tick_right()
     ax_Selog_1d.set_yticks([])
+    ax_Silog_1d.set_yticks([-1e-1, -1e-3, -1e-5, 0, 1e-5, 1e-3, 1e-1])
 
     if save:
         plt.savefig(f"pdf_plots/kin_terms_mu.pdf")
@@ -240,7 +240,7 @@ def plot_kinetic_terms_vperp(common, simulation,
                 color="tab:red", linewidth=1.0,
                 label=r"$v_\perp=v_{T_0}$")
         ax.set_xlabel(r"$v_\parallel[v_{T_0}]$")
-    for ax in axs_1d[1]:
+    for ax in axs_1d[1:]:
         ax.set_yticks([])
     ax_fe_1d.legend(frameon=True, fontsize=8, loc="upper left")
 
@@ -261,7 +261,7 @@ def plot_kinetic_terms_vperp(common, simulation,
         ax.set_xlabel(r"$v_\parallel[v_{T_0}]$")
     ax_Selog_1d.set_yticks([])
     ax_Silog_1d.yaxis.tick_right()
-    ax_Silog_1d.set_yticks([0, 1e-5, 1e-3, 1e-1])
+    ax_Silog_1d.set_yticks([-1e-1, -1e-3, -1e-5, 0, 1e-5, 1e-3, 1e-1])
 
     if save:
         plt.savefig(f"pdf_plots/kin_terms_vperp.pdf")
