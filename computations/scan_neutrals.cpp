@@ -12,16 +12,16 @@
 
 int main() {
 
-  constexpr std::size_t N_pt_v_pll = 49;
-  constexpr std::size_t N_pt_mu = 24;
+  constexpr std::size_t N_pt_v_pll = 256;
+  constexpr std::size_t N_pt_mu = 128;
 
-  constexpr double v_pll_max = 5;
-  constexpr double mu_max = 18;
+  constexpr double v_pll_max = 6;
+  constexpr double mu_max = 36;
 
   constexpr double B_0 = 3;
   constexpr double n_0 = 1e20;
   constexpr double T_0 = 100;
-  constexpr double mass_ratio = 1836;
+  constexpr double mass_ratio = 1836.;
 
   constexpr double u_pll_N = 0.;
 
