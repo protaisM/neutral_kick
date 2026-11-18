@@ -14,20 +14,32 @@ inline std::array<double, u_precision>
 create_u_arr_ej(double v_pll, double v_perp, double norm_v_max,
                 Normalisation_infos const &normalisation,
                 Neutrals_Infos neutrals) {
+  /*
+   * This function takes a point in velocity (v_pll, v_perp)
+   * and output the grid in u that needs to be considered for electrons
+   * ejection. For this, it needs to have the maximal velocity norm
+   * (norm_v_max) that could be considered, along with all the normalisation
+   * information (normalisation) and neutral information (neutrals).
+   * The grid is computed by taking some margin to not miss important
+   * points. This margin depends both on the neutral temperature and
+   * on the normalisation. The grid is then uniform
+   */
 
   const double normalised_E_I = E_I / normalisation.T_0;
   const double E_v = 0.5 * (v_pll * v_pll + v_perp * v_perp);
-  const double inv_mass_ratio =
+  const double me_over_mi =
       1. / (normalisation.sqrt_mi_me * normalisation.sqrt_mi_me);
   const double neutral_margin = std::max(
-      0., norm_v_max * std::sqrt(E_v * inv_mass_ratio * neutrals.temperature /
+      0., norm_v_max * std::sqrt(E_v * me_over_mi * neutrals.temperature /
                                  normalisation.T_0) -
-              inv_mass_ratio * neutrals.temperature / normalisation.T_0);
+              me_over_mi * neutrals.temperature / normalisation.T_0);
   double E_min = 2 * E_v + normalised_E_I;
+
+  // Apply the margin for the effect of neutrals
   E_min = std::max(0., E_min - neutral_margin);
 
-  double u_max = norm_v_max;
-  double u_min = std::min(std::sqrt(2 * E_min), u_max);
+  const double u_max = norm_v_max;
+  const double u_min = std::min(std::sqrt(2 * E_min), u_max);
   return linspace<u_precision>(u_min, u_max);
 }
 
@@ -35,21 +47,36 @@ template <std::size_t theta_precision = 8>
 inline double compute_G_ej(double delta_v_pll, double v_perp, double w_perp,
                            double norm_u,
                            Normalisation_infos const &normalisation) {
+  /* Compute the gyroaveraged $v \times d\sigma/dE(v)$ quantity,
+   * required for the computation of the ejected electron term.
+   * G_ej depends on the difference of velocity between the neutral
+   * and the electron (delta_v_pll), on the perpendicular velocity
+   * of the electron (v_perp) and of the neutral (w_perp)
+   * Another input parameter (norm_u) is the relative incident velocity
+   * of the collision
+   * All the input velocitites are assumed to be normalised to the
+   * electron thermal velocity, and the output is normalised too,
+   * wrt (normalisation)
+   * The computation requires an integration in the angle theta,
+   * whose precision is given by the template parameter (theta_precision)
+   */
 
   assert(delta_v_pll >= 0);
   assert(v_perp >= 0);
   assert(w_perp >= 0);
+  assert(norm_u >= 0);
 
   const double normalisation_factor = normalisation.n_0 *
                                       normalisation.elec_thermal_velocity_T0() /
                                       normalisation.ion_cyclotron_freq();
 
-  double E_u = 0.5 * norm_u * norm_u;
+  double E_u = 0.5 * norm_u * norm_u; // incident energy
   double E_min_I =
       0.5 * (delta_v_pll * delta_v_pll + (v_perp - w_perp) * (v_perp - w_perp));
   std::array<double, theta_precision> integrand{};
 
   for (unsigned int i_theta = 0; i_theta < theta_precision; i_theta++) {
+    // ejected energy
     double E_theta =
         (E_min_I + 2 * v_perp * w_perp * sin2_theta<theta_precision>[i_theta]);
     if (E_theta == 0) {
@@ -58,9 +85,11 @@ inline double compute_G_ej(double delta_v_pll, double v_perp, double w_perp,
     }
     double velocity_theta = std::sqrt(2 * E_theta);
 
-    // ionization differential cross section
-    double Eej = std::max(0., normalisation.T_0 * (E_u - E_theta) - E_I);
-    double dsigma = normalisation.T_0 * dsde_beb(normalisation.T_0 * E_u, Eej);
+    // corresponding scattered energy
+    double E_sc = std::max(0., normalisation.T_0 * (E_u - E_theta) - E_I);
+    // ionization differential cross section $d\sigma / dE$
+    // using BEB approximation
+    double dsigma = normalisation.T_0 * dsde_beb(normalisation.T_0 * E_u, E_sc);
     integrand[i_theta] = dsigma / velocity_theta;
   }
   return 2 * normalisation_factor *
@@ -71,28 +100,65 @@ template <std::size_t N_pt_vpll, std::size_t N_pt_vperp,
           std::size_t norm_u_precision, std::size_t N_pt_table,
           std::size_t N_pt_wperp = N_pt_table>
 struct Elec_IZ_ej {
+  /*
+   * This class is used to compute the ejected electron term for
+   * ionization
+   * The output will be a term for the electron species in
+   * (v_pll, v_perp). Before computing it, it precomputes the kernel,
+   * depending on the neutral distribution function. As the v_perp grid will
+   * depend on space, the precomputation is done on a bigger grid, called
+   * the table.
+   * The computation is done by integrating in a variable called norm_u,
+   * whith norm_u_precision being the number of integration point
+   *
+   * N_pt_vpll: number of point in the parallel direction for the plasma
+   * N_pt_vperp: number of point in the perpendicular direction for the plasma
+   * norm_u_precision: number of point for the integration
+   * N_pt_table: number of point in the perpendicular direction for the
+   * precomputation
+   * N_pt_wperp: number of point in the perpendicular direction
+   * for the neutral species
+   */
 
+  // the precomputed kernel
   std::array<std::array<std::array<double, norm_u_precision>, N_pt_table>,
              N_pt_vpll>
       m_G_N;
+
+  // the vperp table on which the precomputation of the kernel is done
   std::array<double, N_pt_table> m_vperp_table;
 
   void precompute_neutrals(Neutrals_Infos const &neutrals,
                            std::array<double, N_pt_vpll> const &v_pll_arr,
                            double const v_perp_max,
                            Normalisation_infos const &normalisation) {
+    /* Precompute the kernel m_G_N on a grid in v_pll, v_perp
+     * The size of the grid is (N_pt_vpll, N_pt_table)
+     * The perpendicular dimension is [0, v_perp_table_max]
+     * For each point, the grid in norm_u for the precomputation is
+     * different, to avoid only having zero values
+     *
+     * @in neutrals All the information concerning the neutrals
+     * @in v_pll_arr The grid in v_pll
+     * @in v_perp_table_max The upper bound for the perp direction
+     * @in normalisation All normalisation quantities
+     */
+
     m_vperp_table = linspace<N_pt_table>(0., v_perp_max);
     const std::array<double, N_pt_wperp> wperp_arr =
         linspace<N_pt_wperp>(0., v_perp_max);
 
-    const double ratio_vTN_vTe =
+    const double vTN_over_vTe =
         1. / (normalisation.sqrt_mi_me *
               std::sqrt(normalisation.T_0 / neutrals.temperature));
+
+    // We know an upper bound on the norm of any velocity point
     const double norm_v_max =
         std::sqrt(v_pll_arr[N_pt_vpll - 1] * v_pll_arr[N_pt_vpll - 1] +
                   v_perp_max * v_perp_max);
 
-    // we take the same grid in w as in v
+    // neutral distribution function, normalised to the
+    // neutral thermal velocity (temperature = 1)
     GyroDistrFct<N_pt_vpll, N_pt_wperp> f_N_w =
         maxwellian_pll_perp_normalised(v_pll_arr, wperp_arr,
                                        1., // = T_N / T_N
@@ -103,6 +169,7 @@ struct Elec_IZ_ej {
         const double v_pll = v_pll_arr[i_vpll];
         const double v_perp = m_vperp_table[i_vperp];
 
+        // the grid in u depends on v to not integrate a bunch of zeros
         std::array<double, norm_u_precision> norm_u_arr =
             create_u_arr_ej<norm_u_precision>(v_pll, v_perp, norm_v_max,
                                               normalisation, neutrals);
@@ -111,32 +178,36 @@ struct Elec_IZ_ej {
              i_norm_u++) {
           const double norm_u = norm_u_arr[i_norm_u];
 
-          // computations of G_N
           // double integration in w_pll and w_perp
+          // Careful, the same array is used for w_pll and v_pll,
+          // namely v_pll_arr, but the normalisation is different
           std::array<double, N_pt_vpll> integrand_deltavpll{};
           for (unsigned int i_wpll = 0; i_wpll < N_pt_vpll; i_wpll++) {
             const double w_pll = v_pll_arr[i_wpll]; // normalised to vTN
             const double delta_vpll =
-                std::abs(v_pll - ratio_vTN_vTe * w_pll); // normalised to vTe
+                std::abs(v_pll - vTN_over_vTe * w_pll); // normalised to vTe
 
             std::array<double, N_pt_wperp> integrand_wperp{};
             for (unsigned int i_wperp = 0; i_wperp < N_pt_wperp; i_wperp++) {
               const double w_perp = wperp_arr[i_wperp]; // normalised to vTN
 
-              const double G_ej =
-                  compute_G_ej<8>(delta_vpll, v_perp, ratio_vTN_vTe * w_perp,
-                                  norm_u, normalisation);
-
+              // use 8 points in theta for the precision
+              const double G_ej = compute_G_ej<8>(
+                  delta_vpll,            // already has the right normalisation
+                  v_perp,                // same
+                  vTN_over_vTe * w_perp, // neutral one -> electron one
+                  norm_u,                // already has the right normalisation
+                  normalisation);
               integrand_wperp[i_wperp] = w_perp * f_N_w[i_wpll][i_wperp] * G_ej;
             }
-            // integrate once
+            // integrate once in pll
             integrand_deltavpll[i_wpll] =
                 trapz_integrate(integrand_wperp, wperp_arr);
           }
 
-          const double average_fN =
+          // integrate a second time in perp
+          m_G_N[i_vpll][i_vperp][i_norm_u] =
               trapz_integrate(integrand_deltavpll, v_pll_arr);
-          m_G_N[i_vpll][i_vperp][i_norm_u] = average_fN;
         }
       }
     }
@@ -148,6 +219,18 @@ struct Elec_IZ_ej {
                     std::array<double, N_pt_vperp> const &v_perp_arr,
                     Normalisation_infos const &normalisation,
                     Neutrals_Infos const &neutrals) const {
+    /* Actually compute the ejected electron term, given the precomputed
+     * kernel. At each point we need to recompute the grid in norm_u to
+     * integrate. A second inner integral is used, in pitch-angle,
+     * due to the isotropy of the ejected electron
+     *
+     * @inout out: the resulting term
+     * @in f_e: electron distribution function
+     * @in v_pll_arr: the parallel dimension on which to compute the term
+     * @in v_perp_arr: the perpendicular dimension on which to compute the term
+     * @in normalisation: the normalisation infos
+     * @in neutrals: the neutral infos
+     */
 
     const double norm_v_max = std::sqrt(
         v_pll_arr[N_pt_vpll - 1] * v_pll_arr[N_pt_vpll - 1] +
@@ -195,6 +278,10 @@ struct Elec_IZ_ej {
 
   inline double get_GN_value(std::size_t i_vpll, double v_perp,
                              std::size_t i_norm_u) const {
+    /* Interpolation of G_N on v_perp
+     * Careful: the grid m_vperp_table is assumed to be uniform
+     */
+
     if (v_perp < 0) {
       return 0.;
     }
@@ -213,6 +300,8 @@ struct Elec_IZ_ej {
   }
 
   void serialize(std::string filename) const {
+    /* Dump the object to a binary file */
+
     std::ofstream out(filename, std::ios::binary);
     out.write(reinterpret_cast<const char *>(m_G_N.data()), sizeof(m_G_N));
     out.write(reinterpret_cast<const char *>(m_vperp_table.data()),
@@ -221,6 +310,8 @@ struct Elec_IZ_ej {
   }
 
   void deserialize(const std::string &filename) {
+    /* Restore the object from a binary file */
+
     std::ifstream in(filename, std::ios::binary);
     if (!in) {
       throw std::runtime_error("Failed to open file for reading");
