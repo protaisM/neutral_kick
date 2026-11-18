@@ -21,8 +21,8 @@ int main() {
 
   // careful: these should match the discretization
   // of the computation of G_N
-  constexpr std::size_t N_pt_v_pll = 48;
-  constexpr std::size_t N_pt_v_perp = 24;
+  constexpr std::size_t N_pt_v_pll = 256;
+  constexpr std::size_t N_pt_v_perp = 128;
   constexpr std::size_t u_precision = N_pt_v_pll / 2;
   constexpr std::size_t vperp_precision = N_pt_v_perp * 2;
 
