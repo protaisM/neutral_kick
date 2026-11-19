@@ -23,8 +23,8 @@ int main() {
   constexpr double T_0 = 20;
   constexpr double mass_ratio = 1836;
 
-  constexpr double T_N = 4;
   constexpr double u_pll_N = 0.;
+  double T_N;
 
   constexpr double epsilon = 0.3;
 
@@ -34,6 +34,9 @@ int main() {
   for (std::size_t i_mu = 0; i_mu < N_pt_mu; i_mu++) {
     mu_grid[i_mu] = mu_grid[i_mu] * mu_grid[i_mu];
   }
+
+  std::cout << "Neutral temperature: ";
+  std::cin >> T_N;
 
   Neutrals<N_pt_v_pll, N_pt_mu> neutrals(v_pll_grid, mu_grid, B_0, n_0, T_0,
                                          mass_ratio, T_N, u_pll_N,

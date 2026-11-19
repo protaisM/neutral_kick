@@ -33,7 +33,7 @@ create_u_arr_ej(double v_pll, double v_perp, double norm_v_max,
       0., norm_v_max * std::sqrt(E_v * me_over_mi * neutrals.temperature /
                                  normalisation.T_0) -
               me_over_mi * neutrals.temperature / normalisation.T_0);
-  double E_min = 2 * (E_v - neutral_margin) + normalised_E_I;
+  double E_min = 2 * E_v + normalised_E_I;
 
   // Apply the margin for the effect of neutrals
   E_min = std::max(0., E_min - 2 * neutral_margin);
@@ -227,7 +227,8 @@ struct Elec_IZ_ej {
      * @inout out: the resulting term
      * @in f_e: electron distribution function
      * @in v_pll_arr: the parallel dimension on which to compute the term
-     * @in v_perp_arr: the perpendicular dimension on which to compute the term
+     * @in v_perp_arr: the perpendicular dimension on which to compute the
+     * term
      * @in normalisation: the normalisation infos
      * @in neutrals: the neutral infos
      */
