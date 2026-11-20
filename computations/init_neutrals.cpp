@@ -83,11 +83,14 @@ int main() {
     }
   }
 
-  // TODO: output the temperature and fluid velocity at every point
-  Space_array<N_phi, N_r, N_theta> T_e{};
-  Space_array<N_phi, N_r, N_theta> u_e{};
-  Space_array<N_phi, N_r, N_theta> T_i{};
-  Space_array<N_phi, N_r, N_theta> u_i{};
+  Space_array<N_phi, N_r, N_theta> T_e =
+      temperature(f_e, v_pll_grid, mu_grid, B);
+  Space_array<N_phi, N_r, N_theta> u_e =
+      pll_fluid_velocity(f_e, v_pll_grid, mu_grid, B);
+  Space_array<N_phi, N_r, N_theta> T_i =
+      temperature(f_i, v_pll_grid, mu_grid, B);
+  Space_array<N_phi, N_r, N_theta> u_i =
+      pll_fluid_velocity(f_i, v_pll_grid, mu_grid, B);
 
   // actual computation
   FullGyroDft<N_phi, N_r, N_theta, N_pt_v_pll, N_pt_mu> source_e{};
@@ -101,10 +104,10 @@ int main() {
                                 "_r_" + std::to_string(i_r) + "_theta_" +
                                 std::to_string(i_theta);
         std::filesystem::create_directories(dir);
-        serialize_2darray(source_e[0][0][0], dir + "/S_e.bin");
-        serialize_2darray(source_i[0][0][0], dir + "/S_i.bin");
-        serialize_2darray(f_e[0][0][0], dir + "/f_e.bin");
-        serialize_2darray(f_i[0][0][0], dir + "/f_i.bin");
+        serialize_2darray(source_e[i_phi][i_r][i_theta], dir + "/S_e.bin");
+        serialize_2darray(source_i[i_phi][i_r][i_theta], dir + "/S_i.bin");
+        serialize_2darray(f_e[i_phi][i_r][i_theta], dir + "/f_e.bin");
+        serialize_2darray(f_i[i_phi][i_r][i_theta], dir + "/f_i.bin");
         std::ofstream fields(dir + "/fields.yaml");
         fields << "B: " << B[i_phi][i_r][i_theta] << std::endl;
         fields << "n_N: " << n_N[i_phi][i_r][i_theta] << std::endl;
