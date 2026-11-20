@@ -4,6 +4,8 @@
 #include <array>
 #include <cmath>
 #include <fstream>
+#include <stdexcept>
+#include <string>
 
 #include "numpy_like.hpp"
 
@@ -194,8 +196,8 @@ template <std::size_t N_pt_vpll, std::size_t N_pt_vperp>
 void deserialize_2darray(GyroDistrFct<N_pt_vpll, N_pt_vperp> &stored_array,
                          std::string filename) {
   std::ifstream in(filename, std::ios::binary);
-  if (!in) {
-    throw std::runtime_error("Failed to open file for reading");
+  if (!in || in.gcount() != sizeof(stored_array)) {
+    throw std::runtime_error("Failed to read complete distribution function");
   }
   in.read(reinterpret_cast<char *>(stored_array.data()), sizeof(stored_array));
   in.close();
