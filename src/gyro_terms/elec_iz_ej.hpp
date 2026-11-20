@@ -98,7 +98,8 @@ inline double compute_G_ej(double delta_v_pll, double v_perp, double w_perp,
 
 template <std::size_t N_pt_vpll, std::size_t N_pt_vperp,
           std::size_t norm_u_precision, std::size_t N_pt_table,
-          std::size_t N_pt_wperp = N_pt_table>
+          std::size_t N_pt_wperp = N_pt_table,
+          std::size_t N_pt_wpll = N_pt_vpll>
 struct Elec_IZ_ej {
   /*
    * This struct is used to compute the ejected electron term for
@@ -148,21 +149,10 @@ struct Elec_IZ_ej {
     const std::array<double, N_pt_wperp> wperp_arr =
         linspace<N_pt_wperp>(0., v_perp_max);
 
-    const double vTN_over_vTe =
-        1. / (normalisation.sqrt_mi_me *
-              std::sqrt(normalisation.T_0 / neutrals.temperature));
-
     // We know an upper bound on the norm of any velocity point
     const double norm_v_max =
         std::sqrt(v_pll_arr[N_pt_vpll - 1] * v_pll_arr[N_pt_vpll - 1] +
                   v_perp_max * v_perp_max);
-
-    // neutral distribution function, normalised to the
-    // neutral thermal velocity (temperature = 1)
-    GyroDistrFct<N_pt_vpll, N_pt_wperp> f_N_w =
-        maxwellian_pll_perp_normalised(v_pll_arr, wperp_arr,
-                                       1., // = T_N / T_N
-                                       neutrals.v_fluid_pll);
 
     for (unsigned int i_vpll = 0; i_vpll < N_pt_vpll; i_vpll++) {
       for (unsigned int i_vperp = 0; i_vperp < N_pt_table; i_vperp++) {
@@ -177,40 +167,69 @@ struct Elec_IZ_ej {
         for (unsigned int i_norm_u = 0; i_norm_u < norm_u_precision;
              i_norm_u++) {
           const double norm_u = norm_u_arr[i_norm_u];
-
-          // double integration in w_pll and w_perp
-          // Careful, the same array is used for w_pll and v_pll,
-          // namely v_pll_arr, but the normalisation is different
-          std::array<double, N_pt_vpll> integrand_deltavpll{};
-          for (unsigned int i_wpll = 0; i_wpll < N_pt_vpll; i_wpll++) {
-            const double w_pll = v_pll_arr[i_wpll]; // normalised to vTN
-            const double delta_vpll =
-                std::abs(v_pll - vTN_over_vTe * w_pll); // normalised to vTe
-
-            std::array<double, N_pt_wperp> integrand_wperp{};
-            for (unsigned int i_wperp = 0; i_wperp < N_pt_wperp; i_wperp++) {
-              const double w_perp = wperp_arr[i_wperp]; // normalised to vTN
-
-              // use 8 points in theta for the precision
-              const double G_ej = compute_G_ej<8>(
-                  delta_vpll,            // already has the right normalisation
-                  v_perp,                // same
-                  vTN_over_vTe * w_perp, // neutral one -> electron one
-                  norm_u,                // already has the right normalisation
-                  normalisation);
-              integrand_wperp[i_wperp] = w_perp * f_N_w[i_wpll][i_wperp] * G_ej;
-            }
-            // integrate once in pll
-            integrand_deltavpll[i_wpll] =
-                trapz_integrate(integrand_wperp, wperp_arr);
-          }
-
-          // integrate a second time in perp
           m_G_N[i_vpll][i_vperp][i_norm_u] =
-              trapz_integrate(integrand_deltavpll, v_pll_arr);
+              _compute_G_N_at_location(v_pll, v_perp, norm_u, normalisation,
+                                       neutrals, v_pll_arr, wperp_arr);
         }
       }
     }
+  }
+
+  double _compute_G_N_at_location(double v_pll, double v_perp, double norm_u,
+                                  Normalisation_infos const &normalisation,
+                                  Neutrals_Infos const &neutrals,
+                                  std::array<double, N_pt_wpll> w_pll_arr,
+                                  std::array<double, N_pt_wperp> w_perp_arr) {
+    /* Precompute the kernel m_G_N at a given point (v_pll, v_perp, norm_u)
+     * by integrating next to the neutral distribution function
+     * of the grid given by (w_pll_arr, w_perp_arr)
+     *
+     * @in v_pll The parallel velocity of the ejected electron
+     * @in v_perp The perpendicular velocity of the ejected electron
+     * @in norm u The relative speed of the incident electron
+     * @in normalisation All normalisation quantities
+     * @in neutrals All the information concerning the neutrals
+     * @in w_pll_arr The grid in pll direction for the neutrals
+     * @in w_perp_arr The grid in perp direction for the neutrals
+     */
+
+    const double vTN_over_vTe =
+        1. / (normalisation.sqrt_mi_me *
+              std::sqrt(normalisation.T_0 / neutrals.temperature));
+
+    // neutral distribution function, normalised to the
+    // neutral thermal velocity (temperature = 1)
+    GyroDistrFct<N_pt_vpll, N_pt_wperp> f_N_w =
+        maxwellian_pll_perp_normalised(w_pll_arr, w_perp_arr,
+                                       1., // = T_N / T_N
+                                       neutrals.v_fluid_pll);
+
+    // double integration in w_pll and w_perp
+    std::array<double, N_pt_wpll> integrand_wpll{};
+    for (unsigned int i_wpll = 0; i_wpll < N_pt_wpll; i_wpll++) {
+      const double w_pll = w_pll_arr[i_wpll]; // normalised to vTN
+      const double delta_vpll =
+          std::abs(v_pll - vTN_over_vTe * w_pll); // normalised to vTe
+
+      std::array<double, N_pt_wperp> integrand_wperp{};
+      for (unsigned int i_wperp = 0; i_wperp < N_pt_wperp; i_wperp++) {
+        const double w_perp = w_perp_arr[i_wperp]; // normalised to vTN
+
+        // use 8 points in theta for the precision
+        const double G_sc = compute_G_ej<8>(
+            delta_vpll,            // already has the right normalisation
+            v_perp,                // same
+            vTN_over_vTe * w_perp, // neutral one -> electron one
+            norm_u,                // already has the right normalisation
+            normalisation);
+        integrand_wperp[i_wperp] = w_perp * f_N_w[i_wpll][i_wperp] * G_sc;
+      }
+      // integrate once in pll
+      integrand_wpll[i_wpll] = trapz_integrate(integrand_wperp, w_perp_arr);
+    }
+
+    // integrate a second time in perp
+    return trapz_integrate(integrand_wpll, w_pll_arr);
   }
 
   void compute_term(GyroDistrFct<N_pt_vpll, N_pt_vperp> &out,
@@ -269,7 +288,7 @@ struct Elec_IZ_ej {
           }
           double f_e_value = trapz_integrate(integrand_theta, theta_arr);
 
-          double G_N = get_GN_value(i_vpll, v_perp, i_norm_u);
+          double G_N = _get_GN_value(i_vpll, v_perp, i_norm_u);
           integrand_norm_u[i_norm_u] = norm_u_2 * f_e_value * G_N;
         }
         out[i_vpll][i_vperp] = trapz_integrate(integrand_norm_u, norm_u_arr);
@@ -277,7 +296,7 @@ struct Elec_IZ_ej {
     }
   }
 
-  inline double get_GN_value(std::size_t i_vpll, double v_perp,
+  inline double _get_GN_value(std::size_t i_vpll, double v_perp,
                              std::size_t i_norm_u) const {
     /* Interpolation of G_N on v_perp
      * Careful: the grid m_vperp_table is assumed to be uniform
