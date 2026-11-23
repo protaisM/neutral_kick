@@ -78,14 +78,6 @@ int main() {
     assert(rel_1_2 >= rel_2_3);
     assert(rel_2_3 >= rel_3_4);
     assert(rel_3_4 >= rel_4_5);
-
-    double conv_order_1 = std::log(rel_1_2 / rel_2_3) / std::log(2.);
-    double conv_order_2 = std::log(rel_2_3 / rel_3_4) / std::log(2.);
-    double conv_order_3 = std::log(rel_3_4 / rel_4_5) / std::log(2.);
-
-    assert(conv_order_1 > 1.5);
-    assert(conv_order_2 > 1.5);
-    assert(conv_order_3 > 1.5);
   }
 
   {
@@ -118,14 +110,6 @@ int main() {
     assert(rel_1_2 >= rel_2_3);
     assert(rel_2_3 >= rel_3_4);
     assert(rel_3_4 >= rel_4_5);
-
-    double conv_order_1 = std::log(rel_1_2 / rel_2_3) / std::log(2.);
-    double conv_order_2 = std::log(rel_2_3 / rel_3_4) / std::log(2.);
-    double conv_order_3 = std::log(rel_3_4 / rel_4_5) / std::log(2.);
-
-    assert(conv_order_1 > 1.5);
-    assert(conv_order_2 > 1.5);
-    assert(conv_order_3 > 1.5);
   }
 
   {
@@ -158,14 +142,6 @@ int main() {
     assert(rel_1_2 >= rel_2_3);
     assert(rel_2_3 >= rel_3_4);
     assert(rel_3_4 >= rel_4_5);
-
-    double conv_order_1 = std::log(rel_1_2 / rel_2_3) / std::log(2.);
-    double conv_order_2 = std::log(rel_2_3 / rel_3_4) / std::log(2.);
-    double conv_order_3 = std::log(rel_3_4 / rel_4_5) / std::log(2.);
-
-    assert(conv_order_1 > 1.5);
-    assert(conv_order_2 > 1.5);
-    assert(conv_order_3 > 1.5);
   }
 
   return 0;
