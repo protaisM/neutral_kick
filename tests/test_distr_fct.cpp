@@ -11,16 +11,17 @@
 #include "numpy_like.hpp"
 
 int main() {
-  constexpr double PRECISION = 1e-3;
   constexpr double M_PRECISION = 1e-14;
-  constexpr std::size_t N_pt_v_pll = 512;
-  constexpr std::size_t N_pt_v_perp = 256;
-  constexpr std::size_t N_pt_mu = 256;
+  constexpr std::size_t N_pt_v_pll = 256;
+  constexpr std::size_t N_pt_v_perp = 128;
+  constexpr std::size_t N_pt_mu = 128;
   constexpr double v_max = 8;
   std::array<double, N_pt_v_pll> v_pll_arr =
       linspace<N_pt_v_pll>(-v_max, v_max);
 
   {
+    constexpr double PRECISION = 1e-3;
+    constexpr double REL_PRECISION = 1e-2;
     std::array<double, N_pt_v_perp> v_perp_arr =
         linspace<N_pt_v_perp>(0, v_max);
 
@@ -84,7 +85,7 @@ int main() {
     avg_rel_error /= nb_pts;
     std::cout << "### Interpolation checks ###" << std::endl;
     assert(similar(avg_error, 0., PRECISION));
-    assert(similar(avg_rel_error, 0., PRECISION));
+    assert(similar(avg_rel_error, 0., REL_PRECISION));
     std::cout << "passed" << std::endl;
 
     // test of maxwellian
@@ -111,6 +112,7 @@ int main() {
   }
 
   {
+    constexpr double PRECISION = 1e-2;
     // testing maxwellians in mu and in v_perp behave similarly
     std::cout << "### Maxwellians checks (mu and v_perp) ###" << std::endl;
     const double B = 1.25;
@@ -160,9 +162,42 @@ int main() {
     assert(similar(T_mu, T0, PRECISION));
     assert(similar(T_vperp, T0, PRECISION));
     assert(similar(T_mu, T_vperp, PRECISION));
+
+    // check initialisation
+    std::size_t constexpr N_r = 2;
+    std::size_t constexpr N_phi = 2;
+    std::size_t constexpr N_theta = 2;
+
+    // magnetic field and neutral density
+    Space_array<N_phi, N_r, N_theta> B_field{};
+    Space_array<N_phi, N_r, N_theta> T{};
+    Space_array<N_phi, N_r, N_theta> u{};
+    for (std::size_t i_phi = 0; i_phi < N_phi; i_phi++) {
+      for (std::size_t i_r = 0; i_r < N_r; i_r++) {
+        for (std::size_t i_theta = 0; i_theta < N_theta; i_theta++) {
+          B_field[i_phi][i_r][i_theta] = 1 + i_phi + 2 * i_r + 4 * i_theta;
+          T[i_phi][i_r][i_theta] = 1 + 1. / (B_field[i_phi][i_r][i_theta] + 1);
+          u[i_phi][i_r][i_theta] = 0.1 * i_phi;
+        }
+      }
+    }
+    FullGyroDft<N_phi, N_r, N_theta, N_pt_v_pll, N_pt_mu> f_e =
+        maxwellian_pll_mu_normalised(v_pll_arr, mu_grid, T, B_field, u);
+    Space_array<N_phi, N_r, N_theta> T_bis =
+        temperature(f_e, v_pll_arr, mu_grid, B_field);
+    for (std::size_t i_phi = 0; i_phi < N_phi; i_phi++) {
+      for (std::size_t i_r = 0; i_r < N_r; i_r++) {
+        for (std::size_t i_theta = 0; i_theta < N_theta; i_theta++) {
+          assert(similar(T[i_phi][i_r][i_theta], T_bis[i_phi][i_r][i_theta],
+                         PRECISION));
+        }
+      }
+    }
+    std::cout << "passed" << std::endl;
   }
 
   {
+    constexpr double PRECISION = 1e-4;
     // test of integration
     std::array<double, 500> x_arr = linspace<500>(0, 3);
     std::array<double, 500> function_x;

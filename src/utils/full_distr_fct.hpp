@@ -217,3 +217,24 @@ temperature(FullGyroDft<N_phi, N_r, N_theta, N_pll, N_mu> const &f,
             Space_array<N_phi, N_r, N_theta> const &B) {
   return apply_spatial_operator(f, temperature_mu<N_pll, N_mu>, v_pll, mu, B);
 }
+
+template <std::size_t N_phi, std::size_t N_r, std::size_t N_theta,
+          std::size_t N_pll, std::size_t N_mu>
+FullGyroDft<N_phi, N_r, N_theta, N_pll, N_mu>
+maxwellian_pll_mu_normalised(std::array<double, N_pll> const &v_pll,
+                             std::array<double, N_mu> const &mu,
+                             Space_array<N_phi, N_r, N_theta> const &T,
+                             Space_array<N_phi, N_r, N_theta> const &B,
+                             Space_array<N_phi, N_r, N_theta> const &u) {
+  FullGyroDft<N_phi, N_r, N_theta, N_pll, N_mu> f{};
+  for (std::size_t i_phi = 0; i_phi < N_phi; i_phi++) {
+    for (std::size_t i_r = 0; i_r < N_r; i_r++) {
+      for (std::size_t i_theta = 0; i_theta < N_theta; i_theta++) {
+        f[i_phi][i_r][i_theta] = maxwellian_pll_mu_normalised(
+            v_pll, mu, T[i_phi][i_r][i_theta], B[i_phi][i_r][i_theta],
+            u[i_phi][i_r][i_theta]);
+      }
+    }
+  }
+  return f;
+}
