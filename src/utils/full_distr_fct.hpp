@@ -47,6 +47,22 @@ operator*(Space_array<N_phi, N_r, N_theta, T> const &f, double const &x) {
 
 template <std::size_t N_phi, std::size_t N_r, std::size_t N_theta, class T>
 Space_array<N_phi, N_r, N_theta, T>
+operator*(Space_array<N_phi, N_r, N_theta> x,
+          Space_array<N_phi, N_r, N_theta, T> const &f) {
+  Space_array<N_phi, N_r, N_theta, T> result;
+  for (std::size_t i_phi = 0; i_phi < N_phi; i_phi++) {
+    for (std::size_t i_r = 0; i_r < N_r; i_r++) {
+      for (std::size_t i_theta = 0; i_theta < N_theta; i_theta++) {
+        result[i_phi][i_r][i_theta] =
+            x[i_phi][i_r][i_theta] * f[i_phi][i_r][i_theta];
+      }
+    }
+  }
+  return result;
+}
+
+template <std::size_t N_phi, std::size_t N_r, std::size_t N_theta, class T>
+Space_array<N_phi, N_r, N_theta, T>
 operator*(double const &x, Space_array<N_phi, N_r, N_theta, T> const &f) {
   return f * x;
 }

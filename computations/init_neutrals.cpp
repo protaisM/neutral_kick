@@ -57,40 +57,35 @@ int main() {
   std::size_t constexpr N_phi = 1;
   std::size_t constexpr N_theta = 1;
 
-  // magnetic field and neutral density
+  // magnetic field, neutral density and plasma conditions
   Space_array<N_phi, N_r, N_theta> B{};
   Space_array<N_phi, N_r, N_theta> n_N{};
+  Space_array<N_phi, N_r, N_theta> T_e{};
+  Space_array<N_phi, N_r, N_theta> u_e{};
+  Space_array<N_phi, N_r, N_theta> T_i{};
+  Space_array<N_phi, N_r, N_theta> u_i{};
+  Space_array<N_phi, N_r, N_theta> n_i{};
+  Space_array<N_phi, N_r, N_theta> n_e{};
   for (std::size_t i_phi = 0; i_phi < N_phi; i_phi++) {
     for (std::size_t i_r = 0; i_r < N_r; i_r++) {
       for (std::size_t i_theta = 0; i_theta < N_theta; i_theta++) {
         B[i_phi][i_r][i_theta] = 1.;
         n_N[i_phi][i_r][i_theta] = 1.;
+        T_e[i_phi][i_r][i_theta] = 1.;
+        T_i[i_phi][i_r][i_theta] = 1.;
+        u_e[i_phi][i_r][i_theta] = 0.;
+        u_i[i_phi][i_r][i_theta] = 0.;
+        n_e[i_phi][i_r][i_theta] = 1.;
+        n_i[i_phi][i_r][i_theta] = 1.;
       }
     }
   }
 
   // both distribution function
-  FullGyroDft<N_phi, N_r, N_theta, N_pt_v_pll, N_pt_mu> f_e{};
-  FullGyroDft<N_phi, N_r, N_theta, N_pt_v_pll, N_pt_mu> f_i{};
-  for (std::size_t i_phi = 0; i_phi < N_phi; i_phi++) {
-    for (std::size_t i_r = 0; i_r < N_r; i_r++) {
-      for (std::size_t i_theta = 0; i_theta < N_theta; i_theta++) {
-        f_e[i_phi][i_r][i_theta] = maxwellian_pll_mu_normalised(
-            v_pll_grid, mu_grid, 1., B[i_phi][i_r][i_theta], 0.);
-        f_i[i_phi][i_r][i_theta] = maxwellian_pll_mu_normalised(
-            v_pll_grid, mu_grid, 1., B[i_phi][i_r][i_theta], 0.);
-      }
-    }
-  }
-
-  Space_array<N_phi, N_r, N_theta> T_e =
-      temperature(f_e, v_pll_grid, mu_grid, B);
-  Space_array<N_phi, N_r, N_theta> u_e =
-      pll_fluid_velocity(f_e, v_pll_grid, mu_grid, B);
-  Space_array<N_phi, N_r, N_theta> T_i =
-      temperature(f_i, v_pll_grid, mu_grid, B);
-  Space_array<N_phi, N_r, N_theta> u_i =
-      pll_fluid_velocity(f_i, v_pll_grid, mu_grid, B);
+  FullGyroDft<N_phi, N_r, N_theta, N_pt_v_pll, N_pt_mu> f_e =
+      n_e * maxwellian_pll_mu_normalised(v_pll_grid, mu_grid, T_e, B, u_e);
+  FullGyroDft<N_phi, N_r, N_theta, N_pt_v_pll, N_pt_mu> f_i =
+      n_i * maxwellian_pll_mu_normalised(v_pll_grid, mu_grid, T_i, B, u_i);
 
   // actual computation
   FullGyroDft<N_phi, N_r, N_theta, N_pt_v_pll, N_pt_mu> source_e{};

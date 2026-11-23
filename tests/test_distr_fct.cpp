@@ -185,10 +185,14 @@ int main() {
         maxwellian_pll_mu_normalised(v_pll_arr, mu_grid, T, B_field, u);
     Space_array<N_phi, N_r, N_theta> T_bis =
         temperature(f_e, v_pll_arr, mu_grid, B_field);
+    Space_array<N_phi, N_r, N_theta> u_bis =
+        pll_fluid_velocity(f_e, v_pll_arr, mu_grid, B_field);
     for (std::size_t i_phi = 0; i_phi < N_phi; i_phi++) {
       for (std::size_t i_r = 0; i_r < N_r; i_r++) {
         for (std::size_t i_theta = 0; i_theta < N_theta; i_theta++) {
           assert(similar(T[i_phi][i_r][i_theta], T_bis[i_phi][i_r][i_theta],
+                         PRECISION));
+          assert(similar(u[i_phi][i_r][i_theta], u_bis[i_phi][i_r][i_theta],
                          PRECISION));
         }
       }
