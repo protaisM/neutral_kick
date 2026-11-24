@@ -326,11 +326,15 @@ def plot_GN_curves(G_N, v_pll, v_perp, title):
 
 
 def plot_source_term_scan(ax, source_terms, T_N_arr, v_arr,
-                          xlabel=r"$v_\parallel$",
+                          xlabel=r"$v_\parallel [v_{T_0}]$",
                           ylabel="Source term",
                           log_scale=False,
-                          linthresh=1e-6):
-    colors = plt.cm.viridis(T_N_arr)
+                          linthresh=1e-6,
+                          cmap="viridis",
+                          norm=None):
+    if norm == None:
+        norm = plt.Normalize(vmin=np.min(T_N_arr), vmax=np.max(T_N_arr))
+    colors = plt.get_cmap(cmap)(norm(T_N_arr))
     for source_term, color in zip(source_terms, colors):
         ax.plot(v_arr, source_term, lw=2, color=color)
 
@@ -343,16 +347,29 @@ def plot_source_term_scan(ax, source_terms, T_N_arr, v_arr,
     ax.set_ylabel(ylabel)
 
     ax.grid(True, alpha=0.25)
-    ax.legend(frameon=False)
 
 
 def plot_comparison_source_terms(source_terms_0, source_terms_th, T_N_arr, v_arr, title="S_e"):
-    fig, axes = plt.subplots(1, 2, figsize=(14, 5), sharex=True)
+    tools._set_plot_style()
+    fig, axes = plt.subplots(2, 2, figsize=(16, 10),
+                             sharex=True, constrained_layout=True)
+    cmap = "viridis"
+    norm = plt.Normalize(vmin=np.min(T_N_arr), vmax=np.max(T_N_arr))
 
-    plot_source_term_scan(axes[0], source_terms_0, T_N_arr, v_arr=v_arr,
-                          ylabel=rf"${title}(v_\perp=0)$")
+    plot_source_term_scan(axes[0, 0], source_terms_0, T_N_arr, v_arr=v_arr,
+                          ylabel=rf"${title}(v_\perp=0)$",
+                          cmap=cmap, norm=norm)
+    plot_source_term_scan(axes[0, 1], source_terms_th, T_N_arr, v_arr=v_arr,
+                          ylabel=f"{title}"+r"$(v_\perp=v_{T_0})$",
+                          cmap=cmap, norm=norm)
 
-    plot_source_term_scan(axes[1], source_terms_th, T_N_arr, v_arr=v_arr,
-                          ylabel=f"{title}"+r"$(v_\perp=v_{T_0}$")
-
-    fig.tight_layout()
+    plot_source_term_scan(axes[1, 0], source_terms_0, T_N_arr, v_arr=v_arr,
+                          ylabel=rf"${title}(v_\perp=0)$", log_scale=True,
+                          cmap=cmap, norm=norm)
+    plot_source_term_scan(axes[1, 1], source_terms_th, T_N_arr, v_arr=v_arr,
+                          ylabel=f"{title}"+r"$(v_\perp=v_{T_0})$",
+                          log_scale=True, cmap=cmap, norm=norm)
+    sm = plt.cm.ScalarMappable(norm=norm, cmap=cmap)
+    sm.set_array([])
+    cbar = fig.colorbar(sm, ax=axes, location="right", pad=0.02, fraction=0.04)
+    cbar.set_label(r"$T_N$", rotation=90)

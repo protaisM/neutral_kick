@@ -48,7 +48,7 @@ if __name__ == '__main__':
         B = sim["B"]
         T_N = common["T_N"]
         i_perp_0 = np.argmin(mu_grid)
-        i_perp_th = np.argmin(mu_grid - (1 / (2 * B)))
+        i_perp_th = np.argmin(np.abs(mu_grid - (1 / (2 * B))))
 
         source_e_vperp0.append(sim["S_e"][:, i_perp_0])
         source_e_vperpth.append(sim["S_e"][:, i_perp_th])
@@ -58,8 +58,10 @@ if __name__ == '__main__':
 
     plot_neutrals.plot_comparison_source_terms(
         source_e_vperp0, source_e_vperpth, T_N_arr, v_pll_grid, "S_e")
+    plt.savefig("pdf_plots/source_e_neutral_scan.pdf")
     plot_neutrals.plot_comparison_source_terms(
         source_i_vperp0, source_i_vperpth, T_N_arr, v_pll_grid, "S_i")
+    plt.savefig("pdf_plots/source_i_neutral_scan.pdf")
 
     # plot.plot_heatmaps(f_e, f_i, sim["S_i"],
     #                    v_pll_grid, mu_grid, "e", "S_i")
