@@ -58,7 +58,7 @@ double normalized_ADAS_sv_iz(double norm_temperature, double norm_density,
                              Normalisation_infos const &norm) {
   const double temperature = norm_temperature * norm.T_0;
   const double density = norm_density * norm.n_0;
-  if (temperature <= 0.0 || density <= 0.0) {
+  if (temperature < 0.0 || density < 0.0) {
     throw std::invalid_argument("Temperature and density must be positive.");
   }
 
@@ -102,7 +102,7 @@ double normalized_ADAS_Esv_iz(double norm_temperature, double norm_density,
 
   const double temperature = norm_temperature * norm.T_0;
   const double density = norm_density * norm.n_0;
-  if (temperature <= 0.0 || density <= 0.0) {
+  if (temperature < 0.0 || density < 0.0) {
     throw std::invalid_argument("Temperature and density must be positive.");
   }
 
