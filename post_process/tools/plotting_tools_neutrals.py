@@ -323,3 +323,36 @@ def plot_GN_curves(G_N, v_pll, v_perp, title):
 
     plt.tight_layout()
     return fig
+
+
+def plot_source_term_scan(ax, source_terms, T_N_arr, v_arr,
+                          xlabel=r"$v_\parallel$",
+                          ylabel="Source term",
+                          log_scale=False,
+                          linthresh=1e-6):
+    colors = plt.cm.viridis(T_N_arr)
+    for source_term, color in zip(source_terms, colors):
+        ax.plot(v_arr, source_term, lw=2, color=color)
+
+    if log_scale:
+        ax.set_yscale("symlog", linthresh=linthresh, linscale=0.01)
+
+    ax.axhline(0, color="black", lw=0.8, ls="--")
+
+    ax.set_xlabel(xlabel)
+    ax.set_ylabel(ylabel)
+
+    ax.grid(True, alpha=0.25)
+    ax.legend(frameon=False)
+
+
+def plot_comparison_source_terms(source_terms_0, source_terms_th, T_N_arr, v_arr, title="S_e"):
+    fig, axes = plt.subplots(1, 2, figsize=(14, 5), sharex=True)
+
+    plot_source_term_scan(axes[0], source_terms_0, T_N_arr, v_arr=v_arr,
+                          ylabel=rf"${title}(v_\perp=0)$")
+
+    plot_source_term_scan(axes[1], source_terms_th, T_N_arr, v_arr=v_arr,
+                          ylabel=f"{title}"+r"$(v_\perp=v_{T_0}$")
+
+    fig.tight_layout()
