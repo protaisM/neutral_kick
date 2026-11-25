@@ -169,15 +169,17 @@ private:
     ion_iz(S_i, f_e, m_grid_vpll, grid_vperp, m_neutrals, m_norm);
 
     // dressing of the terms
-    const double norm_Te = temperature(f_e, m_grid_vpll, grid_vperp);
     const double norm_ne = density(f_e, m_grid_vpll, grid_vperp);
-    const double D_n = density_dressing(norm_Te, norm_ne, m_norm);
-    const double D_E = energy_dressing(norm_Te, norm_ne, m_norm);
-    S_in_e = D_n * S_in_e;
-    S_sc_e = D_n * S_sc_e;
-    S_ej_e = D_n * S_ej_e;
-    S_rad = D_E * S_rad;
-    S_i = D_n * S_i;
+    if (norm_ne > 1e-14) {
+      const double norm_Te = temperature(f_e, m_grid_vpll, grid_vperp);
+      const double D_n = density_dressing(norm_Te, norm_ne, m_norm);
+      const double D_E = energy_dressing(norm_Te, norm_ne, m_norm);
+      S_in_e = D_n * S_in_e;
+      S_sc_e = D_n * S_sc_e;
+      S_ej_e = D_n * S_ej_e;
+      S_rad = D_E * S_rad;
+      S_i = D_n * S_i;
+    }
 
     // Charge exchange
     GyroDistrFct<N_pt_vpll, N_pt_mu> S_CX_pos{};
@@ -192,10 +194,18 @@ private:
     const double n_i = density(S_i, m_grid_vpll, grid_vperp);
     const double n_pos = density(S_CX_pos, m_grid_vpll, grid_vperp);
     const double n_neg = density(S_CX_neg, m_grid_vpll, grid_vperp);
-    S_sc_e = (n_in / n_sc) * S_sc_e;
-    S_ej_e = (n_in / n_ej) * S_ej_e;
-    S_i = (n_in / n_i) * S_i;
-    S_CX_pos = (n_neg / n_pos) * S_CX_pos;
+    if (n_sc > 1e-14) {
+      S_sc_e = (n_in / n_sc) * S_sc_e;
+    }
+    if (n_ej > 1e-14) {
+      S_ej_e = (n_in / n_ej) * S_ej_e;
+    }
+    if (n_i > 1e-14) {
+      S_i = (n_in / n_i) * S_i;
+    }
+    if (n_pos > 1e-14) {
+      S_CX_pos = (n_neg / n_pos) * S_CX_pos;
+    }
 
     elec_term = dt * neutral_density * (S_sc_e - S_in_e + S_ej_e + S_rad);
     ion_term = dt * neutral_density * (S_i + S_CX_pos - S_CX_neg);
