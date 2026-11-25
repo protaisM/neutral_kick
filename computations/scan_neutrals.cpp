@@ -34,7 +34,7 @@ int main() {
     mu_grid[i_mu] = mu_grid[i_mu] * mu_grid[i_mu];
   }
 
-  constexpr std::size_t nb_T_N = 20;
+  constexpr std::size_t nb_T_N = 2;
   std::array<double, nb_T_N> T_N_arr = linspace<nb_T_N>(5, 100);
   for (double T_N : T_N_arr) {
 
@@ -76,7 +76,7 @@ int main() {
           T_i[i_phi][i_r][i_theta] = 1.;
           u_e[i_phi][i_r][i_theta] = 0.;
           u_i[i_phi][i_r][i_theta] = 0.;
-          n_e[i_phi][i_r][i_theta] = 1.;
+          n_e[i_phi][i_r][i_theta] = 0.;
           n_i[i_phi][i_r][i_theta] = 1.;
         }
       }
