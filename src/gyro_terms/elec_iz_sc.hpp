@@ -282,12 +282,11 @@ struct Elec_IZ_sc {
 
           if (norm_v == 0.) {
             // special case, if norm_v == 0, take the limit to avoid 0 division
-            f_e_value =
-                interp_2d(f_e, v_pll_arr, v_perp_arr, norm_u, norm_u);
+            f_e_value = interp_2d(f_e, v_pll_arr, v_perp_arr, norm_u, norm_u);
           } else {
-            f_e_value = interp_2d(f_e, v_pll_arr, v_perp_arr,
-                                         v_pll * norm_u / norm_v,
-                                         v_perp * norm_u / norm_v);
+            f_e_value =
+                interp_2d(f_e, v_pll_arr, v_perp_arr, v_pll * norm_u / norm_v,
+                          v_perp * norm_u / norm_v);
           }
 
           double G_N = _get_GN_value(i_vpll, v_perp, i_norm_u);
@@ -301,25 +300,21 @@ struct Elec_IZ_sc {
 
   inline double _get_GN_value(std::size_t i_vpll, double v_perp,
                               std::size_t i_norm_u) const {
-    /* Interpolation of G_N on v_perp, at index (i_vpll, i_norm_u)
-     * The grid m_vperp_table is assumed to be uniform
-     */
-
-    if (v_perp < 0) {
+    /* 1D-interpolation of G_N on v_perp, at index (i_vpll, i_norm_u) */
+    if (v_perp < 0.) {
       return 0.;
     }
     if (v_perp >= m_vperp_table[N_pt_table - 1]) {
       return m_G_N[i_vpll][N_pt_table - 1][i_norm_u];
     }
 
-    // assume uniform
-    const double delta = m_vperp_table[1] - m_vperp_table[0];
-    const double coord = (v_perp - m_vperp_table[0]) / delta;
-    const int i = static_cast<int>(coord);
-    const double x = coord - i;
-
-    return (1. - x) * m_G_N[i_vpll][i][i_norm_u] +
-           x * m_G_N[i_vpll][i + 1][i_norm_u];
+    auto it =
+        std::upper_bound(m_vperp_table.begin(), m_vperp_table.end(), v_perp);
+    const std::size_t i = std::distance(m_vperp_table.begin(), it) - 1;
+    const double t =
+        (v_perp - m_vperp_table[i]) / (m_vperp_table[i + 1] - m_vperp_table[i]);
+    return (1. - t) * m_G_N[i_vpll][i][i_norm_u] +
+           t * m_G_N[i_vpll][i + 1][i_norm_u];
   }
 
   void serialize(std::string filename) const {

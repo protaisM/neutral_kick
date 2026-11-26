@@ -298,9 +298,7 @@ struct Elec_IZ_ej {
 
   inline double _get_GN_value(std::size_t i_vpll, double v_perp,
                               std::size_t i_norm_u) const {
-    /* Interpolation of G_N on v_perp
-     * Careful: the grid m_vperp_table is assumed to be uniform
-     */
+    /* 1D-interpolation of G_N on v_perp, at index (i_vpll, i_norm_u) */
 
     if (v_perp < 0) {
       return 0.;
@@ -308,15 +306,13 @@ struct Elec_IZ_ej {
     if (v_perp >= m_vperp_table[N_pt_table - 1]) {
       return m_G_N[i_vpll][N_pt_table - 1][i_norm_u];
     }
-
-    // assume uniform
-    const double delta = m_vperp_table[1] - m_vperp_table[0];
-    const double coord = (v_perp - m_vperp_table[0]) / delta;
-    const int i = static_cast<int>(coord);
-    const double x = coord - (double)i;
-
-    return (1. - x) * m_G_N[i_vpll][i][i_norm_u] +
-           x * m_G_N[i_vpll][i + 1][i_norm_u];
+    auto it =
+        std::upper_bound(m_vperp_table.begin(), m_vperp_table.end(), v_perp);
+    const std::size_t i = std::distance(m_vperp_table.begin(), it) - 1;
+    const double t =
+        (v_perp - m_vperp_table[i]) / (m_vperp_table[i + 1] - m_vperp_table[i]);
+    return (1. - t) * m_G_N[i_vpll][i][i_norm_u] +
+           t * m_G_N[i_vpll][i + 1][i_norm_u];
   }
 
   void serialize(std::string filename) const {
