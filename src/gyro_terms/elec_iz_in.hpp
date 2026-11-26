@@ -162,7 +162,7 @@ struct Elec_IZ_in {
         // the kernel has been computed on a larger grid, so we need
         // to interpolate on (v_pll, v_perp)
         const double G_N =
-            interp2D_uniform(m_G_N, v_pll_arr, m_vperp_table, v_pll, v_perp);
+            interp_2d(m_G_N, v_pll_arr, m_vperp_table, v_pll, v_perp);
         out[i_vpll][i_vperp] = 2 * f_e_v * G_N;
       }
     }

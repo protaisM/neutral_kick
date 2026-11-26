@@ -4,6 +4,8 @@
 
 // from ADAS database H_96 (Summers)
 
+namespace ADAS {
+
 constexpr std::size_t nTe = 29;
 constexpr std::array<double, nTe> Te = {
     {2.00000002e-01, 2.99999133e-01, 4.99999995e-01, 7.00003159e-01,
@@ -24,7 +26,7 @@ constexpr std::array<double, nNe> Ne = {
      1.00000000e+19, 2.00000002e+19, 4.99999995e+19, 1.00000000e+20,
      2.00000002e+20, 4.99999995e+20, 1.00000000e+21, 2.00000002e+21}};
 
-constexpr std::array<std::array<double, nTe>, nNe> ADAS_svi = {
+constexpr std::array<std::array<double, nTe>, nNe> sigma_v_iz = {
     {{1.34765895e-44, 1.00830054e-34, 8.43684363e-27, 2.29408761e-23,
       8.72067296e-21, 9.52379415e-19, 1.05186499e-17, 1.23353081e-16,
       9.82426345e-16, 2.54296276e-15, 5.43312879e-15, 1.02253928e-14,
@@ -218,7 +220,7 @@ constexpr std::array<std::array<double, nTe>, nNe> ADAS_svi = {
       3.40220125e-14, 2.91326506e-14, 2.36973618e-14, 2.05527529e-14,
       1.75950295e-14}}};
 
-constexpr std::array<std::array<double, nTe>, nNe> ADAS_Esvi = {{
+constexpr std::array<std::array<double, nTe>, nNe> E_sigma_v_iz = {{
     {3.97392821e-35, 8.10363772e-28, 5.34601308e-22, 1.64240409e-19,
      1.22859860e-17, 3.57511501e-16, 2.04079799e-15, 1.16901482e-14,
      4.78068377e-14, 9.13208652e-14, 1.47948313e-13, 2.19851796e-13,
@@ -412,3 +414,5 @@ constexpr std::array<std::array<double, nTe>, nNe> ADAS_Esvi = {{
      8.55224271e-14, 8.23417357e-14, 7.77445613e-14, 7.42027528e-14,
      6.99664787e-14},
 }};
+
+} // namespace ADAS

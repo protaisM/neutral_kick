@@ -148,42 +148,6 @@ maxwellian_pll_mu_normalised(std::array<double, N_pt_vpll> const &v_pll,
 }
 
 template <std::size_t N_pt_vpll, std::size_t N_pt_vperp>
-inline double interp2D_uniform(GyroDistrFct<N_pt_vpll, N_pt_vperp> const &f,
-                               std::array<double, N_pt_vpll> const &vpll_arr,
-                               std::array<double, N_pt_vperp> const &vperp_arr,
-                               double vpll, double vperp) {
-
-  // extrapolation
-  if (vpll < vpll_arr[0] || vperp < vperp_arr[0] ||
-      vpll > vpll_arr[N_pt_vpll - 1] || vperp > vperp_arr[N_pt_vperp - 1]) {
-    return 0;
-  }
-  // assume uniform grids
-  const double delta_pll = vpll_arr[1] - vpll_arr[0];
-  const double delta_perp = vperp_arr[1] - vperp_arr[0];
-  const double coord_pll = (vpll - vpll_arr[0]) / delta_pll;
-  const double coord_perp = (vperp - vperp_arr[0]) / delta_perp;
-
-  const int i =
-      std::min(static_cast<int>(coord_pll), static_cast<int>(N_pt_vpll) - 2);
-
-  const int j =
-      std::min(static_cast<int>(coord_perp), static_cast<int>(N_pt_vperp) - 2);
-
-  const double x = coord_pll - i;
-  const double y = coord_perp - j;
-
-  const double f00 = f[i][j];
-  const double f10 = f[i + 1][j];
-  const double f01 = f[i][j + 1];
-  const double f11 = f[i + 1][j + 1];
-
-  // Bilinear interpolation
-  return (1.0 - x) * (1.0 - y) * f00 + x * (1.0 - y) * f10 +
-         (1.0 - x) * y * f01 + x * y * f11;
-}
-
-template <std::size_t N_pt_vpll, std::size_t N_pt_vperp>
 void serialize_2darray(GyroDistrFct<N_pt_vpll, N_pt_vperp> const &stored_array,
                        std::string filename) {
   std::ofstream out(filename, std::ios::binary);

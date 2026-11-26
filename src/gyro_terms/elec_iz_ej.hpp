@@ -284,7 +284,7 @@ struct Elec_IZ_ej {
             double u_perp = norm_u * std::cos(theta);
             integrand_theta[i_theta] =
                 std::cos(theta) * norm_u *
-                interp2D_uniform(f_e, v_pll_arr, v_perp_arr, u_pll, u_perp);
+                interp_2d(f_e, v_pll_arr, v_perp_arr, u_pll, u_perp);
           }
           double f_e_value = trapz_integrate(integrand_theta, theta_arr);
 
@@ -297,7 +297,7 @@ struct Elec_IZ_ej {
   }
 
   inline double _get_GN_value(std::size_t i_vpll, double v_perp,
-                             std::size_t i_norm_u) const {
+                              std::size_t i_norm_u) const {
     /* Interpolation of G_N on v_perp
      * Careful: the grid m_vperp_table is assumed to be uniform
      */

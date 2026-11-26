@@ -37,7 +37,7 @@ void elec_iz_rad(GyroDistrFct<N_pt_vpll, N_pt_vperp> &out,
       double shift = std::sqrt(v * v + 2 * normalized_delta_E);
       double v_pll_shifted = shift * v_pll / v;
       double v_perp_shifted = shift * v_perp / v;
-      double f_e_shifted = interp2D_uniform(f_e, v_pll_arr, v_perp_arr,
+      double f_e_shifted = interp_2d(f_e, v_pll_arr, v_perp_arr,
                                             v_pll_shifted, v_perp_shifted);
       double normalized_sigma_E_shifted =
           normalisation_factor *

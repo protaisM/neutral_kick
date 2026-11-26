@@ -71,7 +71,7 @@ int main() {
       for (double w_pll = -v_max; w_pll < v_max; w_pll += 0.01) {
         nb_pts++;
         double interpolated =
-            interp2D_uniform(f, v_pll_arr, v_perp_arr, w_pll, w_perp);
+            interp_2d(f, v_pll_arr, v_perp_arr, w_pll, w_perp);
         double real =
             _maxwellian_pll_perp_normalised(w_pll, w_perp, temp_f, u_pll_f);
         avg_error += std::abs(interpolated - real);

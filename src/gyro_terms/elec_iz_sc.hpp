@@ -283,9 +283,9 @@ struct Elec_IZ_sc {
           if (norm_v == 0.) {
             // special case, if norm_v == 0, take the limit to avoid 0 division
             f_e_value =
-                interp2D_uniform(f_e, v_pll_arr, v_perp_arr, norm_u, norm_u);
+                interp_2d(f_e, v_pll_arr, v_perp_arr, norm_u, norm_u);
           } else {
-            f_e_value = interp2D_uniform(f_e, v_pll_arr, v_perp_arr,
+            f_e_value = interp_2d(f_e, v_pll_arr, v_perp_arr,
                                          v_pll * norm_u / norm_v,
                                          v_perp * norm_u / norm_v);
           }
