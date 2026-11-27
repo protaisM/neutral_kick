@@ -113,6 +113,7 @@ int main() {
 
   {
     constexpr double PRECISION = 1e-2;
+    constexpr double H_PRECISION = 1e-4;
     // testing maxwellians in mu and in v_perp behave similarly
     std::cout << "### Maxwellians checks (mu and v_perp) ###" << std::endl;
     const double B = 1.25;
@@ -181,6 +182,7 @@ int main() {
         }
       }
     }
+
     FullGyroDft<N_phi, N_r, N_theta, N_pt_v_pll, N_pt_mu> f_e =
         maxwellian_pll_mu_normalised(v_pll_arr, mu_grid, T, B_field, u);
     Space_array<N_phi, N_r, N_theta> T_bis =
@@ -193,7 +195,25 @@ int main() {
           assert(similar(T[i_phi][i_r][i_theta], T_bis[i_phi][i_r][i_theta],
                          PRECISION));
           assert(similar(u[i_phi][i_r][i_theta], u_bis[i_phi][i_r][i_theta],
-                         PRECISION));
+                         H_PRECISION));
+        }
+      }
+    }
+
+    FullGyroDft<N_phi, N_r, N_theta, N_pt_v_pll, N_pt_mu> f_e_bis =
+        equivalent_maxwellian(f_e, v_pll_arr, mu_grid, B_field);
+    for (std::size_t i_phi = 0; i_phi < N_phi; i_phi++) {
+      for (std::size_t i_r = 0; i_r < N_r; i_r++) {
+        for (std::size_t i_theta = 0; i_theta < N_theta; i_theta++) {
+          if (u[i_phi][i_r][i_theta] == 0) {
+            assert(
+                similar(temperature_mu(f_e_bis[i_phi][i_r][i_theta], v_pll_arr,
+                                       mu_grid, B_field[i_phi][i_r][i_theta]),
+                        T[i_phi][i_r][i_theta], PRECISION));
+            assert(similar(abs_max(f_e[i_phi][i_r][i_theta] -
+                                   f_e_bis[i_phi][i_r][i_theta]),
+                           0., PRECISION));
+          }
         }
       }
     }
