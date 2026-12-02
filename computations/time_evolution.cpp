@@ -13,8 +13,8 @@
 
 int main() {
 
-  constexpr std::size_t N_pt_v_pll = 48;
-  constexpr std::size_t N_pt_mu = 24;
+  constexpr std::size_t N_pt_v_pll = 256;
+  constexpr std::size_t N_pt_mu = 128;
 
   constexpr double v_pll_max = 6;
   constexpr double mu_max = 18;

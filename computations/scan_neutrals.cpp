@@ -16,7 +16,7 @@ int main() {
   constexpr std::size_t N_pt_mu = 128;
 
   constexpr double v_pll_max = 6;
-  constexpr double mu_max = 36;
+  constexpr double mu_max = 18;
 
   constexpr double B_0 = 3;
   constexpr double n_0 = 1e20;
