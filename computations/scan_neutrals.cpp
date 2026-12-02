@@ -34,6 +34,8 @@ int main() {
     mu_grid[i_mu] = mu_grid[i_mu] * mu_grid[i_mu];
   }
 
+  std::ofstream out;
+  out.open("log.log");
   constexpr std::size_t nb_T_N = 20;
   std::array<double, nb_T_N> T_N_arr = linspace<nb_T_N>(5, 100);
   for (double T_N : T_N_arr) {
@@ -42,10 +44,7 @@ int main() {
                                            mass_ratio, T_N, u_pll_N,
                                            1. / (1. - epsilon));
 
-    std::ofstream out;
-    out.open("log.log");
     neutrals.precompute_all(out);
-    out.close();
 
     neutrals.serialize();
 
@@ -115,6 +114,7 @@ int main() {
       }
     }
   }
+  out.close();
 
   return 0;
 }

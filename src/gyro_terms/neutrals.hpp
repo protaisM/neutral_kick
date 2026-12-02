@@ -101,6 +101,8 @@ public:
     auto elapsed_ns = std::chrono::duration_cast<std::chrono::nanoseconds>(
                           std::chrono::system_clock::now() - begin_time)
                           .count();
+    log << "\n####### T_N = " << m_neutrals.temperature << " #######"
+        << std::endl;
     log << "Precomputation of G_N_in: " << elapsed_ns * 1e-9 << " seconds"
         << std::endl;
 
