@@ -26,6 +26,7 @@ int main() {
 
   constexpr double u_pll_N = 0.;
   double T_N;
+  double nu_star;
 
   constexpr double epsilon = 0.3;
 
@@ -38,6 +39,8 @@ int main() {
 
   std::cout << "Neutral temperature: ";
   std::cin >> T_N;
+  std::cout << "Nu star: ";
+  std::cin >> nu_star;
 
   Neutrals<N_pt_v_pll, N_pt_mu> neutrals(v_pll_grid, mu_grid, B_0, n_0, T_0,
                                          mass_ratio, T_N, u_pll_N,
@@ -71,7 +74,7 @@ int main() {
     for (std::size_t i_r = 0; i_r < N_r; i_r++) {
       for (std::size_t i_theta = 0; i_theta < N_theta; i_theta++) {
         B[i_phi][i_r][i_theta] = 1.;
-        n_N[i_phi][i_r][i_theta] = 1.;
+        n_N[i_phi][i_r][i_theta] = 0.01;
         T_e[i_phi][i_r][i_theta] = 1.;
         T_i[i_phi][i_r][i_theta] = 1.;
         u_e[i_phi][i_r][i_theta] = 0.;
@@ -90,11 +93,18 @@ int main() {
   constexpr double dt = 0.1;
   constexpr uint nb_iter = 100;
   for (uint i = 0; i < nb_iter; i++) {
-    FullGyroDft<N_phi, N_r, N_theta, N_pt_v_pll, N_pt_mu> source_e{};
-    FullGyroDft<N_phi, N_r, N_theta, N_pt_v_pll, N_pt_mu> source_i{};
-    neutrals.compute_sources(source_e, source_i, f_e, f_i, B, n_N, 1.0);
-    f_e = f_e + source_e;
-    f_i = f_i + source_i;
+    FullGyroDft<N_phi, N_r, N_theta, N_pt_v_pll, N_pt_mu> neutral_source_e{};
+    FullGyroDft<N_phi, N_r, N_theta, N_pt_v_pll, N_pt_mu> neutral_source_i{};
+    neutrals.compute_sources(neutral_source_e, neutral_source_i, f_e, f_i, B,
+                             n_N);
+
+    FullGyroDft<N_phi, N_r, N_theta, N_pt_v_pll, N_pt_mu> coll_source_e =
+        nu_star * (equivalent_maxwellian(f_e, v_pll_grid, mu_grid, B) - f_e);
+    FullGyroDft<N_phi, N_r, N_theta, N_pt_v_pll, N_pt_mu> coll_source_i =
+        nu_star * (equivalent_maxwellian(f_i, v_pll_grid, mu_grid, B) - f_i);
+
+    f_e = f_e + dt * neutral_source_e + dt * coll_source_e;
+    f_i = f_i + dt * neutral_source_i + dt * coll_source_i;
     const std::string dir =
         "NEUTRALS_" + std::to_string(T_N) + "/time_" + std::to_string(dt * i);
     std::filesystem::create_directories(dir);
