@@ -1,5 +1,8 @@
 #pragma once
 
+#include <filesystem>
+#include <string>
+
 #include "distr_fct.hpp"
 #include "dressing.hpp"
 #include "elec_iz_ej.hpp"
@@ -9,8 +12,6 @@
 #include "ion_cx.hpp"
 #include "ion_iz.hpp"
 #include "normalisation.hpp"
-#include <filesystem>
-#include <string>
 
 template <std::size_t N_pt>
 std::array<double, N_pt>
@@ -127,14 +128,14 @@ public:
       FullGyroDft<N_r, N_theta, N_phi, N_pt_vpll, N_pt_mu> const &f_e,
       FullGyroDft<N_r, N_theta, N_phi, N_pt_vpll, N_pt_mu> const &f_i,
       Space_array<N_r, N_theta, N_phi> const &B,
-      Space_array<N_r, N_theta, N_phi> const &neutral_density, double dt) {
+      Space_array<N_r, N_theta, N_phi> const &neutral_density) {
 
     for (std::size_t i_phi = 0; i_phi < N_phi; i_phi++) {
       for (std::size_t i_r = 0; i_r < N_r; i_r++) {
         for (std::size_t i_theta = 0; i_theta < N_theta; i_theta++) {
           compute_at_location(
               elec_term[i_phi][i_r][i_theta], ion_term[i_phi][i_r][i_theta],
-              f_e[i_phi][i_r][i_theta], f_i[i_phi][i_r][i_theta], dt,
+              f_e[i_phi][i_r][i_theta], f_i[i_phi][i_r][i_theta],
               B[i_phi][i_r][i_theta], neutral_density[i_phi][i_r][i_theta]);
         }
       }
@@ -146,7 +147,7 @@ private:
                            GyroDistrFct<N_pt_vpll, N_pt_mu> &ion_term,
                            GyroDistrFct<N_pt_vpll, N_pt_mu> const &f_e,
                            GyroDistrFct<N_pt_vpll, N_pt_mu> const &f_i,
-                           double dt, double B, double neutral_density) {
+                           double B, double neutral_density) {
 
     std::array<double, N_pt_mu> grid_vperp = from_mu_to_vperp(m_grid_mu, B);
 
@@ -207,8 +208,8 @@ private:
       S_CX_pos = (n_neg / n_pos) * S_CX_pos;
     }
 
-    elec_term = dt * neutral_density * (S_sc_e - S_in_e + S_ej_e + S_rad);
-    ion_term = dt * neutral_density * (S_i + S_CX_pos - S_CX_neg);
+    elec_term = neutral_density * (S_sc_e - S_in_e + S_ej_e + S_rad);
+    ion_term = neutral_density * (S_i + S_CX_pos - S_CX_neg);
 
     return;
   }

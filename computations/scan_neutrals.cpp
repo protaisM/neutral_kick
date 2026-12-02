@@ -91,7 +91,7 @@ int main() {
     // actual computation
     FullGyroDft<N_phi, N_r, N_theta, N_pt_v_pll, N_pt_mu> source_e{};
     FullGyroDft<N_phi, N_r, N_theta, N_pt_v_pll, N_pt_mu> source_i{};
-    neutrals.compute_sources(source_e, source_i, f_e, f_i, B, n_N, 1.0);
+    neutrals.compute_sources(source_e, source_i, f_e, f_i, B, n_N);
 
     for (std::size_t i_phi = 0; i_phi < N_phi; i_phi++) {
       for (std::size_t i_r = 0; i_r < N_r; i_r++) {
