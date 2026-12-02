@@ -53,8 +53,8 @@ int main() {
     neutrals.output_params(param_file);
     param_file.close();
 
+    std::size_t constexpr N_phi = 2;
     std::size_t constexpr N_r = 1;
-    std::size_t constexpr N_phi = 1;
     std::size_t constexpr N_theta = 1;
 
     // magnetic field, neutral density and plasma conditions
@@ -75,7 +75,7 @@ int main() {
           T_i[i_phi][i_r][i_theta] = 1.;
           u_e[i_phi][i_r][i_theta] = 0.;
           u_i[i_phi][i_r][i_theta] = 0.;
-          n_e[i_phi][i_r][i_theta] = 0.;
+          n_e[i_phi][i_r][i_theta] = i_phi;
           n_i[i_phi][i_r][i_theta] = 1.;
         }
       }
