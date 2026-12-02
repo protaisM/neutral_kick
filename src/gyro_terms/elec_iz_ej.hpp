@@ -175,11 +175,12 @@ struct Elec_IZ_ej {
     }
   }
 
-  double _compute_G_N_at_location(double v_pll, double v_perp, double norm_u,
-                                  Normalisation_infos const &normalisation,
-                                  Neutrals_Infos const &neutrals,
-                                  std::array<double, N_pt_wpll> w_pll_arr,
-                                  std::array<double, N_pt_wperp> w_perp_arr) {
+  double
+  _compute_G_N_at_location(double v_pll, double v_perp, double norm_u,
+                           Normalisation_infos const &normalisation,
+                           Neutrals_Infos const &neutrals,
+                           std::array<double, N_pt_wpll> const &w_pll_arr,
+                           std::array<double, N_pt_wperp> const &w_perp_arr) {
     /* Precompute the kernel m_G_N at a given point (v_pll, v_perp, norm_u)
      * by integrating next to the neutral distribution function
      * of the grid given by (w_pll_arr, w_perp_arr)
