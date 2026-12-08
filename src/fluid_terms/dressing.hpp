@@ -17,8 +17,8 @@ double density_dressing(double norm_temperature, double norm_density,
 double energy_dressing(double norm_temperature, double norm_density,
                        Normalisation_infos const &norm) {
   const double ground_state_Esv =
-      Delta_E_1_3 *
-      normalised_sigma_v_iz(sigma_exc_1_3, norm_temperature, norm) / norm.T_0;
+      Delta_E_1_2 *
+      normalised_sigma_v_iz(sigma_exc_1_2, norm_temperature, norm) / norm.T_0;
   const double ADAS_Esv =
       normalized_ADAS_Esv_iz(norm_temperature, norm_density, norm);
 

@@ -13,9 +13,7 @@ void elec_iz_rad(GyroDistrFct<N_pt_vpll, N_pt_vperp> &out,
                  std::array<double, N_pt_vperp> const &v_perp_arr,
                  Normalisation_infos const normalisation) {
 
-  // TODO: change C_E
-  double C_E = 1; // correction wrt the CRM, doesn't depend on v
-  double normalized_delta_E = Delta_E_1_3 / normalisation.T_0;
+  double normalized_delta_E = Delta_E_1_2 / normalisation.T_0;
   double normalisation_factor = normalisation.n_0 *
                                 normalisation.elec_thermal_velocity_T0() /
                                 normalisation.ion_cyclotron_freq();
@@ -32,21 +30,21 @@ void elec_iz_rad(GyroDistrFct<N_pt_vpll, N_pt_vperp> &out,
       }
       double E_v = 0.5 * v * v;
       double normalized_sigma_E_v =
-          normalisation_factor * sigma_exc_1_3(normalisation.T_0 * E_v);
+          normalisation_factor * sigma_exc_1_2(normalisation.T_0 * E_v);
 
       double shift = std::sqrt(v * v + 2 * normalized_delta_E);
       double v_pll_shifted = shift * v_pll / v;
       double v_perp_shifted = shift * v_perp / v;
-      double f_e_shifted = interp_2d(f_e, v_pll_arr, v_perp_arr,
-                                            v_pll_shifted, v_perp_shifted);
+      double f_e_shifted =
+          interp_2d(f_e, v_pll_arr, v_perp_arr, v_pll_shifted, v_perp_shifted);
       double normalized_sigma_E_shifted =
           normalisation_factor *
-          sigma_exc_1_3(normalisation.T_0 * E_v + Delta_E_1_3);
+          sigma_exc_1_2(normalisation.T_0 * E_v + Delta_E_1_2);
       double shifting_factor = v + 2 * normalized_delta_E / v;
 
       out[i_vpll][i_vperp] =
-          C_E * (shifting_factor * normalized_sigma_E_shifted * f_e_shifted -
-                 v * normalized_sigma_E_v * f_e_v);
+          shifting_factor * normalized_sigma_E_shifted * f_e_shifted -
+          v * normalized_sigma_E_v * f_e_v;
     }
   }
 }
