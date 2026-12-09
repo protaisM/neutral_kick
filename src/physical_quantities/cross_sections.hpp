@@ -104,11 +104,11 @@ inline double sigma_exc_1_2(double energy) {
     return 0.0;
   }
 
-  if (energy < temp_nist_12[1]) { // log assumption near threshold
-    constexpr double sigma_12 = 0.03033;
-    return sigma_12 * std::log(energy / Delta_E_1_2) /
-           std::log(temp_nist_12[1] / Delta_E_1_2) * 1e-20;
-  }
+  // if (energy < temp_nist_12[1]) { // log assumption near threshold
+  //   constexpr double sigma_12 = 0.03033;
+  //   return sigma_12 * std::log(energy / Delta_E_1_2) /
+  //          std::log(temp_nist_12[1] / Delta_E_1_2) * 1e-20;
+  // }
 
   // Find the interval [temp_nist[i], temp_nist[i+1]]
   auto it = std::upper_bound(temp_nist_12.begin(), temp_nist_12.end(), energy);
