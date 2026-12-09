@@ -16,8 +16,8 @@ set(FLUID_COMPARE_LIBS
     ${GYRO_TERMS_LIBS}
     fluid_terms)
 
-target_link_libraries(compute_gyro_iz PUBLIC ${GYRO_TERMS_LIBS})
-target_link_libraries(scan_gyro_iz PUBLIC ${GYRO_TERMS_LIBS})
+target_link_libraries(compute_gyro_iz PUBLIC ${FLUID_COMPARE_LIBS})
+target_link_libraries(scan_gyro_iz PUBLIC ${FLUID_COMPARE_LIBS})
 target_link_libraries(compute_G_N PUBLIC ${GYRO_TERMS_LIBS})
 target_link_libraries(compute_gyro_cx PUBLIC ${GYRO_TERMS_LIBS})
 target_link_libraries(compare_iz_fluid PUBLIC ${FLUID_COMPARE_LIBS})

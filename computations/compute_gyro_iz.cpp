@@ -6,6 +6,7 @@
 #include <string>
 
 #include "distr_fct.hpp"
+#include "dressing.hpp"
 #include "elec_iz_ej.hpp"
 #include "elec_iz_in.hpp"
 #include "elec_iz_rad.hpp"
@@ -102,10 +103,18 @@ int main(int argc, char *argv[]) {
 
   std::cout << std::endl << "### Computation of the terms ###" << std::endl;
 
+  // dressing of the terms
+  const double norm_ne = density(f_e, v_pll, v_perp);
+  const double D_n = density_dressing(norm_Te, norm_ne, normalisation);
+  const double D_E = energy_dressing(norm_Te, norm_ne, normalisation);
+  std::cout << "Density dressing: " << D_n << std::endl;
+  std::cout << "Energy dressing: " << D_E << std::endl;
+
   auto begin_time = std::chrono::system_clock::now();
   GyroDistrFct<N_pt_v_pll, N_pt_v_perp> S_in_e{};
   iz_in->compute_term(S_in_e, f_e, v_pll, v_perp);
   S_in_e = normalised_n_N * S_in_e;
+  S_in_e = D_n * S_in_e;
   serialize_2darray(S_in_e, dir + "/S_in_e.bin");
   auto end_time = std::chrono::system_clock::now();
   auto elapsed_ns = std::chrono::duration_cast<std::chrono::nanoseconds>(
@@ -118,6 +127,7 @@ int main(int argc, char *argv[]) {
   GyroDistrFct<N_pt_v_pll, N_pt_v_perp> S_sc_e{};
   iz_sc->compute_term(S_sc_e, f_e, v_pll, v_perp, normalisation, neutrals);
   S_sc_e = normalised_n_N * S_sc_e;
+  S_sc_e = D_n * S_sc_e;
   serialize_2darray(S_sc_e, dir + "/S_sc_e.bin");
   end_time = std::chrono::system_clock::now();
   elapsed_ns = std::chrono::duration_cast<std::chrono::nanoseconds>(end_time -
@@ -130,6 +140,7 @@ int main(int argc, char *argv[]) {
   GyroDistrFct<N_pt_v_pll, N_pt_v_perp> S_ej_e{};
   iz_ej->compute_term(S_ej_e, f_e, v_pll, v_perp, normalisation, neutrals);
   S_ej_e = normalised_n_N * S_ej_e;
+  S_ej_e = D_n * S_ej_e;
   serialize_2darray(S_ej_e, dir + "/S_ej_e.bin");
   end_time = std::chrono::system_clock::now();
   elapsed_ns = std::chrono::duration_cast<std::chrono::nanoseconds>(end_time -
@@ -142,6 +153,7 @@ int main(int argc, char *argv[]) {
   GyroDistrFct<N_pt_v_pll, N_pt_v_perp> S_rad{};
   elec_iz_rad(S_rad, f_e, v_pll, v_perp, normalisation);
   S_rad = normalised_n_N * S_rad;
+  S_rad = D_E * S_rad;
   serialize_2darray(S_rad, dir + "/S_rad.bin");
   end_time = std::chrono::system_clock::now();
   elapsed_ns = std::chrono::duration_cast<std::chrono::nanoseconds>(end_time -
@@ -154,6 +166,7 @@ int main(int argc, char *argv[]) {
   GyroDistrFct<N_pt_v_pll, N_pt_v_perp> S_i{};
   ion_iz(S_i, f_e, v_pll, v_perp, neutrals, normalisation);
   S_i = normalised_n_N * S_i;
+  S_i = D_n * S_i;
   serialize_2darray(S_i, dir + "/S_i.bin");
   end_time = std::chrono::system_clock::now();
   elapsed_ns = std::chrono::duration_cast<std::chrono::nanoseconds>(end_time -

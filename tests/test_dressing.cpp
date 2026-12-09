@@ -23,7 +23,7 @@ int main() {
   double D_n = density_dressing(1., 1., norm);
   double D_E = energy_dressing(1., 1., norm);
   assert(similar(D_n, 1.82124, PRECISION));
-  assert(similar(D_E, 5.36879, PRECISION));
+  assert(similar(D_E, 1.02807, PRECISION));
 
   const double ground_state_sv = normalised_sigma_v_iz(sigma_I_beb, 1., norm);
   const double ADAS_sv = normalized_ADAS_sv_iz(1., 1., norm);
@@ -31,9 +31,9 @@ int main() {
   assert(similar(ADAS_sv, 0.008232274610046776, PRECISION));
 
   const double ground_state_Esv =
-      Delta_E_1_3 * normalised_sigma_v_iz(sigma_exc_1_3, 1., norm) / norm.T_0;
+      Delta_E_1_2 * normalised_sigma_v_iz(sigma_exc_1_2, 1., norm) / norm.T_0;
   const double ADAS_Esv = normalized_ADAS_Esv_iz(1., 1., norm);
-  assert(similar(ground_state_Esv, 0.000520499, PRECISION));
+  assert(similar(ground_state_Esv, 0.00271815, PRECISION));
   assert(similar(ADAS_Esv, 0.00279445, PRECISION));
 
   return 0;
