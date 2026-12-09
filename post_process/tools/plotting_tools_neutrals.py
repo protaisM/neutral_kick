@@ -335,7 +335,12 @@ def plot_source_term_scan(ax, source_terms, T_N_arr, v_arr,
     if norm == None:
         norm = plt.Normalize(vmin=np.min(T_N_arr), vmax=np.max(T_N_arr))
     colors = plt.get_cmap(cmap)(norm(T_N_arr))
-    for source_term, color in zip(source_terms, colors):
+
+    idx = np.argsort(T_N_arr)
+    source_terms_sorted = source_terms[idx]
+    colors_sorted = colors[idx]
+
+    for source_term, color in zip(source_terms_sorted, colors_sorted):
         ax.plot(v_arr, source_term, lw=2, color=color)
 
     if log_scale:
