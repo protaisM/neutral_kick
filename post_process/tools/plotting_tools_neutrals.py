@@ -337,6 +337,7 @@ def plot_source_term_scan(ax, source_terms, T_N_arr, v_arr,
     colors = plt.get_cmap(cmap)(norm(T_N_arr))
 
     idx = np.argsort(T_N_arr)
+    source_terms = np.asarray(source_terms)
     source_terms_sorted = source_terms[idx]
     colors_sorted = colors[idx]
 
