@@ -83,7 +83,7 @@ def _plot_heatmap(ax, data, v_pll, v_perp, cmap="viridis", norm="lin",
 
 
 def _add_zero_line(ax):
-    ax.axhline(0, color="red", lw=1)
+    ax.axhline(0, color="tab:green", lw=1)
 
 
 def plot_heatmaps(f, f_N, Source_term, v_pll, v_perp,

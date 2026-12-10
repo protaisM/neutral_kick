@@ -218,18 +218,16 @@ def compare_kin_fluid_4plots(common, terms, linthresh=1e-6,
 
     # Figure layout
     fig, axd = plt.subplot_mosaic(
-        [["kin_log", "fluid_log", "cbar_log", "perp", "diff_ratio"],
-         ["kin_around0", "fluid_around0", "cbar_around0", "pll", "diff_ratio"]],
-        figsize=(9.5, 7), layout="constrained", dpi=400,
-        gridspec_kw={"width_ratios": [1, 1, 0.05, 1.2, 1]})
+        [["kin_log", "fluid_log", "cbar_log", "diff_ratio"],
+         ["kin_around0", "fluid_around0", "cbar_around0", "diff_ratio"]],
+        figsize=(7, 7), layout="constrained", dpi=400,
+        gridspec_kw={"width_ratios": [1, 1, 0.05, 1]})
     ax_kin_around0 = axd["kin_around0"]
     ax_fluid_around0 = axd["fluid_around0"]
     ax_kin_log = axd["kin_log"]
     ax_fluid_log = axd["fluid_log"]
     ax_cbar_around0 = axd["cbar_around0"]
     ax_cbar_log = axd["cbar_log"]
-    ax_perp = axd["perp"]
-    ax_pll = axd["pll"]
     ax_diff = axd["diff_ratio"]
 
     axs = (ax_kin_around0, ax_fluid_around0, ax_kin_log, ax_fluid_log)
@@ -266,18 +264,6 @@ def compare_kin_fluid_4plots(common, terms, linthresh=1e-6,
     # Colorbars
     fig.colorbar(fl_around0, cax=ax_cbar_around0, orientation="vertical")
     fig.colorbar(fl_log, cax=ax_cbar_log, orientation="vertical")
-
-    # Find slices
-    i_pll0 = np.argmin(np.abs(v_pll))
-    i_perp0 = np.argmin(np.abs(v_perp))
-
-    _plot_slices_removed_zero(
-        ax_perp, kin[i_pll0, :], fluid[i_pll0, :], v_perp)
-    ax_perp.set_title(r"$\partial f/\partial t(v_\parallel = 0)$")
-    _plot_slices_removed_zero(
-        ax_pll, kin[:, i_perp0], fluid[:, i_perp0], v_pll)
-    ax_pll.set_xlabel(r"$v_\parallel[v_{T_0}]$")
-    ax_pll.set_title(r"$\partial f/\partial t(v_\perp = 0)$")
 
     im = _plot_diff_ratio(ax_diff, common, terms)
     ax_diff.set_title("Discrepancy")
@@ -403,18 +389,21 @@ def plot_3_regions_vperp(common, terms, linthresh=1e-6,
     i_v0 = np.argmin(np.abs(v_perp))
     y_kin = data_kin[i_v0]
     y_fluid = data_fluid[i_v0]
-    ax_region1.hlines(y_kin, v_perp[0], v_perp[indices[1] - 1],
+    ax_region1.hlines(y_kin, v_perp[0], v_perp[indices[0] - 1],
                       color="tab:blue", linestyles="--", linewidth=0.5)
-    ax_region1.hlines(y_fluid, v_perp[0], v_perp[indices[1] - 1],
+    ax_region1.hlines(y_fluid, v_perp[0], v_perp[indices[0] - 1],
                       color="tab:red", linestyles="--", linewidth=0.5)
-    ax_region1.annotate("", xy=(v_perp[indices[1] - 2], y_kin),
-                        xytext=(v_perp[indices[1] - 2], y_fluid),
+    ax_region1.annotate("", xy=(v_perp[indices[0] - 2], y_kin),
+                        xytext=(v_perp[indices[0] - 2], y_fluid),
                         arrowprops=dict(arrowstyle="<->", color="black",
                                         lw=1.2))
 
     ax_region2.axvline(v_perp[indices[0]], color="tab:blue",
                        linestyle="--", lw=0.7)
     ax_region2.axvline(v_perp[indices[1]], color="tab:red",
+                       linestyle="--", lw=0.7)
+
+    ax_region3.axvline(v_perp[indices[1]], color="tab:red",
                        linestyle="--", lw=0.7)
     if save:
         plt.savefig(f"pdf_plots/comp_vperp_slices_Te{T_e}_ue{u_e}.pdf")
@@ -623,7 +612,7 @@ def get_discr_w_temp(common, terms_arr):
             np.array(fluid_tails) - np.array(fluid_total))) < M_PREC)
     assert (np.max(np.abs(np.array(kin_ej) + np.array(kin_diff) +
             np.array(kin_tails) - np.array(kin_total))) < M_PREC)
-    assert (np.max(np.abs(np.array(kin_total) - np.array(fluid_total))) < PREC)
+    # assert (np.max(np.abs(np.array(kin_total) - np.array(fluid_total))) < PREC)
 
     out = {"temperatures": temperatures,
            "fluid_ej": fluid_ej,

@@ -31,9 +31,8 @@ if __name__ == '__main__':
     simulations = [load.get_simulation_data(location, common["nvpll"],
                                             common["nvperp"])
                    for location in locations]
-    dressed_simulations = term.dress_kin_terms(common, simulations)
     checked_simulations = term.check_density_kin_terms(
-        common, dressed_simulations)
+        common, simulations)
     comparison_terms = []
 
     for sim in checked_simulations:
